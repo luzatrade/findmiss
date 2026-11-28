@@ -96,6 +96,39 @@ export async function collectIndexableUrls() {
 /**
  * Priorità per Indexing API (quota giornaliera limitata).
  */
+/** Slot UTC nel giorno corrente (es. ogni 15 min → 0..95). */
+export function getUtcDaySlot(intervalMinutes = 14) {
+  const pace = Math.max(1, Number(intervalMinutes) || 15)
+  const now = new Date()
+  const dayStart = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate())
+  const minutesSinceMidnight = (now.getTime() - dayStart) / 60000
+  return Math.floor(minutesSinceMidnight / pace)
+}
+
+export function indexingSlotsPerUtcDay(intervalMinutes = 15) {
+  const pace = Math.max(1, Number(intervalMinutes) || 15)
+  return Math.floor((24 * 60) / pace)
+}
+
+/**
+ * Sceglie un URL casuale (pesato: profili > città > statiche).
+ */
+export function pickRandomIndexableUrl(entries) {
+  if (!entries?.length) return null
+  const weights = entries.map((e) => {
+    if (e.kind === 'profile') return 5
+    if (e.kind === 'city') return 2
+    return 1
+  })
+  const total = weights.reduce((sum, w) => sum + w, 0)
+  let ticket = Math.floor(Math.random() * total)
+  for (let i = 0; i < entries.length; i += 1) {
+    ticket -= weights[i]
+    if (ticket < 0) return entries[i].url
+  }
+  return entries[entries.length - 1].url
+}
+
 export function prioritizeUrlsForIndexing(entries, { maxUrls = 80, recentHours = 48 } = {}) {
   const cutoff = Date.now() - recentHours * 60 * 60 * 1000
   const staticAndHub = entries.filter((e) => e.kind === 'static' || e.kind === 'city')

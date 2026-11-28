@@ -9,7 +9,7 @@ Pipeline per notificare Google (Indexing API), IndexNow (Bing/Yandex) e ping sit
 | Raccolta URL (stesso set della sitemap) | `frontend/lib/indexableUrls.js` |
 | Google Indexing API | `frontend/lib/googleIndexing.js` |
 | IndexNow | `frontend/lib/indexNow.js` |
-| Cron HTTP (Vercel, ore 05:00 UTC) | `GET /api/cron/search-index` |
+| Cron HTTP (Vercel, **ogni 15 min**) | `GET /api/cron/search-index` — **1 URL random**/run, max **100/giorno** |
 | Script manuale | `frontend/scripts/run-search-index.mjs` |
 
 ## 1. Google Search Console + service account
@@ -27,7 +27,8 @@ Il file JSON che hai (es. `findmiss-aea1f8c42beb.json`) è un **account di servi
    - `GOOGLE_INDEXING_SERVICE_ACCOUNT_JSON` = contenuto **intero** del file JSON (una riga, valid JSON)
    - `GOOGLE_INDEXING_ENABLED` = `true`
    - `CRON_SECRET` = stringa casuale lunga (es. `openssl rand -hex 32`)
-   - Opzionali: `INDEXING_MAX_URLS_PER_RUN` (default 80), `INDEXING_RECENT_HOURS` (default 48)
+   - `INDEXING_PACE_MINUTES` = `15` (allineato al cron)
+   - `INDEXING_DAILY_MAX` = `100` (con 15 min → max effettivo **96** invii/24h; per 100 usa pace `14` e cron `*/14 * * * *`)
 
 ### Sicurezza
 
@@ -48,18 +49,18 @@ Verifica: `https://www.findmiss.it/<chiave>.txt` deve essere leggibile.
 In `frontend/vercel.json`:
 
 ```json
-"crons": [{ "path": "/api/cron/search-index", "schedule": "0 5 * * *" }]
+"crons": [{ "path": "/api/cron/search-index", "schedule": "*/15 * * * *" }]
 ```
 
 Vercel invia `Authorization: Bearer <CRON_SECRET>`. Senza `CRON_SECRET` in produzione il cron risponde 401.
 
-## 4. Cosa invia ogni run
+## 4. Cosa invia ogni run (ogni 15 minuti)
 
-1. Collect URL da sitemap (statiche, `/citta/*`, `/profile/*` attivi)
-2. Priorità: profili aggiornati nelle ultime 48h → hub statici → città (max 40) → altri profili (fino a `INDEXING_MAX_URLS_PER_RUN`)
-3. Google: `URL_UPDATED` per ogni URL (quota tipica ~200/giorno)
-4. IndexNow: batch se configurato
-5. Ping sitemap: `google.com/ping?sitemap=...`
+1. Calcolo slot UTC del giorno; se ≥ `INDEXING_DAILY_MAX` → skip
+2. Raccolta URL (come sitemap)
+3. **Un URL scelto a caso** (peso maggiore su profili)
+4. Google `URL_UPDATED` + IndexNow (se attivi) solo per quell’URL
+5. Ping sitemap **solo al primo slot** del giorno (00:00–00:14 UTC)
 
 ## 5. Test manuale
 

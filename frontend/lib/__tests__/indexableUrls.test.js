@@ -1,4 +1,9 @@
-import { prioritizeUrlsForIndexing } from '../indexableUrls'
+import {
+  getUtcDaySlot,
+  indexingSlotsPerUtcDay,
+  pickRandomIndexableUrl,
+  prioritizeUrlsForIndexing,
+} from '../indexableUrls'
 
 describe('prioritizeUrlsForIndexing', () => {
   test('prefers recent profiles then static', () => {
@@ -12,5 +17,14 @@ describe('prioritizeUrlsForIndexing', () => {
     const urls = prioritizeUrlsForIndexing(entries, { maxUrls: 10, recentHours: 48 })
     expect(urls[0]).toContain('/profile/1')
     expect(urls).toContain('https://www.findmiss.it/')
+  })
+
+  test('100 slots per day at 14 minute pace', () => {
+    expect(indexingSlotsPerUtcDay(14)).toBeGreaterThanOrEqual(100)
+  })
+
+  test('pickRandomIndexableUrl returns a url from pool', () => {
+    const entries = [{ url: 'https://www.findmiss.it/faq', kind: 'static' }]
+    expect(pickRandomIndexableUrl(entries)).toBe(entries[0].url)
   })
 })

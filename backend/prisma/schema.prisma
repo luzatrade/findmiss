@@ -42,6 +42,7 @@ model User {
   conversations_as_user2 Conversation[] @relation("User2Conversations")
   likes                 Like[]
   refresh_tokens        RefreshToken[]
+  email_tokens          EmailToken[]
   reviews_written       Review[]        @relation("Reviewer")
   reviews_received      Review[]        @relation("Reviewed")
   user_sessions         UserSession[]
@@ -64,6 +65,21 @@ model RefreshToken {
   user User @relation(fields: [user_id], references: [id], onDelete: Cascade)
 
   @@map("refresh_tokens")
+}
+
+model EmailToken {
+  id         String    @id @default(uuid())
+  user_id    String
+  purpose    String
+  token_hash String    @unique
+  expires_at DateTime
+  used_at    DateTime?
+  created_at DateTime  @default(now())
+
+  user User @relation(fields: [user_id], references: [id], onDelete: Cascade)
+
+  @@index([user_id, purpose])
+  @@map("email_tokens")
 }
 
 model UserSession {

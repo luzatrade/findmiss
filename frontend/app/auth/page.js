@@ -34,6 +34,7 @@ export default function AuthPage() {
   const [error, setError] = useState(null)
   const [success, setSuccess] = useState(null)
   const [authStep, setAuthStep] = useState('credentials')
+  const [pendingVerifyEmail, setPendingVerifyEmail] = useState(null)
   const [challengeToken, setChallengeToken] = useState(null)
   const [twoFactorCode, setTwoFactorCode] = useState('')
 
@@ -47,6 +48,7 @@ export default function AuthPage() {
     setAuthStep('credentials')
     setChallengeToken(null)
     setTwoFactorCode('')
+    setPendingVerifyEmail(null)
   }
 
   const switchMode = (newMode) => {
@@ -67,6 +69,10 @@ export default function AuthPage() {
     }
     if (searchParams.get('role') === 'advertiser') {
       setRole('advertiser')
+    }
+    if (searchParams.get('reset') === '1') {
+      setSuccess('Password aggiornata. Ora puoi accedere.')
+      setMode('login')
     }
   }, [searchParams])
 
@@ -131,6 +137,11 @@ export default function AuthPage() {
       const data = await res.json()
       
       if (!res.ok || !data?.success) {
+        if (data?.code === 'EMAIL_NOT_VERIFIED') {
+          setPendingVerifyEmail(data.email || email)
+          setError(data.error)
+          return
+        }
         setError(data?.error || 'Credenziali non valide')
         return
       }
@@ -143,6 +154,30 @@ export default function AuthPage() {
       }
 
       completeLogin(data.data)
+    } catch {
+      setError('Errore di connessione')
+    } finally {
+      setIsSubmitting(false)
+    }
+  }
+
+  const handleResendVerification = async () => {
+    const targetEmail = pendingVerifyEmail || email
+    if (!targetEmail) return
+    setIsSubmitting(true)
+    setError(null)
+    try {
+      const res = await fetch(`${API_URL}/auth/resend-verification`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email: targetEmail }),
+      })
+      const data = await res.json()
+      if (!res.ok || !data.success) {
+        setError(data.error || 'Invio non riuscito')
+        return
+      }
+      setSuccess(data.message || 'Email inviata di nuovo.')
     } catch {
       setError('Errore di connessione')
     } finally {
@@ -220,6 +255,13 @@ export default function AuthPage() {
         return
       }
 
+      if (data.data?.requiresEmailVerification) {
+        setPendingVerifyEmail(data.data.email || email)
+        setAuthStep('verify-pending')
+        setSuccess(data.data.message || 'Controlla la tua email per verificare l\'account.')
+        return
+      }
+
       persistAuth(data.data)
 
       setSuccess(
@@ -275,7 +317,32 @@ export default function AuthPage() {
           </div>
         )}
 
-        {authStep === '2fa' ? (
+        {authStep === 'verify-pending' ? (
+          <div className="space-y-4 text-center">
+            <p className="text-gray-600 text-sm">
+              Abbiamo inviato un link a <strong>{pendingVerifyEmail || email}</strong>. Apri l&apos;email e clicca
+              &quot;Verifica email&quot;.
+            </p>
+            <button
+              type="button"
+              onClick={handleResendVerification}
+              disabled={isSubmitting}
+              className="w-full py-3 rounded-xl border border-pink-500 text-pink-600 font-semibold hover:bg-pink-50 disabled:opacity-50"
+            >
+              Invia di nuovo il link
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setAuthStep('credentials')
+                setMode('login')
+              }}
+              className="text-sm text-gray-500 hover:text-gray-700"
+            >
+              Torna al login
+            </button>
+          </div>
+        ) : authStep === '2fa' ? (
           <form onSubmit={handleTwoFactorVerify} className="space-y-4">
             <div className="text-center mb-2">
               <p className="text-sm text-gray-600">
@@ -430,16 +497,23 @@ export default function AuthPage() {
           
           {mode === 'login' && (
             <div className="flex justify-end">
+              <Link href="/auth/forgot-password" className="text-sm text-pink-500 hover:underline">
+                Password dimenticata?
+              </Link>
+            </div>
+          )}
+          {mode === 'login' && pendingVerifyEmail && (
+            <div className="rounded-xl bg-amber-50 border border-amber-200 p-3 text-sm text-amber-900">
+              <p>Email non verificata.</p>
               <button
                 type="button"
-                onClick={() => window.location.href = 'mailto:support@findmiss.it?subject=Recupero password'}
-                className="text-sm text-pink-500 hover:underline"
+                onClick={handleResendVerification}
+                className="text-pink-600 font-semibold hover:underline mt-1"
               >
-                Password dimenticata?
+                Rinvia link di verifica
               </button>
             </div>
           )}
-          
           <button
             type="submit"
             disabled={isSubmitting}
@@ -458,7 +532,7 @@ export default function AuthPage() {
         )}
 
         {/* Switch mode */}
-        {authStep !== '2fa' && (
+        {authStep === 'credentials' && (
         <div className="mt-6 text-center">
           <p className="text-gray-500 text-sm">
             {mode === 'login' ? 'Non hai un account?' : 'Hai già un account?'}
@@ -473,7 +547,7 @@ export default function AuthPage() {
         )}
 
         {/* Terms */}
-        {mode === 'register' && authStep !== '2fa' && (
+        {mode === 'register' && authStep === 'credentials' && (
           <p className="mt-6 text-center text-xs text-gray-400">
             Registrandoti accetti i nostri{' '}
             <Link href="/policy" className="text-pink-500 hover:underline">

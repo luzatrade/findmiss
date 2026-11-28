@@ -10,6 +10,19 @@ const {
 } = require('../services/authTokens');
 const { verifyTotpCode } = require('../services/totp');
 const { mapAuthValidationErrors } = require('../utils/authValidationMessages');
+const {
+  createEmailToken,
+  consumeEmailToken,
+  PURPOSE_VERIFY,
+  PURPOSE_RESET,
+  VERIFY_TTL_MS,
+  RESET_TTL_MS,
+} = require('../services/emailTokens');
+const {
+  sendVerificationEmail,
+  sendPasswordResetEmail,
+  isEmailConfigured,
+} = require('../services/resendEmail');
 
 function normalizeEmail(email) {
   return String(email || '').trim().toLowerCase();
@@ -20,6 +33,10 @@ const prisma = new PrismaClient();
 
 const JWT_SECRET = process.env.JWT_SECRET || 'your-secret-key';
 const JWT_REFRESH_SECRET = process.env.JWT_REFRESH_SECRET || 'your-refresh-secret';
+
+function isEmailVerificationRequired() {
+  return process.env.EMAIL_VERIFICATION_REQUIRED !== 'false';
+}
 
 // Registrazione (anonima, solo email e password)
 router.post('/register', async (req, res) => {
@@ -75,8 +92,31 @@ router.post('/register', async (req, res) => {
       }
     });
 
-    // Genera token
-    const authData = await issueAuthTokens(user);
+    if (isEmailVerificationRequired()) {
+      const rawToken = await createEmailToken(user.id, PURPOSE_VERIFY, VERIFY_TTL_MS);
+      const mail = await sendVerificationEmail(user, rawToken);
+      if (!mail.ok && process.env.NODE_ENV === 'production') {
+        console.error('Invio email verifica fallito:', mail.error);
+      }
+
+      return res.json({
+        success: true,
+        data: {
+          requiresEmailVerification: true,
+          email: user.email,
+          message:
+            'Ti abbiamo inviato un\'email con il link di verifica. Controlla la posta (anche spam).',
+          emailSent: Boolean(mail.ok),
+        },
+      });
+    }
+
+    await prisma.user.update({
+      where: { id: user.id },
+      data: { is_verified: true },
+    });
+
+    const authData = await issueAuthTokens({ ...user, is_verified: true });
 
     res.json({
       success: true,
@@ -107,6 +147,19 @@ router.post('/login', async (req, res) => {
 
     if (!user.is_active) {
       return res.status(403).json({ success: false, error: 'Account disattivato' });
+    }
+
+    if (
+      isEmailVerificationRequired() &&
+      !user.is_verified &&
+      user.role !== 'admin'
+    ) {
+      return res.status(403).json({
+        success: false,
+        error: 'Verifica la tua email prima di accedere. Controlla la posta o richiedi un nuovo link.',
+        code: 'EMAIL_NOT_VERIFIED',
+        email: user.email,
+      });
     }
 
     const validPassword = await bcrypt.compare(password, user.password_hash);
@@ -183,6 +236,134 @@ router.post('/2fa/verify', async (req, res) => {
     });
   } catch (error) {
     console.error('Errore verifica 2FA:', error);
+    res.status(500).json({ success: false, error: 'Errore server' });
+  }
+});
+
+router.post('/verify-email', async (req, res) => {
+  try {
+    const { token } = req.body;
+    const result = await consumeEmailToken(token, PURPOSE_VERIFY);
+    if (!result.ok) {
+      return res.status(400).json({ success: false, error: result.error });
+    }
+
+    const user = await prisma.user.update({
+      where: { id: result.user.id },
+      data: { is_verified: true },
+    });
+
+    const authData = await issueAuthTokens(user);
+
+    res.json({
+      success: true,
+      data: {
+        ...authData,
+        message: 'Email verificata. Accesso effettuato.',
+      },
+    });
+  } catch (error) {
+    console.error('Errore verify-email:', error);
+    res.status(500).json({ success: false, error: 'Errore server' });
+  }
+});
+
+router.post('/resend-verification', async (req, res) => {
+  try {
+    const email = normalizeEmail(req.body?.email);
+    if (!email) {
+      return res.status(400).json({ success: false, error: 'Email richiesta' });
+    }
+
+    const user = await prisma.user.findFirst({
+      where: { email: { equals: email, mode: 'insensitive' } },
+    });
+
+    if (!user || user.is_verified) {
+      return res.json({
+        success: true,
+        message: 'Se l\'account esiste e non è verificato, riceverai un\'email a breve.',
+      });
+    }
+
+    if (!isEmailConfigured() && process.env.NODE_ENV === 'production') {
+      return res.status(503).json({ success: false, error: 'Servizio email non disponibile' });
+    }
+
+    const rawToken = await createEmailToken(user.id, PURPOSE_VERIFY, VERIFY_TTL_MS);
+    await sendVerificationEmail(user, rawToken);
+
+    res.json({
+      success: true,
+      message: 'Email di verifica inviata.',
+    });
+  } catch (error) {
+    console.error('Errore resend-verification:', error);
+    res.status(500).json({ success: false, error: 'Errore server' });
+  }
+});
+
+router.post('/forgot-password', async (req, res) => {
+  try {
+    const email = normalizeEmail(req.body?.email);
+    if (!email) {
+      return res.status(400).json({ success: false, error: 'Email richiesta' });
+    }
+
+    const user = await prisma.user.findFirst({
+      where: { email: { equals: email, mode: 'insensitive' } },
+    });
+
+    const generic = {
+      success: true,
+      message: 'Se l\'email è registrata, riceverai le istruzioni per reimpostare la password.',
+    };
+
+    if (!user || !user.is_active) {
+      return res.json(generic);
+    }
+
+    if (!isEmailConfigured() && process.env.NODE_ENV === 'production') {
+      return res.status(503).json({ success: false, error: 'Servizio email non disponibile' });
+    }
+
+    const rawToken = await createEmailToken(user.id, PURPOSE_RESET, RESET_TTL_MS);
+    await sendPasswordResetEmail(user, rawToken);
+
+    res.json(generic);
+  } catch (error) {
+    console.error('Errore forgot-password:', error);
+    res.status(500).json({ success: false, error: 'Errore server' });
+  }
+});
+
+router.post('/reset-password', async (req, res) => {
+  try {
+    const { token, password } = req.body;
+    if (!password || String(password).length < 8) {
+      return res.status(400).json({
+        success: false,
+        error: 'La password deve essere di almeno 8 caratteri',
+      });
+    }
+
+    const result = await consumeEmailToken(token, PURPOSE_RESET);
+    if (!result.ok) {
+      return res.status(400).json({ success: false, error: result.error });
+    }
+
+    const password_hash = await bcrypt.hash(password, 12);
+    await prisma.user.update({
+      where: { id: result.user.id },
+      data: { password_hash },
+    });
+
+    res.json({
+      success: true,
+      message: 'Password aggiornata. Puoi accedere con la nuova password.',
+    });
+  } catch (error) {
+    console.error('Errore reset-password:', error);
     res.status(500).json({ success: false, error: 'Errore server' });
   }
 });

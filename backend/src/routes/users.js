@@ -59,8 +59,14 @@ router.put('/profile', authenticate, async (req, res) => {
       }
     }
 
-    if (avatar_url !== undefined && avatar_url !== null && avatar_url !== '') {
-      if (!isAllowedRemoteMediaUrl(avatar_url)) {
+    if (avatar_url !== undefined) {
+      if (!['advertiser', 'admin'].includes(req.user.role)) {
+        return res.status(403).json({
+          success: false,
+          error: 'Solo gli inserzionisti possono caricare la foto profilo',
+        });
+      }
+      if (avatar_url !== null && avatar_url !== '' && !isAllowedRemoteMediaUrl(avatar_url)) {
         return res.status(400).json({
           success: false,
           error: 'URL avatar non consentito (usa foto caricate dal sito)',

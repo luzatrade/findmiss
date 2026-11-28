@@ -14,6 +14,8 @@ import { MEDIA_SIZES, prepareMediaFileForUpload, validateMediaFile } from '../..
 import { deleteReelMedia, uploadReelToAnnouncement } from '../../lib/reelMedia'
 import { isAdvertiserSearchProfileIncomplete } from '../../lib/announcementFilterProfile'
 import { buildAuthHref } from '../../lib/authRedirect'
+import { syncStoredUserFromProfile } from '../../lib/syncStoredUser'
+import { canPublishContent, PUBLISHER_DENIED_MESSAGE } from '../../lib/roles'
 import { useToast } from '../../components/ToastProvider'
 import { buildMediaUploadSuccessMessage } from '../../lib/mediaUploadFeedback'
 
@@ -42,7 +44,17 @@ export default function MyAnnouncementsPage() {
       router.push(buildAuthHref({ redirect: '/my-announcements' }))
       return
     }
-    fetchMyAnnouncements()
+    syncStoredUserFromProfile(API_URL, token)
+      .then((profile) => {
+        const role = profile?.role ?? JSON.parse(localStorage.getItem('user') || '{}')?.role
+        if (!canPublishContent(role)) {
+          showToast({ type: 'error', message: PUBLISHER_DENIED_MESSAGE, duration: 8000 })
+          router.replace('/menu')
+          return
+        }
+        fetchMyAnnouncements()
+      })
+      .catch(() => fetchMyAnnouncements())
   }, [])
 
   useEffect(() => {

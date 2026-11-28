@@ -14,6 +14,7 @@ import { useToast } from '../../../components/ToastProvider'
 import AdvertiserFilterProfileFields from '../../../components/AdvertiserFilterProfileFields'
 import { buildFilterProfilePayload } from '../../../lib/announcementFilterProfile'
 import { DEFAULT_SERVICE_FLAGS } from '../../../lib/filterFieldOptions'
+import { canPublishContent } from '../../../lib/roles'
 
 const API_URL = getApiUrl()
 
@@ -340,22 +341,47 @@ export default function EditProfilePage() {
 
         {/* Avatar */}
         <section className="bg-white rounded-2xl border border-gray-200 p-6 shadow-sm">
-          <input
-            ref={avatarInputRef}
-            type="file"
-            accept="image/jpeg,image/png,image/webp,image/gif,image/heic,image/heif,.heic,.heif"
-            className="hidden"
-            onChange={handleAvatarChange}
-          />
+          {canPublishContent(userRole) && (
+            <input
+              ref={avatarInputRef}
+              type="file"
+              accept="image/jpeg,image/png,image/webp,image/gif,image/heic,image/heif,.heic,.heif"
+              className="hidden"
+              onChange={handleAvatarChange}
+            />
+          )}
           <div className="flex flex-col items-center">
-            <button
-              type="button"
-              onClick={openAvatarPicker}
-              disabled={avatarUploading}
-              className="relative mb-4 group rounded-full focus:outline-none focus-visible:ring-2 focus-visible:ring-pink-500"
-              aria-label="Cambia foto profilo"
-            >
-              <div className="w-24 h-24 rounded-full overflow-hidden bg-gradient-to-br from-pink-400 to-purple-500 flex items-center justify-center text-white text-3xl font-bold ring-4 ring-white shadow-md">
+            {canPublishContent(userRole) ? (
+              <button
+                type="button"
+                onClick={openAvatarPicker}
+                disabled={avatarUploading}
+                className="relative mb-4 group rounded-full focus:outline-none focus-visible:ring-2 focus-visible:ring-pink-500"
+                aria-label="Cambia foto profilo"
+              >
+                <div className="w-24 h-24 rounded-full overflow-hidden bg-gradient-to-br from-pink-400 to-purple-500 flex items-center justify-center text-white text-3xl font-bold ring-4 ring-white shadow-md">
+                  {avatarUrl ? (
+                    <Image
+                      src={toAbsoluteMediaUrl(avatarUrl)}
+                      alt="Foto profilo"
+                      width={96}
+                      height={96}
+                      className="w-full h-full object-cover"
+                      unoptimized
+                    />
+                  ) : (
+                    formData.nickname?.[0]?.toUpperCase() || 'U'
+                  )}
+                </div>
+                <span className="absolute bottom-0 right-0 p-2 bg-pink-500 text-white rounded-full shadow-lg group-hover:bg-pink-600 transition flex items-center justify-center">
+                  {avatarUploading ? <Loader2 size={16} className="animate-spin" /> : <Camera size={16} />}
+                </span>
+              </button>
+            ) : (
+              <div
+                className="relative mb-4 w-24 h-24 rounded-full overflow-hidden bg-gradient-to-br from-pink-400 to-purple-500 flex items-center justify-center text-white text-3xl font-bold ring-4 ring-white shadow-md"
+                aria-hidden
+              >
                 {avatarUrl ? (
                   <Image
                     src={toAbsoluteMediaUrl(avatarUrl)}
@@ -369,12 +395,13 @@ export default function EditProfilePage() {
                   formData.nickname?.[0]?.toUpperCase() || 'U'
                 )}
               </div>
-              <span className="absolute bottom-0 right-0 p-2 bg-pink-500 text-white rounded-full shadow-lg group-hover:bg-pink-600 transition flex items-center justify-center">
-                {avatarUploading ? <Loader2 size={16} className="animate-spin" /> : <Camera size={16} />}
-              </span>
-            </button>
-            <p className="text-sm text-gray-500">
-              {avatarUploading ? 'Caricamento…' : 'Clicca per cambiare foto'}
+            )}
+            <p className="text-sm text-gray-500 text-center">
+              {canPublishContent(userRole)
+                ? avatarUploading
+                  ? 'Caricamento…'
+                  : 'Clicca per cambiare foto'
+                : 'La foto profilo è riservata agli inserzionisti.'}
             </p>
           </div>
         </section>

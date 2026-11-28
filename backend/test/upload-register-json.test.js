@@ -1,12 +1,16 @@
 const express = require('express');
 const request = require('supertest');
 
-jest.mock('../src/middleware/auth', () => ({
-  authenticate: (req, _res, next) => {
-    req.user = { id: 'user-1', role: 'advertiser' };
-    next();
-  },
-}));
+jest.mock('../src/middleware/auth', () => {
+  const actual = jest.requireActual('../src/middleware/auth');
+  return {
+    authenticate: (req, _res, next) => {
+      req.user = { id: 'user-1', role: 'advertiser' };
+      next();
+    },
+    requireAdvertiser: actual.requireAdvertiser,
+  };
+});
 
 jest.mock('@prisma/client', () => {
   const announcement = {

@@ -16,6 +16,8 @@ import {
   formatMediaUploadError,
 } from '../../../../lib/mediaUploadFeedback'
 import { useToast } from '../../../../components/ToastProvider'
+import { syncStoredUserFromProfile } from '../../../../lib/syncStoredUser'
+import { canPublishContent, PUBLISHER_DENIED_MESSAGE } from '../../../../lib/roles'
 
 const API_URL = getApiUrl()
 
@@ -66,6 +68,14 @@ export default function EditAnnouncementPage({ params }) {
     try {
       setLoading(true)
       const token = localStorage.getItem('token')
+
+      const profileUser = await syncStoredUserFromProfile(API_URL, token)
+      const role = profileUser?.role ?? JSON.parse(localStorage.getItem('user') || '{}')?.role
+      if (!canPublishContent(role)) {
+        showToast({ type: 'error', message: PUBLISHER_DENIED_MESSAGE, duration: 8000 })
+        router.replace('/menu')
+        return
+      }
       
       // Carica dati annuncio, città e categorie in parallelo
       const [announcementRes, citiesRes, categoriesRes] = await Promise.all([

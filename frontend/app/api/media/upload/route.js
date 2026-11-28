@@ -31,7 +31,11 @@ async function verifyAuthToken(token) {
   if (!profileRes.ok || !profileData.success) {
     throw new Error('Sessione non valida. Effettua di nuovo l\'accesso.')
   }
-  return profileData.data
+  const profile = profileData.data
+  if (profile?.role !== 'advertiser' && profile?.role !== 'admin') {
+    throw new Error('Solo gli inserzionisti possono caricare media')
+  }
+  return profile
 }
 
 export async function POST(request) {

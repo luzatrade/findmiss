@@ -174,13 +174,15 @@ export default function UserMenu({ isOpen, onClose }) {
                 <span className="text-gray-900 font-medium">Il mio profilo</span>
               </button>
 
-              <button 
-                onClick={() => handleNavigation('/my-announcements')}
-                className="w-full bg-gray-50 hover:bg-gray-100 p-4 rounded-xl flex items-center gap-4 transition"
-              >
-                <Briefcase size={24} className="text-amber-500" />
-                <span className="text-gray-900 font-medium">I miei annunci</span>
-              </button>
+              {(user?.role === 'advertiser' || user?.role === 'admin') && (
+                <button 
+                  onClick={() => handleNavigation('/my-announcements')}
+                  className="w-full bg-gray-50 hover:bg-gray-100 p-4 rounded-xl flex items-center gap-4 transition"
+                >
+                  <Briefcase size={24} className="text-amber-500" />
+                  <span className="text-gray-900 font-medium">I miei annunci</span>
+                </button>
+              )}
 
               <button 
                 onClick={() => handleNavigation('/saved')}
@@ -233,13 +235,15 @@ export default function UserMenu({ isOpen, onClose }) {
                 </button>
               )}
 
-              <button 
-                onClick={() => handleNavigation('/reels?upload=1')}
-                className="w-full bg-gradient-to-r from-pink-50 to-purple-50 hover:from-pink-100 hover:to-purple-100 border border-pink-100 p-4 rounded-xl flex items-center gap-4 transition"
-              >
-                <Play size={24} className="text-pink-500" />
-                <span className="text-gray-900 font-medium">Carica reel</span>
-              </button>
+              {(user?.role === 'advertiser' || user?.role === 'admin') && (
+                <button 
+                  onClick={() => handleNavigation('/reels?upload=1')}
+                  className="w-full bg-gradient-to-r from-pink-50 to-purple-50 hover:from-pink-100 hover:to-purple-100 border border-pink-100 p-4 rounded-xl flex items-center gap-4 transition"
+                >
+                  <Play size={24} className="text-pink-500" />
+                  <span className="text-gray-900 font-medium">Carica reel</span>
+                </button>
+              )}
 
               <button 
                 onClick={() => handleNavigation('/payments')}

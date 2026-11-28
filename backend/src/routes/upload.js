@@ -3,7 +3,7 @@ const multer = require('multer');
 const path = require('path');
 const fs = require('fs');
 const { PrismaClient } = require('@prisma/client');
-const { authenticate } = require('../middleware/auth');
+const { authenticate, requireAdvertiser } = require('../middleware/auth');
 const { processImage } = require('../services/imageCompression');
 const { isAllowedRemoteMediaUrl } = require('../utils/remoteMediaUrl');
 
@@ -447,7 +447,7 @@ async function registerRemoteAnnouncementMedia(req, res) {
   }
 }
 
-router.delete('/media/:id', authenticate, async (req, res) => {
+router.delete('/media/:id', authenticate, requireAdvertiser, async (req, res) => {
   try {
     const { id } = req.params;
     const userId = req.user.id;
@@ -506,12 +506,18 @@ router.delete('/media/:id', authenticate, async (req, res) => {
   }
 });
 
-router.post('/', authenticate, upload.single('file'), handleSingleUpload);
-router.post('/media/register', parseRegisterJson, authenticate, registerRemoteAnnouncementMedia);
-router.post('/media', authenticate, upload.array('files', 10), persistAnnouncementMedia);
-router.post('/media/single', authenticate, upload.single('file'), persistAnnouncementMedia);
+router.post('/', authenticate, requireAdvertiser, upload.single('file'), handleSingleUpload);
+router.post(
+  '/media/register',
+  parseRegisterJson,
+  authenticate,
+  requireAdvertiser,
+  registerRemoteAnnouncementMedia
+);
+router.post('/media', authenticate, requireAdvertiser, upload.array('files', 10), persistAnnouncementMedia);
+router.post('/media/single', authenticate, requireAdvertiser, upload.single('file'), persistAnnouncementMedia);
 
-router.post('/multiple', authenticate, upload.array('files', 10), async (req, res) => {
+router.post('/multiple', authenticate, requireAdvertiser, upload.array('files', 10), async (req, res) => {
   try {
     if (!req.files || req.files.length === 0) {
       return res.status(400).json({ success: false, error: 'Nessun file caricato' });
@@ -548,7 +554,7 @@ router.post('/multiple', authenticate, upload.array('files', 10), async (req, re
   }
 });
 
-router.delete('/:filename', authenticate, async (req, res) => {
+router.delete('/:filename', authenticate, requireAdvertiser, async (req, res) => {
   try {
     const { filename } = req.params;
     const { type = 'images' } = req.query;

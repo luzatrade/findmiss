@@ -17,6 +17,9 @@ async function verifyAuthToken(token) {
   if (!profileRes.ok || !profileData.success) {
     throw new Error('Sessione non valida')
   }
+  if (profileData.data?.role !== 'advertiser' && profileData.data?.role !== 'admin') {
+    throw new Error('Solo gli inserzionisti possono gestire media')
+  }
 }
 
 function isVercelBlobUrl(url) {

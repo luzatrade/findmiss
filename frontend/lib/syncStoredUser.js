@@ -1,5 +1,5 @@
 /**
- * Allinea localStorage `user` con /users/profile (es. ruolo advertiser dopo primo annuncio).
+ * Allinea localStorage `user` con /users/profile (nickname, ruolo, avatar, ecc.).
  */
 export async function syncStoredUserFromProfile(apiUrl, token) {
   if (!token || typeof window === 'undefined') return null

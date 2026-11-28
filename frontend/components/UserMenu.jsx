@@ -10,6 +10,9 @@ import {
 import { useInboxAlerts } from '../lib/useInboxAlerts'
 import MenuAlertsBanner from './MenuAlertsBanner'
 import UnreadBadge from './UnreadBadge'
+import { getApiUrl } from '../lib/runtime-api'
+import { syncStoredUserFromProfile } from '../lib/syncStoredUser'
+import { canPublishContent } from '../lib/roles'
 
 export default function UserMenu({ isOpen, onClose }) {
   const router = useRouter()
@@ -23,20 +26,25 @@ export default function UserMenu({ isOpen, onClose }) {
   } = useInboxAlerts({ active: isOpen, pollMs: isOpen ? 30000 : 0 })
 
   useEffect(() => {
-    if (typeof window !== 'undefined') {
-      const token = localStorage.getItem('token')
-      const userStr = localStorage.getItem('user')
-      
-      if (token && userStr) {
-        try {
-          setUser(JSON.parse(userStr))
-          setIsLoggedIn(true)
-        } catch {
-          setIsLoggedIn(false)
-        }
-      } else {
+    if (typeof window === 'undefined') return
+    const token = localStorage.getItem('token')
+    const userStr = localStorage.getItem('user')
+
+    if (token && userStr) {
+      try {
+        setUser(JSON.parse(userStr))
+        setIsLoggedIn(true)
+      } catch {
         setIsLoggedIn(false)
+        return
       }
+      syncStoredUserFromProfile(getApiUrl(), token)
+        .then((profile) => {
+          if (profile) setUser(profile)
+        })
+        .catch(() => {})
+    } else {
+      setIsLoggedIn(false)
     }
   }, [isOpen])
 
@@ -153,7 +161,11 @@ export default function UserMenu({ isOpen, onClose }) {
                     </div>
                     <div className="text-sm text-pink-100 truncate">{user?.email}</div>
                     <div className="text-xs text-pink-200 mt-1 capitalize">
-                      {user?.role === 'advertiser' ? '👑 Inserzionista' : '👤 Utente'}
+                      {user?.role === 'advertiser'
+                        ? '👑 Inserzionista'
+                        : user?.role === 'admin'
+                          ? '🛡 Admin'
+                          : '👤 Visitatore'}
                     </div>
                   </div>
                 </div>
@@ -165,6 +177,20 @@ export default function UserMenu({ isOpen, onClose }) {
                 onNavigate={onClose}
               />
 
+              {user?.role === 'user' && (
+                <button
+                  type="button"
+                  onClick={() => handleNavigation('/come-funziona')}
+                  className="w-full bg-gradient-to-r from-pink-500 to-purple-600 p-4 rounded-xl text-left text-white mb-1"
+                >
+                  <div className="font-bold">Vuoi pubblicare annunci?</div>
+                  <p className="text-sm text-pink-100 mt-1">
+                    L&apos;account visitatore serve solo a cercare e scrivere. Per storie e reel serve
+                    l&apos;account inserzionista.
+                  </p>
+                </button>
+              )}
+
               {/* Menu items loggato */}
               <button 
                 onClick={() => handleNavigation('/profile/edit')}
@@ -174,7 +200,7 @@ export default function UserMenu({ isOpen, onClose }) {
                 <span className="text-gray-900 font-medium">Il mio profilo</span>
               </button>
 
-              {(user?.role === 'advertiser' || user?.role === 'admin') && (
+              {canPublishContent(user?.role) && (
                 <button 
                   onClick={() => handleNavigation('/my-announcements')}
                   className="w-full bg-gray-50 hover:bg-gray-100 p-4 rounded-xl flex items-center gap-4 transition"
@@ -222,7 +248,7 @@ export default function UserMenu({ isOpen, onClose }) {
                 <span className="text-gray-900 font-medium">Guarda reels</span>
               </button>
 
-              {(user?.role === 'advertiser' || user?.role === 'admin') && (
+              {canPublishContent(user?.role) && (
                 <button
                   onClick={() => handleNavigation('/stories/create')}
                   className="w-full bg-gray-50 hover:bg-gray-100 p-4 rounded-xl flex items-center gap-4 transition"
@@ -235,7 +261,7 @@ export default function UserMenu({ isOpen, onClose }) {
                 </button>
               )}
 
-              {(user?.role === 'advertiser' || user?.role === 'admin') && (
+              {canPublishContent(user?.role) && (
                 <button 
                   onClick={() => handleNavigation('/reels?upload=1')}
                   className="w-full bg-gradient-to-r from-pink-50 to-purple-50 hover:from-pink-100 hover:to-purple-100 border border-pink-100 p-4 rounded-xl flex items-center gap-4 transition"

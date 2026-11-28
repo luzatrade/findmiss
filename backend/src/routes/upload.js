@@ -10,6 +10,9 @@ const { isAllowedRemoteMediaUrl } = require('../utils/remoteMediaUrl');
 const router = express.Router();
 const prisma = new PrismaClient();
 
+/** JSON parse su questa route (il router upload è montato prima di express.json() in server.js). */
+const parseRegisterJson = express.json({ limit: '5mb' });
+
 function isReelsAutoPublishEnabled() {
   return process.env.REELS_AUTO_PUBLISH !== 'false';
 }
@@ -504,7 +507,7 @@ router.delete('/media/:id', authenticate, async (req, res) => {
 });
 
 router.post('/', authenticate, upload.single('file'), handleSingleUpload);
-router.post('/media/register', authenticate, registerRemoteAnnouncementMedia);
+router.post('/media/register', parseRegisterJson, authenticate, registerRemoteAnnouncementMedia);
 router.post('/media', authenticate, upload.array('files', 10), persistAnnouncementMedia);
 router.post('/media/single', authenticate, upload.single('file'), persistAnnouncementMedia);
 

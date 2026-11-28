@@ -1,0 +1,58 @@
+const express = require('express');
+const request = require('supertest');
+
+jest.mock('../src/middleware/auth', () => ({
+  authenticate: (req, _res, next) => {
+    req.user = { id: 'user-1', role: 'advertiser' };
+    next();
+  },
+}));
+
+jest.mock('@prisma/client', () => {
+  const announcement = {
+    id: 'ann-1',
+    user_id: 'user-1',
+    has_video: false,
+    media: [],
+  };
+  return {
+    PrismaClient: jest.fn().mockImplementation(() => ({
+      announcement: {
+        findUnique: jest.fn(async () => announcement),
+        update: jest.fn(async () => announcement),
+      },
+      media: {
+        updateMany: jest.fn(),
+        create: jest.fn(async ({ data }) => ({ id: 'm1', ...data })),
+      },
+    })),
+  };
+});
+
+const uploadRoutes = require('../src/routes/upload');
+
+describe('POST /media/register JSON body', () => {
+  const app = express();
+  app.use('/api/upload', uploadRoutes);
+
+  test('parses JSON and registers blob URL', async () => {
+    const res = await request(app)
+      .post('/api/upload/media/register')
+      .set('Content-Type', 'application/json')
+      .send({
+        announcement_id: 'ann-1',
+        is_reel: false,
+        items: [
+          {
+            url: 'https://abc123.public.blob.vercel-storage.com/findmiss/u1/images/x.jpg',
+            thumbnail_url: 'https://abc123.public.blob.vercel-storage.com/findmiss/u1/images/x.jpg',
+            type: 'image',
+          },
+        ],
+      });
+
+    expect(res.status).toBe(200);
+    expect(res.body.success).toBe(true);
+    expect(res.body.data).toHaveLength(1);
+  });
+});

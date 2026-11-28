@@ -10,7 +10,7 @@ import {
 
 import { getApiUrl, getApiOrigin, toAbsoluteMediaUrl } from '../../lib/runtime-api'
 import OptimizedImage from '../../components/OptimizedImage'
-import { MEDIA_SIZES, validateMediaFile } from '../../lib/media'
+import { MEDIA_SIZES, prepareMediaFileForUpload, validateMediaFile } from '../../lib/media'
 import { deleteReelMedia, uploadReelToAnnouncement } from '../../lib/reelMedia'
 import { isAdvertiserSearchProfileIncomplete } from '../../lib/announcementFilterProfile'
 import { buildAuthHref } from '../../lib/authRedirect'
@@ -161,7 +161,8 @@ export default function MyAnnouncementsPage() {
     setReelUploadTarget(null)
     if (!file || !announcementId) return
 
-    const validationError = validateMediaFile(file)
+    const uploadable = prepareMediaFileForUpload(file)
+    const validationError = validateMediaFile(uploadable)
     if (validationError) {
       alert(validationError)
       return
@@ -176,7 +177,7 @@ export default function MyAnnouncementsPage() {
     setReelBusyId(announcementId)
     try {
       const target = announcements.find((a) => a.id === announcementId)
-      const result = await uploadReelToAnnouncement(token, announcementId, file)
+      const result = await uploadReelToAnnouncement(token, announcementId, uploadable)
       await fetchMyAnnouncements()
       showToast({
         type: 'success',

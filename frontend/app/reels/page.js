@@ -11,7 +11,7 @@ import { useRouter, useSearchParams } from 'next/navigation'
 import { getApiUrl, getApiOrigin, toAbsoluteMediaUrl } from '../../lib/runtime-api'
 import OptimizedVideo from '../../components/OptimizedVideo'
 import OptimizedImage from '../../components/OptimizedImage'
-import { validateMediaFile } from '../../lib/media'
+import { prepareMediaFileForUpload, validateMediaFile } from '../../lib/media'
 import { fetchCities } from '../../lib/fetchCities'
 import CityPickerField from '../../components/CityPickerField'
 import { buildAuthHref } from '../../lib/authRedirect'
@@ -931,12 +931,13 @@ export default function ReelsPage() {
                   onChange={(e) => {
                     const file = e.target.files?.[0]
                     if (file) {
-                      const validationError = validateMediaFile(file)
+                      const uploadable = prepareMediaFileForUpload(file)
+                      const validationError = validateMediaFile(uploadable)
                       if (validationError) {
                         setUploadError(validationError)
                         return
                       }
-                      setUploadData(prev => ({ ...prev, video: file }))
+                      setUploadData(prev => ({ ...prev, video: uploadable }))
                       setUploadError('')
                     }
                   }}

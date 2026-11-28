@@ -83,7 +83,9 @@ async function uploadFileToVercelBlob(token, file) {
 }
 
 function fileToMediaItem(file, blob, { isReel = false } = {}) {
-  const isVideo = file.type?.startsWith('video/') || /\.(mp4|mov|webm|m4v|3gp)$/i.test(file.name || '')
+  const contentType = inferUploadContentType(file)
+  const isVideo =
+    contentType.startsWith('video/') || /\.(mp4|mov|webm|m4v|3gp)$/i.test(file.name || '')
   return {
     url: blob.url,
     thumbnail_url: isVideo ? null : blob.url,

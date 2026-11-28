@@ -59,7 +59,7 @@ function verificationEmailHtml(verifyUrl, nickname) {
     <div style="font-family:sans-serif;max-width:520px;margin:0 auto;color:#111">
       <h1 style="color:#ec4899">Find Miss</h1>
       <p>Ciao ${escapeHtml(name)},</p>
-      <p>Conferma il tuo indirizzo email per attivare l'account:</p>
+      <p>Conferma il tuo indirizzo email per attivare l'account, ti ricordiamo che il servizio è riservato ai maggiorenni e che in seguito sarà richiesta una verifica dell'identità:</p>
       <p><a href="${verifyUrl}" style="display:inline-block;background:#ec4899;color:#fff;padding:12px 24px;border-radius:999px;text-decoration:none;font-weight:600">Verifica email</a></p>
       <p style="font-size:13px;color:#666">Oppure copia questo link nel browser:<br>${verifyUrl}</p>
       <p style="font-size:12px;color:#999">Il link scade tra 24 ore.</p>
@@ -89,11 +89,17 @@ function escapeHtml(value) {
 
 async function sendVerificationEmail(user, rawToken) {
   const verifyUrl = `${getFrontendBase()}/auth/verify-email?token=${encodeURIComponent(rawToken)}`;
+  const name = user.nickname || 'utente';
+  const bodyText =
+    `Ciao ${name},\n\n` +
+    "Conferma il tuo indirizzo email per attivare l'account, ti ricordiamo che il servizio è riservato ai maggiorenni e che in seguito sarà richiesta una verifica dell'identità:\n\n" +
+    `Verifica email: ${verifyUrl}\n\n` +
+    'Il link scade tra 24 ore.';
   return sendResendEmail({
     to: user.email,
     subject: 'Verifica la tua email — Find Miss',
     html: verificationEmailHtml(verifyUrl, user.nickname),
-    text: `Verifica email: ${verifyUrl}`,
+    text: bodyText,
   });
 }
 

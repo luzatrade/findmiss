@@ -9,7 +9,8 @@
 
 const { PrismaClient } = require('@prisma/client');
 const bcrypt = require('bcrypt');
-require('dotenv').config();
+const { loadEnvFiles } = require('./src/config/loadEnv');
+loadEnvFiles();
 
 // Usa DATABASE_URL da variabile ambiente o .env
 const prisma = new PrismaClient({

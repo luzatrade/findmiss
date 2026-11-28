@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 
-require('dotenv').config();
+const { loadEnvFiles } = require('../src/config/loadEnv');
+loadEnvFiles();
 const { PrismaClient } = require('@prisma/client');
 const { ensureItalianCities } = require('../src/data/italianCities');
 

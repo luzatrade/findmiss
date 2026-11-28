@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 
-require('dotenv').config();
+const { loadEnvFiles } = require('../src/config/loadEnv');
+loadEnvFiles();
 const { PrismaClient } = require('@prisma/client');
 const { resetAllContent } = require('../src/services/resetContent');
 

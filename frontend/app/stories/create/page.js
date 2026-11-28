@@ -8,6 +8,7 @@ import { getApiUrl } from '../../../lib/runtime-api'
 import { buildAuthHref } from '../../../lib/authRedirect'
 import { syncStoredUserFromProfile } from '../../../lib/syncStoredUser'
 import { uploadPublicMediaFile } from '../../../lib/mediaUpload'
+import { inferUploadContentType } from '../../../lib/normalizeUploadFile'
 import { useToast } from '../../../components/ToastProvider'
 import {
   buildMediaUploadSuccessMessage,
@@ -148,7 +149,8 @@ export default function CreateStoryPage() {
     const file = e.target.files?.[0]
     if (!file) return
     
-    const isVideo = file.type.startsWith('video/')
+    const contentType = inferUploadContentType(file)
+    const isVideo = contentType.startsWith('video/')
     setMediaType(isVideo ? 'video' : 'image')
     setMediaFile(file)
     setMediaPreview(URL.createObjectURL(file))

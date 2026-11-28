@@ -9,7 +9,7 @@ import {
 } from 'lucide-react'
 
 import { getApiUrl } from '../../../lib/runtime-api'
-import { validateMediaFile } from '../../../lib/media'
+import { prepareMediaFileForUpload, validateMediaFile } from '../../../lib/media'
 import { uploadAnnouncementMediaFiles } from '../../../lib/mediaUpload'
 import {
   buildMediaUploadSuccessMessage,
@@ -184,7 +184,8 @@ export default function NewAnnouncementPage() {
     const files = Array.from(e.target.files || [])
     if (!files.length) return
 
-    for (const file of files) {
+    const normalized = files.map((file) => prepareMediaFileForUpload(file)).filter(Boolean)
+    for (const file of normalized) {
       const validationError = validateMediaFile(file)
       if (validationError) {
         setErrors((prev) => ({ ...prev, photos: validationError }))
@@ -192,7 +193,7 @@ export default function NewAnnouncementPage() {
       }
     }
 
-    const newPhotos = [...photos, ...files].slice(0, 10)
+    const newPhotos = [...photos, ...normalized].slice(0, 10)
     const previews = newPhotos.map((file) => URL.createObjectURL(file))
 
     setPhotos(newPhotos)

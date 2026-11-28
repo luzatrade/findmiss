@@ -1,4 +1,5 @@
 import { getApiOrigin, toAbsoluteMediaUrl } from './runtime-api'
+import { inferUploadContentType, withInferredContentType } from './normalizeUploadFile'
 
 export const MEDIA_SIZES = {
   card: '(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 280px',
@@ -40,17 +41,18 @@ export function getPrimaryMedia(announcement) {
   return announcement.media.find((item) => item.is_primary) || announcement.media[0]
 }
 
+/**
+ * @returns {string|null} messaggio errore o null se valido
+ */
 export function validateMediaFile(file, { maxImageMb = 12, maxVideoMb = 80 } = {}) {
   if (!file) return 'Seleziona un file'
 
-  const isVideo = file.type.startsWith('video/')
-  const isImage = file.type.startsWith('image/')
+  const contentType = inferUploadContentType(file)
+  const isVideo = contentType.startsWith('video/')
+  const isImage = contentType.startsWith('image/')
+
   if (!isVideo && !isImage) {
-    const name = (file.name || '').toLowerCase()
-    if (/\.heic$|\.heif$/.test(name)) {
-      return 'HEIC non supportato dal browser. Su iPhone: Impostazioni → Fotocamera → Formati → Più compatibile (JPG).'
-    }
-    return 'Formato non supportato. Usa JPG, PNG, WebP o MP4.'
+    return 'Formato non supportato. Usa JPG, PNG, WebP, HEIC o MP4/MOV.'
   }
 
   const maxBytes = (isVideo ? maxVideoMb : maxImageMb) * 1024 * 1024
@@ -61,4 +63,10 @@ export function validateMediaFile(file, { maxImageMb = 12, maxVideoMb = 80 } = {
   }
 
   return null
+}
+
+/** Applica MIME da estensione prima di validazione/upload (fondamentale su mobile). */
+export function prepareMediaFileForUpload(file) {
+  if (!file) return null
+  return withInferredContentType(file)
 }

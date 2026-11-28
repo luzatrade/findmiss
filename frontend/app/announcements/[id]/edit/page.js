@@ -8,6 +8,7 @@ import {
 } from 'lucide-react'
 
 import { getApiUrl, getApiOrigin, toAbsoluteMediaUrl } from '../../../../lib/runtime-api'
+import { prepareMediaFileForUpload, validateMediaFile } from '../../../../lib/media'
 import { buildAuthHref } from '../../../../lib/authRedirect'
 import { uploadAnnouncementMediaFiles } from '../../../../lib/mediaUpload'
 import {
@@ -119,13 +120,22 @@ export default function EditAnnouncementPage({ params }) {
     const files = Array.from(e.target.files || [])
     if (!files.length) return
     
-    const total = existingMedia.length + newPhotos.length + files.length
+    const normalized = files.map((file) => prepareMediaFileForUpload(file)).filter(Boolean)
+    for (const file of normalized) {
+      const validationError = validateMediaFile(file)
+      if (validationError) {
+        showToast({ type: 'error', message: validationError, duration: 6000 })
+        return
+      }
+    }
+
+    const total = existingMedia.length + newPhotos.length + normalized.length
     if (total > 10) {
       alert('Puoi caricare massimo 10 foto')
       return
     }
 
-    const newFiles = [...newPhotos, ...files]
+    const newFiles = [...newPhotos, ...normalized]
     const previews = newFiles.map(file => URL.createObjectURL(file))
     
     setNewPhotos(newFiles)

@@ -1,6 +1,6 @@
 const express = require('express');
 const { PrismaClient } = require('@prisma/client');
-const { authenticate, optionalAuth } = require('../middleware/auth');
+const { authenticate, optionalAuth, requireAdvertiser } = require('../middleware/auth');
 const crypto = require('crypto');
 
 const router = express.Router();
@@ -133,7 +133,7 @@ router.get('/:id', optionalAuth, async (req, res) => {
 });
 
 // POST /api/live - Crea nuova live
-router.post('/', authenticate, async (req, res) => {
+router.post('/', authenticate, requireAdvertiser, async (req, res) => {
   try {
     const userId = req.user.id;
     const { title, description, announcement_id, is_private, is_premium, price_per_minute, scheduled_at } = req.body;
@@ -195,7 +195,7 @@ router.post('/', authenticate, async (req, res) => {
 });
 
 // PUT /api/live/:id/start - Avvia live
-router.put('/:id/start', authenticate, async (req, res) => {
+router.put('/:id/start', authenticate, requireAdvertiser, async (req, res) => {
   try {
     const { id } = req.params;
     const userId = req.user.id;
@@ -234,7 +234,7 @@ router.put('/:id/start', authenticate, async (req, res) => {
 });
 
 // PUT /api/live/:id/end - Termina live
-router.put('/:id/end', authenticate, async (req, res) => {
+router.put('/:id/end', authenticate, requireAdvertiser, async (req, res) => {
   try {
     const { id } = req.params;
     const userId = req.user.id;

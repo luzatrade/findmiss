@@ -19,6 +19,7 @@ import { useToast } from '../../../components/ToastProvider'
 import CityPickerField from '../../../components/CityPickerField'
 import { buildAuthHref } from '../../../lib/authRedirect'
 import { syncStoredUserFromProfile } from '../../../lib/syncStoredUser'
+import { canPublishContent, PUBLISHER_DENIED_MESSAGE } from '../../../lib/roles'
 
 const API_URL = getApiUrl()
 
@@ -71,7 +72,13 @@ export default function NewAnnouncementPage() {
     
     const loadData = async () => {
       try {
-        await syncStoredUserFromProfile(API_URL, token)
+        const profileUser = await syncStoredUserFromProfile(API_URL, token)
+        const role = profileUser?.role ?? JSON.parse(localStorage.getItem('user') || '{}')?.role
+        if (!canPublishContent(role)) {
+          showToast({ type: 'error', message: PUBLISHER_DENIED_MESSAGE, duration: 8000 })
+          router.replace('/menu')
+          return
+        }
 
         const [citiesRes, categoriesRes] = await Promise.all([
           fetch(`${API_URL}/cities`),

@@ -25,6 +25,8 @@ import {
   buildMediaUploadSuccessMessage,
   formatMediaUploadError,
 } from '../../lib/mediaUploadFeedback'
+import { syncStoredUserFromProfile } from '../../lib/syncStoredUser'
+import { canPublishContent, PUBLISHER_DENIED_MESSAGE } from '../../lib/roles'
 
 const API_URL = getApiUrl()
 
@@ -44,6 +46,7 @@ export default function ReelsPage() {
   const [showComments, setShowComments] = useState(false)
   const [showUploadModal, setShowUploadModal] = useState(false)
   const [isLoggedIn, setIsLoggedIn] = useState(false)
+  const [canPublish, setCanPublish] = useState(false)
   const [currentUserId, setCurrentUserId] = useState(null)
   const [myAnnouncements, setMyAnnouncements] = useState([])
   const [isDeletingReel, setIsDeletingReel] = useState(false)
@@ -75,14 +78,28 @@ export default function ReelsPage() {
       try {
         const parsed = JSON.parse(user)
         setCurrentUserId(parsed.id || null)
+        setCanPublish(canPublishContent(parsed.role))
       } catch {
         setCurrentUserId(null)
       }
     }
-    if (searchParams.get('upload') === '1' && token) {
-      setShowUploadModal(true)
+    if (token) {
+      syncStoredUserFromProfile(API_URL, token)
+        .then((profile) => {
+          if (profile?.role) setCanPublish(canPublishContent(profile.role))
+        })
+        .catch(() => {})
     }
   }, [])
+
+  useEffect(() => {
+    const token = localStorage.getItem('token')
+    if (searchParams.get('upload') === '1' && token && canPublish) {
+      setShowUploadModal(true)
+    } else if (searchParams.get('upload') === '1' && token && !canPublish) {
+      showToast({ type: 'error', message: PUBLISHER_DENIED_MESSAGE, duration: 8000 })
+    }
+  }, [canPublish, searchParams, showToast])
 
   useEffect(() => {
     if (!showUploadModal || !isLoggedIn) return
@@ -504,6 +521,10 @@ export default function ReelsPage() {
       router.push(buildAuthHref({ redirect: '/reels?upload=1' }))
       return
     }
+    if (!canPublish) {
+      showToast({ type: 'error', message: PUBLISHER_DENIED_MESSAGE, duration: 8000 })
+      return
+    }
     setShowUploadModal(true)
   }
 
@@ -536,7 +557,7 @@ export default function ReelsPage() {
             <p className="text-gray-400 text-sm mb-6 max-w-sm">
               Carica un video verticale collegato al tuo annuncio per comparire qui.
             </p>
-            {isLoggedIn ? (
+            {isLoggedIn && canPublish ? (
               <button
                 type="button"
                 onClick={openUploadModal}
@@ -545,7 +566,7 @@ export default function ReelsPage() {
                 <Plus size={20} />
                 Carica reel
               </button>
-            ) : (
+            ) : !isLoggedIn ? (
               <button
                 type="button"
                 onClick={() => router.push(buildAuthHref({ redirect: '/reels?upload=1' }))}
@@ -553,6 +574,10 @@ export default function ReelsPage() {
               >
                 Accedi per caricare un reel
               </button>
+            ) : (
+              <p className="text-gray-400 text-sm max-w-sm">
+                Solo gli inserzionisti possono caricare reel.
+              </p>
             )}
             <Link href="/" className="text-gray-500 hover:text-white text-sm mt-6">
               Torna alla home
@@ -631,7 +656,7 @@ export default function ReelsPage() {
         {reels.length === 0 && <div />}
 
         <div className="flex items-center gap-2">
-          {isLoggedIn && (
+          {isLoggedIn && canPublish && (
             <button
               type="button"
               onClick={openUploadModal}

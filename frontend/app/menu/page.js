@@ -3,14 +3,24 @@
 import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
-import { 
-  User, Settings, CreditCard, HelpCircle, LogOut, ChevronRight, 
-  Heart, FileText, Crown, MessageCircle, Bell, Shield,
-  ArrowLeft, Loader2, LayoutDashboard
+import {
+  User,
+  LogOut,
+  ChevronRight,
+  Crown,
+  Shield,
+  HelpCircle,
+  ArrowLeft,
+  Loader2,
+  Briefcase,
 } from 'lucide-react';
 import { useInboxAlerts } from '../../lib/useInboxAlerts';
 import MenuAlertsBanner from '../../components/MenuAlertsBanner';
 import UnreadBadge from '../../components/UnreadBadge';
+import { getApiUrl } from '../../lib/runtime-api';
+import { syncStoredUserFromProfile } from '../../lib/syncStoredUser';
+import { canPublishContent } from '../../lib/roles';
+import { buildGuestMenuItems, buildLoggedInMenuItems } from '../../lib/loggedInMenuItems';
 
 export default function MenuPage() {
   const router = useRouter();
@@ -24,18 +34,24 @@ export default function MenuPage() {
   } = useInboxAlerts({ active: true, pollMs: 30000 });
 
   useEffect(() => {
-    // Check if user is logged in
-    const storedUser = localStorage.getItem('user');
-    const token = localStorage.getItem('token');
-    
-    if (storedUser && token) {
-      try {
-        setUser(JSON.parse(storedUser));
-      } catch {
-        setUser(null);
-      }
+  const storedUser = localStorage.getItem('user');
+  const token = localStorage.getItem('token');
+
+  if (storedUser && token) {
+    try {
+      setUser(JSON.parse(storedUser));
+    } catch {
+      setUser(null);
     }
+    syncStoredUserFromProfile(getApiUrl(), token)
+      .then((profile) => {
+        if (profile) setUser(profile);
+      })
+      .catch(() => {})
+      .finally(() => setLoading(false));
+  } else {
     setLoading(false);
+  }
   }, []);
 
   const handleLogout = () => {
@@ -46,21 +62,9 @@ export default function MenuPage() {
     router.push('/');
   };
 
-  const menuItems = user ? [
-    { icon: FileText, label: 'I miei annunci', href: '/my-announcements', color: 'text-pink-500' },
-    { icon: Heart, label: 'Preferiti', href: '/saved', color: 'text-red-500' },
-    { icon: MessageCircle, label: 'Messaggi', href: '/chat', color: 'text-blue-500', badge: unreadMessages },
-    { icon: CreditCard, label: 'Abbonamenti', href: '/payments', color: 'text-amber-500' },
-    { icon: Bell, label: 'Notifiche', href: '/settings', color: 'text-green-500', badge: unreadNotifications },
-    { icon: Settings, label: 'Impostazioni', href: '/settings', color: 'text-gray-500' },
-    ...(user.role === 'admin'
-      ? [{ icon: LayoutDashboard, label: 'Admin Panel', href: '/admin', color: 'text-indigo-500' }]
-      : []),
-  ] : [
-    { icon: Heart, label: 'Preferiti', href: '/saved', color: 'text-red-500' },
-    { icon: HelpCircle, label: 'Assistenza', href: '/policy', color: 'text-blue-500' },
-    { icon: Shield, label: 'Privacy', href: '/policy', color: 'text-gray-500' },
-  ];
+  const menuItems = user
+    ? buildLoggedInMenuItems(user, { unreadMessages, unreadNotifications })
+    : buildGuestMenuItems();
 
   if (loading) {
     return (
@@ -111,6 +115,11 @@ export default function MenuPage() {
                       Inserzionista
                     </span>
                   )}
+                  {user.role === 'user' && (
+                    <span className="text-xs bg-gray-100 text-gray-600 px-2 py-0.5 rounded-full font-medium">
+                      Visitatore
+                    </span>
+                  )}
                   {user.is_verified && (
                     <span className="text-xs bg-blue-100 text-blue-600 px-2 py-0.5 rounded-full font-medium">
                       Verificato
@@ -143,8 +152,28 @@ export default function MenuPage() {
           )}
         </div>
 
-        {/* VIP Banner */}
-        {user && user.role !== 'vip' && (
+        {user && user.role === 'user' && (
+          <Link
+            href="/come-funziona"
+            className="block bg-gradient-to-r from-pink-500 to-purple-600 rounded-2xl p-5 text-white shadow-lg"
+          >
+            <div className="flex items-center justify-between gap-3">
+              <div className="flex items-center gap-3">
+                <Briefcase className="w-8 h-8 shrink-0" />
+                <div>
+                  <h3 className="font-bold">Diventa inserzionista</h3>
+                  <p className="text-sm text-pink-100">
+                    Pubblica annunci, storie e reel — account visitatore solo per cercare e contattare.
+                  </p>
+                </div>
+              </div>
+              <ChevronRight size={24} />
+            </div>
+          </Link>
+        )}
+
+        {/* VIP Banner (solo inserzionisti) */}
+        {user && canPublishContent(user.role) && (
           <Link
             href="/payments"
             className="block bg-gradient-to-r from-amber-400 to-orange-500 rounded-2xl p-5 text-black shadow-lg"

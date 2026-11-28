@@ -148,6 +148,18 @@ router.post('/conversations/:id/messages', authenticate, async (req, res) => {
     const userId = req.user.id;
     const { content, message_type = 'text', protected_media } = req.body;
 
+    if (
+      (message_type && message_type !== 'text') ||
+      protected_media
+    ) {
+      if (!['advertiser', 'admin'].includes(req.user.role)) {
+        return res.status(403).json({
+          success: false,
+          error: 'Solo gli inserzionisti possono inviare media in chat',
+        });
+      }
+    }
+
     const conversation = await prisma.conversation.findUnique({
       where: { id },
       include: {

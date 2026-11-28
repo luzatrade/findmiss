@@ -6,6 +6,7 @@ import {
   withInferredContentType,
 } from './normalizeUploadFile'
 import { formatMediaUploadError } from './mediaUploadFeedback'
+import { assertCanPublishFromStorage } from './roles'
 
 const API_URL = getApiUrl()
 
@@ -144,6 +145,7 @@ async function uploadViaRailwayMultipart(token, announcementId, files, { isReel 
 }
 
 export async function uploadAnnouncementMediaFiles(token, announcementId, files, options = {}) {
+  assertCanPublishFromStorage()
   if (!files?.length) {
     throw new Error('Nessun file selezionato')
   }
@@ -178,6 +180,7 @@ export async function uploadAnnouncementMediaFiles(token, announcementId, files,
 }
 
 export async function uploadPublicMediaFile(token, file) {
+  assertCanPublishFromStorage()
   const uploadable = normalizeUploadFile(file, { fallbackBase: 'story' })
   if (!uploadable) {
     throw new Error('File non valido')

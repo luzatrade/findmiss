@@ -1,6 +1,6 @@
 const express = require('express');
 const { PrismaClient } = require('@prisma/client');
-const { authenticate } = require('../middleware/auth');
+const { authenticate, requireAdvertiser } = require('../middleware/auth');
 const { mergeCreateDataWithUserProfile } = require('../services/advertiserSearchProfile');
 const { defaultAnnouncementStatus } = require('../config/contentApproval');
 
@@ -8,16 +8,9 @@ const router = express.Router();
 const prisma = new PrismaClient();
 
 // POST /api/announcements - Crea nuovo annuncio
-router.post('/', authenticate, async (req, res) => {
+router.post('/', authenticate, requireAdvertiser, async (req, res) => {
   try {
     const userId = req.user.id;
-
-    if (req.user.role === 'user') {
-      await prisma.user.update({
-        where: { id: userId },
-        data: { role: 'advertiser' },
-      });
-    }
     const {
       category_id,
       city_id,
@@ -104,7 +97,7 @@ router.post('/', authenticate, async (req, res) => {
 });
 
 // PUT /api/announcements/:id - Aggiorna annuncio
-router.put('/:id', authenticate, async (req, res) => {
+router.put('/:id', authenticate, requireAdvertiser, async (req, res) => {
   try {
     const { id } = req.params;
     const userId = req.user.id;
@@ -154,7 +147,7 @@ router.put('/:id', authenticate, async (req, res) => {
 });
 
 // DELETE /api/announcements/:id - Elimina annuncio
-router.delete('/:id', authenticate, async (req, res) => {
+router.delete('/:id', authenticate, requireAdvertiser, async (req, res) => {
   try {
     const { id } = req.params;
     const userId = req.user.id;

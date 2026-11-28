@@ -59,8 +59,14 @@ router.put('/profile', authenticate, async (req, res) => {
       }
     }
 
-    if (avatar_url !== undefined && avatar_url !== null && avatar_url !== '') {
-      if (!isAllowedRemoteMediaUrl(avatar_url)) {
+    if (avatar_url !== undefined) {
+      if (!['advertiser', 'admin'].includes(req.user.role)) {
+        return res.status(403).json({
+          success: false,
+          error: 'Solo gli inserzionisti possono caricare la foto profilo',
+        });
+      }
+      if (avatar_url !== null && avatar_url !== '' && !isAllowedRemoteMediaUrl(avatar_url)) {
         return res.status(400).json({
           success: false,
           error: 'URL avatar non consentito (usa foto caricate dal sito)',
@@ -105,6 +111,49 @@ router.put('/profile', authenticate, async (req, res) => {
     res.json({ success: true, data: updatedUser });
   } catch (error) {
     console.error('Error updating profile:', error);
+    res.status(500).json({ success: false, error: 'Errore server' });
+  }
+});
+
+// DELETE /api/users/account - Elimina il proprio account (utenti e inserzionisti)
+router.delete('/account', authenticate, async (req, res) => {
+  try {
+    const { password } = req.body || {};
+
+    if (!password) {
+      return res.status(400).json({ success: false, error: 'Password richiesta per confermare' });
+    }
+
+    if (req.user.role === 'admin') {
+      return res.status(403).json({
+        success: false,
+        error: 'Per eliminare un account admin contatta il supporto tecnico',
+      });
+    }
+
+    const user = await prisma.user.findUnique({
+      where: { id: req.user.id },
+      select: { id: true, password_hash: true, avatar_url: true },
+    });
+
+    if (!user) {
+      return res.status(404).json({ success: false, error: 'Utente non trovato' });
+    }
+
+    const isMatch = await bcrypt.compare(password, user.password_hash);
+    if (!isMatch) {
+      return res.status(400).json({ success: false, error: 'Password non corretta' });
+    }
+
+    await prisma.$transaction(async (tx) => {
+      await tx.refreshToken.deleteMany({ where: { user_id: user.id } });
+      await tx.emailToken.deleteMany({ where: { user_id: user.id } });
+      await tx.user.delete({ where: { id: user.id } });
+    });
+
+    res.json({ success: true, message: 'Account eliminato' });
+  } catch (error) {
+    console.error('Error deleting account:', error);
     res.status(500).json({ success: false, error: 'Errore server' });
   }
 });

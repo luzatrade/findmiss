@@ -1,6 +1,6 @@
 const express = require('express');
 const { PrismaClient } = require('@prisma/client');
-const { optionalAuth, authenticate } = require('../middleware/auth');
+const { optionalAuth, authenticate, requireAdvertiser } = require('../middleware/auth');
 const createRouter = require('./announcements-create');
 const {
   getFallbackAnnouncements,
@@ -323,7 +323,7 @@ router.get('/my', authenticate, async (req, res) => {
 });
 
 // PUT /api/announcements/:id/status - Cambia stato annuncio
-router.put('/:id/status', authenticate, async (req, res) => {
+router.put('/:id/status', authenticate, requireAdvertiser, async (req, res) => {
   try {
     const { id } = req.params;
     const { status } = req.body;
@@ -356,7 +356,7 @@ router.put('/:id/status', authenticate, async (req, res) => {
 });
 
 // DELETE /api/announcements/:id - Elimina annuncio
-router.delete('/:id', authenticate, async (req, res) => {
+router.delete('/:id', authenticate, requireAdvertiser, async (req, res) => {
   try {
     const { id } = req.params;
     const userId = req.user.id;

@@ -1,0 +1,33 @@
+# Imposta env indicizzazione + redeploy (workflow_dispatch).
+# Secrets: FINDMISS_VERCEL_API_TOKEN oppure usa repo secret omonimo;
+# GOOGLE_INDEXING_SERVICE_ACCOUNT_JSON (intero JSON service account).
+
+name: Vercel indexing env
+
+on:
+  workflow_dispatch:
+    inputs:
+      redeploy_only:
+        description: 'Solo redeploy (env già impostate)'
+        required: false
+        default: 'false'
+
+jobs:
+  setup:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Configure indexing env on Vercel
+        if: inputs.redeploy_only != 'true'
+        env:
+          FINDMISS_VERCEL_API_TOKEN: ${{ secrets.FINDMISS_VERCEL_API_TOKEN }}
+          GOOGLE_INDEXING_SERVICE_ACCOUNT_JSON: ${{ secrets.GOOGLE_INDEXING_SERVICE_ACCOUNT_JSON }}
+          CRON_SECRET_FORCE: ${{ secrets.CRON_SECRET }}
+          VERCEL_TEAM_SLUG: luzatrades-projects
+          VERCEL_PROJECT_NAME: findmiss
+          INDEXING_PACE_MINUTES: '14'
+          INDEXING_DAILY_MAX: '100'
+        run: node scripts/vercel-indexing-env.mjs

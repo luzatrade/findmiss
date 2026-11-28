@@ -9,7 +9,7 @@ Pipeline per notificare Google (Indexing API), IndexNow (Bing/Yandex) e ping sit
 | Raccolta URL (stesso set della sitemap) | `frontend/lib/indexableUrls.js` |
 | Google Indexing API | `frontend/lib/googleIndexing.js` |
 | IndexNow | `frontend/lib/indexNow.js` |
-| Cron HTTP (Vercel, **ogni 15 min**) | `GET /api/cron/search-index` — **1 URL random**/run, max **100/giorno** |
+| Cron HTTP (Vercel, **~ogni 14 min**) | `GET /api/cron/search-index` — **1 URL random**/run, max **100/giorno** |
 | Script manuale | `frontend/scripts/run-search-index.mjs` |
 
 ## 1. Google Search Console + service account
@@ -49,12 +49,12 @@ Verifica: `https://www.findmiss.it/<chiave>.txt` deve essere leggibile.
 In `frontend/vercel.json`:
 
 ```json
-"crons": [{ "path": "/api/cron/search-index", "schedule": "*/15 * * * *" }]
+"crons": [{ "path": "/api/cron/search-index", "schedule": "*/14 * * * *" }]
 ```
 
 Vercel invia `Authorization: Bearer <CRON_SECRET>`. Senza `CRON_SECRET` in produzione il cron risponde 401.
 
-## 4. Cosa invia ogni run (ogni 15 minuti)
+## 4. Cosa invia ogni run (~ogni 14 minuti, ≈15 min “a ore”)
 
 1. Calcolo slot UTC del giorno; se ≥ `INDEXING_DAILY_MAX` → skip
 2. Raccolta URL (come sitemap)

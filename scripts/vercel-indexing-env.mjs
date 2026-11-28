@@ -33,7 +33,8 @@ try {
   process.exit(1)
 }
 
-const cronSecret = process.env.CRON_SECRET || randomBytes(32).toString('hex')
+const cronSecret =
+  process.env.CRON_SECRET_FORCE || process.env.CRON_SECRET || randomBytes(32).toString('hex')
 
 const base = 'https://api.vercel.com'
 
@@ -104,8 +105,32 @@ async function main() {
     console.log('OK', key)
   }
 
-  console.log('\nCRON_SECRET (salvalo in password manager):', cronSecret)
-  console.log('Redeploy Production da Vercel → Deployments.')
+  if (process.env.CRON_SECRET_FORCE || !process.env.CRON_SECRET) {
+    console.log('\nCRON_SECRET (salvalo in password manager):', cronSecret)
+  } else {
+    console.log('\nCRON_SECRET: riutilizzato da ambiente (non stampato).')
+  }
+
+  const projectName_ = projectName
+  try {
+    await api('/v13/deployments', {
+      method: 'POST',
+      body: JSON.stringify({
+        name: projectName_,
+        project: projectId,
+        target: 'production',
+        gitSource: {
+          type: 'github',
+          ref: 'main',
+          repoId: Number(process.env.VERCEL_GITHUB_REPO_ID || '1113103864'),
+        },
+      }),
+    })
+    console.log('Redeploy Production avviato.')
+  } catch (e) {
+    console.warn('Redeploy automatico non riuscito:', e.message)
+    console.log('Redeploy Production da Vercel → Deployments.')
+  }
   console.log(
     'GSC: aggiungi come proprietario',
     parsed.client_email,

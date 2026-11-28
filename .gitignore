@@ -24,6 +24,11 @@ npm-debug.log*
 yarn-debug.log*
 yarn-error.log*
 
+# Service account / chiavi indicizzazione (mai in git)
+*-service-account.json
+findmiss-*.json
+**/google-indexing*.json
+
 # Local env files
 .env
 .env.local

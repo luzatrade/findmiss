@@ -1,6 +1,12 @@
 {
   "buildCommand": "npm run build",
-  "outputDirectory": ".next", 
+  "outputDirectory": ".next",
   "framework": "nextjs",
-  "regions": ["fra1"]
+  "regions": ["fra1"],
+  "crons": [
+    {
+      "path": "/api/cron/search-index",
+      "schedule": "0 5 * * *"
+    }
+  ]
 }

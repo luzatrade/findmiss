@@ -21,6 +21,7 @@ export default function robots() {
           '/announcements/new',
           '/announcements/*/edit',
           '/stories/create',
+          '/api/cron/',
         ],
       },
     ],

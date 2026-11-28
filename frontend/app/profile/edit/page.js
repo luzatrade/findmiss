@@ -1,11 +1,16 @@
 'use client'
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import { useRouter } from 'next/navigation'
 import Link from 'next/link'
+import Image from 'next/image'
 import { ArrowLeft, Camera, Loader2, Save, AlertCircle, User, Mail, Phone, Lock } from 'lucide-react'
 
-import { getApiUrl } from '../../../lib/runtime-api'
+import { getApiUrl, toAbsoluteMediaUrl } from '../../../lib/runtime-api'
 import { buildAuthHref } from '../../../lib/authRedirect'
+import { prepareMediaFileForUpload, validateMediaFile } from '../../../lib/media'
+import { uploadPublicMediaFile, purgeRemoteBlobIfNeeded } from '../../../lib/mediaUpload'
+import { formatMediaUploadError } from '../../../lib/mediaUploadFeedback'
+import { useToast } from '../../../components/ToastProvider'
 import AdvertiserFilterProfileFields from '../../../components/AdvertiserFilterProfileFields'
 import { buildFilterProfilePayload } from '../../../lib/announcementFilterProfile'
 import { DEFAULT_SERVICE_FLAGS } from '../../../lib/filterFieldOptions'
@@ -34,12 +39,16 @@ const emptySearchProfileForm = () => ({
 
 export default function EditProfilePage() {
   const router = useRouter()
+  const { showToast } = useToast()
+  const avatarInputRef = useRef(null)
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
+  const [avatarUploading, setAvatarUploading] = useState(false)
   const [error, setError] = useState(null)
   const [success, setSuccess] = useState(false)
   
   const [userRole, setUserRole] = useState('user')
+  const [avatarUrl, setAvatarUrl] = useState('')
   const [formData, setFormData] = useState({
     nickname: '',
     email: '',
@@ -74,6 +83,7 @@ export default function EditProfilePage() {
             phone: user.phone || '',
             bio: user.bio || '',
           })
+          if (user.avatar_url) setAvatarUrl(user.avatar_url)
         } catch {}
       }
 
@@ -92,6 +102,7 @@ export default function EditProfilePage() {
             phone: u.phone ?? prev.phone,
             bio: u.bio ?? prev.bio,
           }))
+          if (u.avatar_url) setAvatarUrl(u.avatar_url)
           if (u.advertiser_search_profile && typeof u.advertiser_search_profile === 'object') {
             setSearchProfile({
               ...emptySearchProfileForm(),
@@ -128,6 +139,70 @@ export default function EditProfilePage() {
     setSuccess(false)
   }
 
+  const openAvatarPicker = () => {
+    if (avatarUploading) return
+    avatarInputRef.current?.click()
+  }
+
+  const handleAvatarChange = async (event) => {
+    const file = event.target.files?.[0]
+    event.target.value = ''
+    if (!file) return
+
+    const uploadable = prepareMediaFileForUpload(file)
+    const validationError = validateMediaFile(uploadable, { maxImageMb: 8, maxVideoMb: 1 })
+    if (validationError || uploadable?.type?.startsWith('video/')) {
+      const message = validationError || 'Usa una foto (JPG, PNG, WebP), non un video.'
+      setError(message)
+      showToast({ type: 'error', message, duration: 6000 })
+      return
+    }
+
+    const token = localStorage.getItem('token')
+    if (!token) {
+      router.push(buildAuthHref({ redirect: '/profile/edit' }))
+      return
+    }
+
+    const previousAvatar = avatarUrl
+    setAvatarUploading(true)
+    setError(null)
+
+    try {
+      const uploaded = await uploadPublicMediaFile(token, uploadable)
+      const newUrl = uploaded.url
+
+      const res = await fetch(`${API_URL}/users/profile`, {
+        method: 'PUT',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({ avatar_url: newUrl }),
+      })
+      const data = await res.json()
+      if (!res.ok || !data.success) {
+        throw new Error(data.error || 'Errore salvataggio foto profilo')
+      }
+
+      setAvatarUrl(newUrl)
+      const storedUser = JSON.parse(localStorage.getItem('user') || '{}')
+      localStorage.setItem('user', JSON.stringify({ ...storedUser, avatar_url: newUrl }))
+      setSuccess(true)
+      showToast({ type: 'success', message: 'Foto profilo aggiornata.', duration: 5000 })
+
+      if (previousAvatar && previousAvatar !== newUrl) {
+        await purgeRemoteBlobIfNeeded(token, previousAvatar)
+      }
+    } catch (err) {
+      const message = formatMediaUploadError(err)
+      setError(message)
+      showToast({ type: 'error', message, duration: 7000 })
+    } finally {
+      setAvatarUploading(false)
+    }
+  }
+
   const handleSubmit = async () => {
     setSaving(true)
     setError(null)
@@ -157,7 +232,7 @@ export default function EditProfilePage() {
       if (data.success) {
         // Aggiorna localStorage
         const storedUser = JSON.parse(localStorage.getItem('user') || '{}')
-        const updatedUser = { ...storedUser, ...formData }
+        const updatedUser = { ...storedUser, ...formData, avatar_url: avatarUrl || storedUser.avatar_url }
         if (data.data?.advertiser_search_profile) {
           updatedUser.advertiser_search_profile = data.data.advertiser_search_profile
         }
@@ -265,16 +340,42 @@ export default function EditProfilePage() {
 
         {/* Avatar */}
         <section className="bg-white rounded-2xl border border-gray-200 p-6 shadow-sm">
+          <input
+            ref={avatarInputRef}
+            type="file"
+            accept="image/jpeg,image/png,image/webp,image/gif,image/heic,image/heif,.heic,.heif"
+            className="hidden"
+            onChange={handleAvatarChange}
+          />
           <div className="flex flex-col items-center">
-            <div className="relative mb-4">
-              <div className="w-24 h-24 bg-gradient-to-br from-pink-400 to-purple-500 rounded-full flex items-center justify-center text-white text-3xl font-bold">
-                {formData.nickname?.[0]?.toUpperCase() || 'U'}
+            <button
+              type="button"
+              onClick={openAvatarPicker}
+              disabled={avatarUploading}
+              className="relative mb-4 group rounded-full focus:outline-none focus-visible:ring-2 focus-visible:ring-pink-500"
+              aria-label="Cambia foto profilo"
+            >
+              <div className="w-24 h-24 rounded-full overflow-hidden bg-gradient-to-br from-pink-400 to-purple-500 flex items-center justify-center text-white text-3xl font-bold ring-4 ring-white shadow-md">
+                {avatarUrl ? (
+                  <Image
+                    src={toAbsoluteMediaUrl(avatarUrl)}
+                    alt="Foto profilo"
+                    width={96}
+                    height={96}
+                    className="w-full h-full object-cover"
+                    unoptimized
+                  />
+                ) : (
+                  formData.nickname?.[0]?.toUpperCase() || 'U'
+                )}
               </div>
-              <button className="absolute bottom-0 right-0 p-2 bg-pink-500 text-white rounded-full shadow-lg hover:bg-pink-600 transition">
-                <Camera size={16} />
-              </button>
-            </div>
-            <p className="text-sm text-gray-500">Clicca per cambiare foto</p>
+              <span className="absolute bottom-0 right-0 p-2 bg-pink-500 text-white rounded-full shadow-lg group-hover:bg-pink-600 transition flex items-center justify-center">
+                {avatarUploading ? <Loader2 size={16} className="animate-spin" /> : <Camera size={16} />}
+              </span>
+            </button>
+            <p className="text-sm text-gray-500">
+              {avatarUploading ? 'Caricamento…' : 'Clicca per cambiare foto'}
+            </p>
           </div>
         </section>
 

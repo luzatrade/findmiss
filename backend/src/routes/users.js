@@ -3,6 +3,7 @@ const { PrismaClient } = require('@prisma/client');
 const bcrypt = require('bcryptjs');
 const { authenticate } = require('../middleware/auth');
 const { syncAnnouncementsWithUserProfile } = require('../services/advertiserSearchProfile');
+const { isAllowedRemoteMediaUrl } = require('../utils/remoteMediaUrl');
 
 const router = express.Router();
 const prisma = new PrismaClient();
@@ -46,7 +47,7 @@ router.get('/profile', authenticate, async (req, res) => {
 // PUT /api/users/profile - Update current user profile
 router.put('/profile', authenticate, async (req, res) => {
   try {
-    const { nickname, email, phone, bio, advertiser_search_profile } = req.body;
+    const { nickname, email, phone, bio, avatar_url, advertiser_search_profile } = req.body;
 
     // Check if email is taken
     if (email && email !== req.user.email) {
@@ -58,11 +59,21 @@ router.put('/profile', authenticate, async (req, res) => {
       }
     }
 
+    if (avatar_url !== undefined && avatar_url !== null && avatar_url !== '') {
+      if (!isAllowedRemoteMediaUrl(avatar_url)) {
+        return res.status(400).json({
+          success: false,
+          error: 'URL avatar non consentito (usa foto caricate dal sito)',
+        });
+      }
+    }
+
     const data = {
       ...(nickname !== undefined && { nickname }),
       ...(email && { email }),
       ...(phone !== undefined && { phone }),
       ...(bio !== undefined && { bio }),
+      ...(avatar_url !== undefined && { avatar_url: avatar_url || null }),
     };
 
     if (

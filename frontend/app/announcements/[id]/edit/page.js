@@ -54,6 +54,7 @@ export default function EditAnnouncementPage({ params }) {
   const [existingMedia, setExistingMedia] = useState([])
   const [newPhotos, setNewPhotos] = useState([])
   const [photoPreviews, setPhotoPreviews] = useState([])
+  const [pendingDeleteMediaIds, setPendingDeleteMediaIds] = useState([])
 
   useEffect(() => {
     const token = localStorage.getItem('token')
@@ -153,7 +154,8 @@ export default function EditAnnouncementPage({ params }) {
   }
 
   const removeExistingMedia = (mediaId) => {
-    setExistingMedia(prev => prev.filter(m => m.id !== mediaId))
+    setExistingMedia((prev) => prev.filter((m) => m.id !== mediaId))
+    setPendingDeleteMediaIds((prev) => (prev.includes(mediaId) ? prev : [...prev, mediaId]))
   }
 
   const removeNewPhoto = (index) => {
@@ -168,6 +170,27 @@ export default function EditAnnouncementPage({ params }) {
     try {
       const token = localStorage.getItem('token')
       
+      if (pendingDeleteMediaIds.length > 0) {
+        const deleteResults = await Promise.all(
+          pendingDeleteMediaIds.map(async (mediaId) => {
+            const delRes = await fetch(`${API_URL}/upload/media/${mediaId}`, {
+              method: 'DELETE',
+              headers: { Authorization: `Bearer ${token}` },
+            })
+            const delData = await delRes.json().catch(() => ({}))
+            return { mediaId, ok: delRes.ok && delData.success !== false, error: delData.error }
+          })
+        )
+        const failed = deleteResults.filter((r) => !r.ok)
+        if (failed.length > 0) {
+          throw new Error(
+            failed[0].error ||
+              `Impossibile eliminare ${failed.length} foto dal server. Riprova.`
+          )
+        }
+        setPendingDeleteMediaIds([])
+      }
+
       // Aggiorna annuncio
       const res = await fetch(`${API_URL}/announcements/${announcementId}`, {
         method: 'PUT',
@@ -328,7 +351,7 @@ export default function EditAnnouncementPage({ params }) {
                 )}
                 <button
                   onClick={() => removeExistingMedia(media.id)}
-                  className="absolute top-1 right-1 p-1.5 bg-red-500 text-white rounded-full opacity-0 group-hover:opacity-100 transition"
+                  className="absolute top-1 right-1 p-1.5 bg-red-500 text-white rounded-full opacity-100 sm:opacity-0 sm:group-hover:opacity-100 transition"
                 >
                   <X size={14} />
                 </button>

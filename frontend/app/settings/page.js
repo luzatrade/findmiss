@@ -1,6 +1,8 @@
 'use client'
 import { useState, useEffect } from 'react'
 import { useRouter } from 'next/navigation'
+import { clearLocalSession, deleteAccountWithPassword } from '../../lib/deleteAccount'
+import { useToast } from '../../components/ToastProvider'
 import Link from 'next/link'
 import { 
   ArrowLeft, Bell, Lock, Eye, Shield, Globe, Moon, Sun,
@@ -15,10 +17,12 @@ const API_URL = getApiUrl()
 
 export default function SettingsPage() {
   const router = useRouter()
+  const { showToast } = useToast()
   const [user, setUser] = useState(null)
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
   const [showDeleteModal, setShowDeleteModal] = useState(false)
+  const [deletePassword, setDeletePassword] = useState('')
   
   // Settings state
   const [settings, setSettings] = useState({
@@ -90,10 +94,21 @@ export default function SettingsPage() {
 
   const handleDeleteAccount = async () => {
     setSaving(true)
-    // Simula eliminazione
-    await new Promise(resolve => setTimeout(resolve, 1500))
-    localStorage.clear()
-    router.push('/')
+    try {
+      const token = localStorage.getItem('token')
+      await deleteAccountWithPassword(token, deletePassword)
+      clearLocalSession()
+      showToast({ type: 'success', message: 'Account eliminato.', duration: 4000 })
+      router.push('/')
+    } catch (err) {
+      showToast({
+        type: 'error',
+        message: err?.message || 'Eliminazione non riuscita',
+        duration: 7000,
+      })
+    } finally {
+      setSaving(false)
+    }
   }
 
   const SettingToggle = ({ enabled, onChange, label, description }) => (
@@ -154,13 +169,23 @@ export default function SettingsPage() {
               <div className="flex-1">
                 <h3 className="font-bold text-gray-900">{user.nickname || 'Utente'}</h3>
                 <p className="text-sm text-gray-500">{user.email}</p>
-                <Link
-                  href="/profile/edit"
-                  className="inline-flex items-center gap-1 text-sm text-pink-500 font-medium mt-1"
-                >
-                  Modifica profilo
-                  <ChevronRight size={16} />
-                </Link>
+                <div className="flex flex-col gap-1 mt-1">
+                  <Link
+                    href="/profile/edit"
+                    className="inline-flex items-center gap-1 text-sm text-pink-500 font-medium"
+                  >
+                    Modifica profilo
+                    <ChevronRight size={16} />
+                  </Link>
+                  <Link
+                    href="/profile/edit"
+                    className="inline-flex items-center gap-1 text-sm text-gray-600 font-medium"
+                  >
+                    <Lock size={14} />
+                    Cambia password
+                    <ChevronRight size={16} />
+                  </Link>
+                </div>
               </div>
             </div>
           </section>
@@ -347,12 +372,23 @@ export default function SettingsPage() {
                 <AlertCircle className="text-red-500" size={32} />
               </div>
               <h3 className="text-xl font-bold text-gray-900 mb-2">Elimina account?</h3>
-              <p className="text-gray-500 mb-6">
+              <p className="text-gray-500 mb-4">
                 Questa azione è irreversibile. Tutti i tuoi dati, annunci e messaggi verranno eliminati permanentemente.
               </p>
+              <input
+                type="password"
+                value={deletePassword}
+                onChange={(e) => setDeletePassword(e.target.value)}
+                placeholder="Password attuale"
+                className="w-full rounded-xl border border-gray-200 px-4 py-3 text-sm mb-4 focus:outline-none focus:ring-2 focus:ring-pink-500/40"
+                autoComplete="current-password"
+              />
               <div className="flex gap-3">
                 <button
-                  onClick={() => setShowDeleteModal(false)}
+                  onClick={() => {
+                    setShowDeleteModal(false)
+                    setDeletePassword('')
+                  }}
                   className="flex-1 px-4 py-3 bg-gray-100 text-gray-700 rounded-xl font-medium hover:bg-gray-200 transition"
                   disabled={saving}
                 >
@@ -360,7 +396,7 @@ export default function SettingsPage() {
                 </button>
                 <button
                   onClick={handleDeleteAccount}
-                  disabled={saving}
+                  disabled={saving || !deletePassword}
                   className="flex-1 px-4 py-3 bg-red-500 text-white rounded-xl font-medium hover:bg-red-600 transition flex items-center justify-center gap-2"
                 >
                   {saving ? (

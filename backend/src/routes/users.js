@@ -115,6 +115,49 @@ router.put('/profile', authenticate, async (req, res) => {
   }
 });
 
+// DELETE /api/users/account - Elimina il proprio account (utenti e inserzionisti)
+router.delete('/account', authenticate, async (req, res) => {
+  try {
+    const { password } = req.body || {};
+
+    if (!password) {
+      return res.status(400).json({ success: false, error: 'Password richiesta per confermare' });
+    }
+
+    if (req.user.role === 'admin') {
+      return res.status(403).json({
+        success: false,
+        error: 'Per eliminare un account admin contatta il supporto tecnico',
+      });
+    }
+
+    const user = await prisma.user.findUnique({
+      where: { id: req.user.id },
+      select: { id: true, password_hash: true, avatar_url: true },
+    });
+
+    if (!user) {
+      return res.status(404).json({ success: false, error: 'Utente non trovato' });
+    }
+
+    const isMatch = await bcrypt.compare(password, user.password_hash);
+    if (!isMatch) {
+      return res.status(400).json({ success: false, error: 'Password non corretta' });
+    }
+
+    await prisma.$transaction(async (tx) => {
+      await tx.refreshToken.deleteMany({ where: { user_id: user.id } });
+      await tx.emailToken.deleteMany({ where: { user_id: user.id } });
+      await tx.user.delete({ where: { id: user.id } });
+    });
+
+    res.json({ success: true, message: 'Account eliminato' });
+  } catch (error) {
+    console.error('Error deleting account:', error);
+    res.status(500).json({ success: false, error: 'Errore server' });
+  }
+});
+
 // PUT /api/users/password - Change password
 router.put('/password', authenticate, async (req, res) => {
   try {

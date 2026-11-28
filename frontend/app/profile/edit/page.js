@@ -3,7 +3,18 @@ import { useState, useEffect, useRef } from 'react'
 import { useRouter } from 'next/navigation'
 import Link from 'next/link'
 import Image from 'next/image'
-import { ArrowLeft, Camera, Loader2, Save, AlertCircle, User, Mail, Phone, Lock } from 'lucide-react'
+import {
+  ArrowLeft,
+  Camera,
+  Loader2,
+  Save,
+  AlertCircle,
+  User,
+  Mail,
+  Phone,
+  Lock,
+  Trash2,
+} from 'lucide-react'
 
 import { getApiUrl, toAbsoluteMediaUrl } from '../../../lib/runtime-api'
 import { buildAuthHref } from '../../../lib/authRedirect'
@@ -15,6 +26,7 @@ import AdvertiserFilterProfileFields from '../../../components/AdvertiserFilterP
 import { buildFilterProfilePayload } from '../../../lib/announcementFilterProfile'
 import { DEFAULT_SERVICE_FLAGS } from '../../../lib/filterFieldOptions'
 import { canPublishContent } from '../../../lib/roles'
+import { clearLocalSession, deleteAccountWithPassword } from '../../../lib/deleteAccount'
 
 const API_URL = getApiUrl()
 
@@ -64,6 +76,9 @@ export default function EditProfilePage() {
     confirm: '',
   })
   const [showPasswordSection, setShowPasswordSection] = useState(false)
+  const [showDeleteModal, setShowDeleteModal] = useState(false)
+  const [deletePassword, setDeletePassword] = useState('')
+  const [deletingAccount, setDeletingAccount] = useState(false)
 
   useEffect(() => {
     const token = localStorage.getItem('token')
@@ -143,6 +158,55 @@ export default function EditProfilePage() {
   const openAvatarPicker = () => {
     if (avatarUploading) return
     avatarInputRef.current?.click()
+  }
+
+  const handleRemoveAvatar = async () => {
+    if (!avatarUrl || avatarUploading) return
+    if (!window.confirm('Rimuovere la foto profilo?')) return
+
+    const token = localStorage.getItem('token')
+    if (!token) {
+      router.push(buildAuthHref({ redirect: '/profile/edit' }))
+      return
+    }
+
+    const previousAvatar = avatarUrl
+    setAvatarUploading(true)
+    setError(null)
+
+    try {
+      const res = await fetch(`${API_URL}/users/profile`, {
+        method: 'PUT',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({ avatar_url: null }),
+      })
+      const data = await res.json()
+      if (!res.ok || !data.success) {
+        throw new Error(data.error || 'Errore rimozione foto profilo')
+      }
+
+      setAvatarUrl('')
+      const storedUser = JSON.parse(localStorage.getItem('user') || '{}')
+      localStorage.setItem(
+        'user',
+        JSON.stringify({ ...storedUser, avatar_url: data.data?.avatar_url ?? null })
+      )
+      setSuccess(true)
+      showToast({ type: 'success', message: 'Foto profilo rimossa.', duration: 5000 })
+
+      if (previousAvatar) {
+        await purgeRemoteBlobIfNeeded(token, previousAvatar)
+      }
+    } catch (err) {
+      const message = err?.message || 'Errore rimozione foto'
+      setError(message)
+      showToast({ type: 'error', message, duration: 7000 })
+    } finally {
+      setAvatarUploading(false)
+    }
   }
 
   const handleAvatarChange = async (event) => {
@@ -233,7 +297,13 @@ export default function EditProfilePage() {
       if (data.success) {
         // Aggiorna localStorage
         const storedUser = JSON.parse(localStorage.getItem('user') || '{}')
-        const updatedUser = { ...storedUser, ...formData, avatar_url: avatarUrl || storedUser.avatar_url }
+        const updatedUser = {
+          ...storedUser,
+          ...formData,
+          ...(data.data?.avatar_url !== undefined
+            ? { avatar_url: data.data.avatar_url }
+            : { avatar_url: avatarUrl || null }),
+        }
         if (data.data?.advertiser_search_profile) {
           updatedUser.advertiser_search_profile = data.data.advertiser_search_profile
         }
@@ -284,6 +354,7 @@ export default function EditProfilePage() {
         setPasswordData({ current: '', new: '', confirm: '' })
         setShowPasswordSection(false)
         setSuccess(true)
+        showToast({ type: 'success', message: 'Password aggiornata.', duration: 5000 })
       } else {
         setError(data.error || 'Errore nel cambio password')
       }
@@ -291,6 +362,24 @@ export default function EditProfilePage() {
       setError('Errore di rete')
     } finally {
       setSaving(false)
+    }
+  }
+
+  const handleDeleteAccount = async () => {
+    setDeletingAccount(true)
+    setError(null)
+    try {
+      const token = localStorage.getItem('token')
+      await deleteAccountWithPassword(token, deletePassword)
+      clearLocalSession()
+      showToast({ type: 'success', message: 'Account eliminato.', duration: 4000 })
+      router.push('/')
+    } catch (err) {
+      const message = err?.message || 'Eliminazione non riuscita'
+      setError(message)
+      showToast({ type: 'error', message, duration: 7000 })
+    } finally {
+      setDeletingAccount(false)
     }
   }
 
@@ -403,6 +492,17 @@ export default function EditProfilePage() {
                   : 'Clicca per cambiare foto'
                 : 'La foto profilo è riservata agli inserzionisti.'}
             </p>
+            {canPublishContent(userRole) && avatarUrl && (
+              <button
+                type="button"
+                onClick={handleRemoveAvatar}
+                disabled={avatarUploading}
+                className="mt-3 inline-flex items-center gap-2 text-sm text-red-600 hover:text-red-700 font-medium disabled:opacity-50"
+              >
+                <Trash2 size={16} />
+                Rimuovi foto
+              </button>
+            )}
           </div>
         </section>
 
@@ -537,7 +637,68 @@ export default function EditProfilePage() {
             </div>
           )}
         </section>
+
+        {/* Account */}
+        <section className="bg-white rounded-2xl border border-red-200 p-5 shadow-sm">
+          <div className="flex items-center gap-2 mb-3">
+            <AlertCircle size={18} className="text-red-500" />
+            <h2 className="font-semibold text-red-600">Elimina account</h2>
+          </div>
+          <p className="text-sm text-gray-600 mb-4">
+            Utenti e inserzionisti possono eliminare il proprio account in modo permanente.
+            Servono password attuale e conferma.
+          </p>
+          <button
+            type="button"
+            onClick={() => setShowDeleteModal(true)}
+            className="w-full flex items-center justify-center gap-2 py-3 px-4 bg-red-50 text-red-600 rounded-xl font-medium hover:bg-red-100 transition"
+          >
+            <Trash2 size={18} />
+            Elimina il mio account
+          </button>
+        </section>
       </main>
+
+      {showDeleteModal && (
+        <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
+          <div className="bg-white rounded-2xl max-w-md w-full p-6">
+            <h3 className="text-xl font-bold text-gray-900 mb-2">Conferma eliminazione</h3>
+            <p className="text-sm text-gray-600 mb-4">
+              Inserisci la password. L&apos;azione è irreversibile (annunci, chat e preferiti inclusi).
+            </p>
+            <label className="text-sm font-medium text-gray-700 block mb-1">Password</label>
+            <input
+              type="password"
+              value={deletePassword}
+              onChange={(e) => setDeletePassword(e.target.value)}
+              className="w-full rounded-xl border border-gray-200 px-4 py-3 text-sm mb-4 focus:outline-none focus:ring-2 focus:ring-pink-500/40"
+              autoComplete="current-password"
+            />
+            <div className="flex gap-3">
+              <button
+                type="button"
+                onClick={() => {
+                  setShowDeleteModal(false)
+                  setDeletePassword('')
+                }}
+                className="flex-1 px-4 py-3 bg-gray-100 text-gray-700 rounded-xl font-medium"
+                disabled={deletingAccount}
+              >
+                Annulla
+              </button>
+              <button
+                type="button"
+                onClick={handleDeleteAccount}
+                disabled={deletingAccount || !deletePassword}
+                className="flex-1 px-4 py-3 bg-red-500 text-white rounded-xl font-medium hover:bg-red-600 disabled:opacity-50 flex items-center justify-center gap-2"
+              >
+                {deletingAccount ? <Loader2 className="animate-spin" size={18} /> : <Trash2 size={18} />}
+                Elimina
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   )
 }

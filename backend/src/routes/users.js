@@ -23,6 +23,8 @@ router.get('/profile', authenticate, async (req, res) => {
         bio: true,
         advertiser_search_profile: true,
         is_verified: true,
+        is_adult_verified: true,
+        age_verified_at: true,
         created_at: true,
         _count: {
           select: {

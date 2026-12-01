@@ -20,6 +20,7 @@ import CityPickerField from '../../../components/CityPickerField'
 import { buildAuthHref } from '../../../lib/authRedirect'
 import { syncStoredUserFromProfile } from '../../../lib/syncStoredUser'
 import { canPublishContent, PUBLISHER_DENIED_MESSAGE } from '../../../lib/roles'
+import { isAdultVerified } from '../../../lib/ageVerification'
 import { PUBLISHER_TERMS_LABEL, TERMS_VERSION } from '../../../lib/listingReports'
 
 const API_URL = getApiUrl()
@@ -79,6 +80,16 @@ export default function NewAnnouncementPage() {
         if (!canPublishContent(role)) {
           showToast({ type: 'error', message: PUBLISHER_DENIED_MESSAGE, duration: 8000 })
           router.replace('/menu')
+          return
+        }
+
+        if (role === 'advertiser' && !isAdultVerified(profileUser)) {
+          showToast({
+            type: 'error',
+            message: 'Completa la verifica maggiore età (18+) prima di pubblicare.',
+            duration: 8000,
+          })
+          router.replace('/verify-age?redirect=/announcements/new')
           return
         }
 

@@ -25,6 +25,8 @@ async function issueAuthTokens(user) {
       nickname: user.nickname,
       role: user.role,
       totp_enabled: Boolean(user.totp_enabled),
+      is_adult_verified: Boolean(user.is_adult_verified),
+      age_verified_at: user.age_verified_at || null,
     },
     token,
     refreshToken,

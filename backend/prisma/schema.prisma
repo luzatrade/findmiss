@@ -24,6 +24,9 @@ model User {
   advertiser_search_profile Json?
   is_active     Boolean   @default(true)
   is_verified   Boolean   @default(false)
+  is_adult_verified Boolean @default(false)
+  age_verified_at DateTime?
+  age_verification_ref_hash String?
   ghost_mode    Boolean   @default(false)
   privacy_mode  String    @default("standard") // standard, anonymous, ghost
   totp_secret   String?

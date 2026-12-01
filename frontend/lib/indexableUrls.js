@@ -10,6 +10,7 @@ export const STATIC_INDEX_PATHS = [
   '/reels',
   '/stories',
   '/policy',
+  '/privacy-policy',
   '/faq',
   '/come-funziona',
   '/sicurezza',

@@ -233,14 +233,26 @@ export default function MenuPage() {
             <ChevronRight size={20} className="text-gray-400" />
           </Link>
           <Link
-            href="/policy"
+            href="/privacy-policy"
+            className="flex items-center justify-between p-4 hover:bg-gray-50 transition border-b border-gray-100"
+          >
+            <div className="flex items-center gap-3">
+              <div className="w-10 h-10 rounded-xl flex items-center justify-center bg-gray-100">
+                <Shield size={20} className="text-gray-500" />
+              </div>
+              <span className="font-medium text-gray-900">Privacy Policy</span>
+            </div>
+            <ChevronRight size={20} className="text-gray-400" />
+          </Link>
+          <Link
+            href="/termini-e-condizioni"
             className="flex items-center justify-between p-4 hover:bg-gray-50 transition"
           >
             <div className="flex items-center gap-3">
               <div className="w-10 h-10 rounded-xl flex items-center justify-center bg-gray-100">
                 <Shield size={20} className="text-gray-500" />
               </div>
-              <span className="font-medium text-gray-900">Privacy e Termini</span>
+              <span className="font-medium text-gray-900">Termini e Condizioni</span>
             </div>
             <ChevronRight size={20} className="text-gray-400" />
           </Link>

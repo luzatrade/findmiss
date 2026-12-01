@@ -45,7 +45,7 @@ export default function FaqPage() {
               Sicurezza 18+
             </Link>
             ,{' '}
-            <Link href="/policy" className="text-pink-600 underline">
+            <Link href="/privacy-policy" className="text-pink-600 underline">
               Privacy e termini
             </Link>
             .

@@ -8,6 +8,7 @@ const staticMeta = {
   '/reels': { changeFrequency: 'daily', priority: 0.6 },
   '/stories': { changeFrequency: 'daily', priority: 0.6 },
   '/policy': { changeFrequency: 'monthly', priority: 0.4 },
+  '/privacy-policy': { changeFrequency: 'monthly', priority: 0.5 },
   '/faq': { changeFrequency: 'monthly', priority: 0.55 },
   '/come-funziona': { changeFrequency: 'monthly', priority: 0.55 },
   '/sicurezza': { changeFrequency: 'monthly', priority: 0.55 },

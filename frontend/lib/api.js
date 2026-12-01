@@ -61,11 +61,25 @@ export async function login(email, password) {
   return data
 }
 
-export async function register(email, password, nickname, role = 'user') {
+export async function register(
+  email,
+  password,
+  nickname,
+  role = 'user',
+  { acceptedTerms, acceptedVexatiousClauses, termsVersion } = {}
+) {
   const response = await fetch(`${API_URL}/auth/register`, {
     method: 'POST',
     headers: getHeaders(false),
-    body: JSON.stringify({ email, password, nickname, role }),
+    body: JSON.stringify({
+      email,
+      password,
+      nickname,
+      role,
+      accepted_terms: acceptedTerms === true ? true : undefined,
+      accepted_vexatious_clauses: acceptedVexatiousClauses === true ? true : undefined,
+      terms_version: termsVersion,
+    }),
   })
 
   const data = await handleResponse(response)

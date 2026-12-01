@@ -1,12 +1,12 @@
 import Link from 'next/link'
 import { ArrowLeft, Mail } from 'lucide-react'
 import { buildMetadata } from '../../lib/seo'
-import { LEGAL_CONTACT_EMAIL, LEGAL_PLACEHOLDERS } from '../../lib/legal'
+import { LEGAL_BRAND_NAME, LEGAL_CONTACT_EMAIL } from '../../lib/legal'
 
 export const metadata = buildMetadata({
   title: 'Termini e Condizioni',
   description:
-    'Termini, Regolamento annunci, DSA, GDPR e procedure di segnalazione FindMiss.',
+    'Termini, Regolamento annunci, DSA, GDPR e procedure di segnalazione Findmiss.',
   path: '/termini-e-condizioni',
 })
 
@@ -55,19 +55,7 @@ export default function TerminiECondizioniPage() {
               1. Titolare e Punto di Contatto Unico (DSA &amp; GDPR)
             </h2>
             <p className="mb-3">
-              Il Gestore della piattaforma FindMiss è{' '}
-              <strong className="text-amber-800 bg-amber-50 px-1 rounded">
-                {LEGAL_PLACEHOLDERS.companyName}
-              </strong>
-              , con sede in{' '}
-              <strong className="text-amber-800 bg-amber-50 px-1 rounded">
-                {LEGAL_PLACEHOLDERS.address}
-              </strong>
-              , P.IVA{' '}
-              <strong className="text-amber-800 bg-amber-50 px-1 rounded">
-                {LEGAL_PLACEHOLDERS.vat}
-              </strong>
-              .
+              Il Gestore della piattaforma è <strong>{LEGAL_BRAND_NAME}</strong>.
             </p>
             <p className="mb-3">
               Per qualsiasi comunicazione legale, segnalazione di contenuti illeciti o non conformi ai
@@ -102,7 +90,7 @@ export default function TerminiECondizioniPage() {
               2.2 Ruolo della Piattaforma (Hosting Provider)
             </h3>
             <p>
-              FindMiss opera quale fornitore di servizi di hosting passivo ai sensi del Regolamento
+              {LEGAL_BRAND_NAME} opera quale fornitore di servizi di hosting passivo ai sensi del Regolamento
               (UE) 2022/2065 (DSA) e del D.Lgs. 70/2003. Non svolge controllo editoriale né
               approvazione preventiva dei contenuti: gli annunci vanno online alla pubblicazione
               dell&apos;inserzionista, salvo interventi successivi su segnalazione o ordine

@@ -1,0 +1,38 @@
+import { getApiUrl } from './runtime-api'
+
+const API_URL = getApiUrl()
+
+export const REPORT_REASONS = [
+  {
+    value: 'nudita_vietate',
+    label: 'Presenza di nudità o contenuti espliciti vietati',
+  },
+  { value: 'contenuto_illecito', label: 'Contenuto illecito' },
+  { value: 'altro', label: 'Altro' },
+]
+
+export async function submitListingReport({ listingId, reason, details }) {
+  const res = await fetch(`${API_URL}/listing-reports`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      listing_id: listingId,
+      reason,
+      details: details || undefined,
+    }),
+  })
+  const data = await res.json()
+  if (!res.ok || !data.success) {
+    throw new Error(data.error || 'Invio segnalazione non riuscito')
+  }
+  return data.data
+}
+
+export const TERMS_VERSION = '1.0'
+
+export const REASON_LABELS = Object.fromEntries(
+  REPORT_REASONS.map((r) => [r.value, r.label])
+)
+
+export const PUBLISHER_TERMS_LABEL =
+  'Dichiaro di aver letto e accettato il Regolamento e i Termini di Servizio, confermo che l\'annuncio e le immagini non contengono nudità o materiale esplicito e mi assumo ogni responsabilità legale manlevando il gestore del sito.'

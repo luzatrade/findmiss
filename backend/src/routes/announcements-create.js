@@ -42,6 +42,7 @@ router.post('/', authenticate, requireAdvertiser, async (req, res) => {
       available_for,
       services,
       phone_visible,
+      terms_accepted,
       terms_accepted_at,
       terms_version,
     } = req.body;
@@ -50,12 +51,22 @@ router.post('/', authenticate, requireAdvertiser, async (req, res) => {
       return res.status(400).json({ success: false, error: 'Titolo e categoria richiesti' });
     }
 
-    if (terms_accepted_at === false || terms_accepted_at === 'false') {
+    const termsAccepted =
+      terms_accepted === true ||
+      (terms_accepted_at &&
+        terms_accepted_at !== false &&
+        terms_accepted_at !== 'false');
+    if (!termsAccepted) {
       return res.status(400).json({
         success: false,
         error: 'Accettazione termini richiesta per pubblicare',
       });
     }
+
+    const acceptedAtIso =
+      typeof terms_accepted_at === 'string' && terms_accepted_at.length > 0
+        ? terms_accepted_at
+        : new Date().toISOString();
 
     const createData = {
       user_id: userId,
@@ -103,7 +114,7 @@ router.post('/', authenticate, requireAdvertiser, async (req, res) => {
     await recordListingSecurityLog(prisma, req, {
       announcementId: announcement.id,
       userId,
-      termsAcceptedAt: terms_accepted_at || new Date().toISOString(),
+      termsAcceptedAt: acceptedAtIso,
       termsVersion: terms_version || TERMS_VERSION,
     });
 

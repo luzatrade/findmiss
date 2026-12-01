@@ -7,7 +7,7 @@ import {
   BarChart3, Eye, Heart, MessageCircle, TrendingUp, 
   CheckCircle, XCircle, Clock, Trash2, Edit, Search,
   RefreshCw, ChevronRight, ArrowLeft, Loader2, AlertCircle,
-  Radio, Film, Image, DollarSign
+  Radio, Film, Image, DollarSign, Shield
 } from 'lucide-react'
 
 import { getApiUrl, getApiOrigin, getWsUrl, toAbsoluteMediaUrl } from '../../lib/runtime-api'
@@ -213,6 +213,11 @@ export default function AdminPage() {
             <Users size={24} className="mb-2" />
             <p className="font-bold">Utenti</p>
             <p className="text-sm opacity-80">Gestisci account</p>
+          </Link>
+          <Link href="/admin/segnalazioni" className="bg-gradient-to-br from-red-500 to-rose-600 text-white rounded-xl p-4 hover:opacity-90 transition">
+            <Shield className="w-8 h-8 mb-2 opacity-90" />
+            <div className="font-bold">Segnalazioni</div>
+            <div className="text-sm opacity-80">Takedown rapido</div>
           </Link>
           <Link href="/admin/reports" className="bg-gradient-to-br from-purple-500 to-pink-500 text-white rounded-xl p-4 hover:opacity-90 transition">
             <BarChart3 size={24} className="mb-2" />

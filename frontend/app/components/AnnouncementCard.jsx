@@ -1,6 +1,7 @@
 ﻿'use client';
 
-import { MapPin, CheckCircle, Play, Star, Heart, Sparkles, Users, Video } from 'lucide-react';
+import { MapPin, CheckCircle, Play, Star, Heart, Sparkles, Users, Video, Flag } from 'lucide-react';
+import Link from 'next/link';
 import { toAbsoluteMediaUrl } from '../../lib/runtime-api';
 
 const CATEGORY_BADGES = {
@@ -66,6 +67,16 @@ export default function AnnouncementCard({ announcement, onClick }) {
             <CheckCircle size={12} className="text-white" />
           </div>
         )}
+
+        <Link
+          href={`/profile/${announcement.id}?report=1`}
+          onClick={(e) => e.stopPropagation()}
+          className="absolute bottom-2 left-2 flex items-center gap-1 bg-white/95 text-red-700 text-[10px] font-semibold px-2 py-1 rounded-full shadow border border-red-100 hover:bg-red-50"
+          title="Segnala annuncio"
+        >
+          <Flag size={10} />
+          Segnala
+        </Link>
       </div>
       
       <div className="p-3 space-y-2">

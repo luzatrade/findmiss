@@ -1,7 +1,7 @@
 'use client'
 import { useState, useEffect } from 'react'
-import { ArrowLeft, Heart, MessageCircle, MoreHorizontal, MapPin, Calendar, Clock, Star, Check, X, ChevronLeft, ChevronRight, Play, Share2, Phone, Loader2, Film } from 'lucide-react'
-import { useRouter } from 'next/navigation'
+import { ArrowLeft, Heart, MessageCircle, MoreHorizontal, MapPin, Calendar, Clock, Star, Check, X, ChevronLeft, ChevronRight, Play, Share2, Phone, Loader2, Film, ShieldAlert } from 'lucide-react'
+import { useRouter, useSearchParams } from 'next/navigation'
 import Link from 'next/link'
 import Map from '../../../components/Map'
 import OptimizedVideo from '../../../components/OptimizedVideo'
@@ -10,11 +10,13 @@ import { getApiUrl, getApiOrigin, toAbsoluteMediaUrl } from '../../../lib/runtim
 import { shareProfile } from '../../../lib/share'
 import { buildAuthHref } from '../../../lib/authRedirect'
 import { buildWhatsAppUrl } from '../../../lib/whatsappMessage'
+import ReportListingModal from '../../../components/ReportListingModal'
 
 const API_URL = getApiUrl()
 
 const ProfilePageClient = ({ id }) => {
   const router = useRouter()
+  const searchParams = useSearchParams()
   const [currentImageIndex, setCurrentImageIndex] = useState(0)
   const [showFullImage, setShowFullImage] = useState(false)
   const [isFavorite, setIsFavorite] = useState(false)
@@ -23,6 +25,13 @@ const ProfilePageClient = ({ id }) => {
   const [profile, setProfile] = useState(null)
   const [isLoading, setIsLoading] = useState(true)
   const [error, setError] = useState(null)
+  const [showReportModal, setShowReportModal] = useState(false)
+
+  useEffect(() => {
+    if (searchParams?.get('report') === '1') {
+      setShowReportModal(true)
+    }
+  }, [searchParams])
 
   // Fetch profile data from API
   useEffect(() => {
@@ -171,7 +180,12 @@ const ProfilePageClient = ({ id }) => {
   }
 
   const handleReport = () => {
-    window.location.href = 'mailto:support@findmiss.it?subject=Segnalazione profilo'
+    setShowReportModal(true)
+  }
+
+  const onReportSuccess = () => {
+    setShareMessage('Segnalazione inviata. Grazie.')
+    setTimeout(() => setShareMessage(null), 3000)
   }
 
   const toggleFavorite = () => {
@@ -777,7 +791,35 @@ const ProfilePageClient = ({ id }) => {
             </div>
           )}
         </section>
+
+        <section className="bg-white border border-red-100 rounded-2xl p-5 shadow-sm">
+          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+            <div>
+              <h3 className="font-semibold text-gray-900 flex items-center gap-2">
+                <ShieldAlert className="w-5 h-5 text-red-500" />
+                Segnalazione contenuti
+              </h3>
+              <p className="text-sm text-gray-500 mt-1">
+                Se ritieni che questo annuncio violi il regolamento (nudità, contenuti espliciti o altro), segnalalo qui.
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={handleReport}
+              className="shrink-0 px-5 py-3 rounded-xl bg-red-500 hover:bg-red-600 text-white font-semibold text-sm shadow-md transition"
+            >
+              Segnala annuncio
+            </button>
+          </div>
+        </section>
       </main>
+
+      <ReportListingModal
+        open={showReportModal}
+        listingId={profile?.id}
+        onClose={() => setShowReportModal(false)}
+        onSuccess={onReportSuccess}
+      />
 
       {/* Full Screen Image Viewer */}
       {showFullImage && (
@@ -868,10 +910,12 @@ const ProfilePageClient = ({ id }) => {
               Condividi
             </button>
             <button
+              type="button"
               onClick={handleReport}
-              className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-gray-100 text-gray-600 text-xs sm:text-sm font-medium border border-gray-200 hover:bg-gray-200 transition"
+              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-full bg-red-50 text-red-700 text-sm font-semibold border border-red-200 hover:bg-red-100 transition shadow-sm"
             >
-              Segnala
+              <ShieldAlert className="w-4 h-4" />
+              Segnala annuncio
             </button>
           </div>
         </div>

@@ -435,6 +435,18 @@ router.get('/:id', optionalAuth, async (req, res) => {
       }
     });
 
+    if (announcement) {
+      const isOwner = userId && announcement.user_id === userId;
+      const isAdmin = req.user?.role === 'admin';
+      if (
+        !isOwner &&
+        !isAdmin &&
+        (announcement.status === 'removed' || announcement.status === 'suspended')
+      ) {
+        return res.status(404).json({ success: false, error: 'Annuncio non trovato' });
+      }
+    }
+
     if (!announcement) {
       const fallback = isDemoFallbackEnabled() ? getFallbackAnnouncementById(id) : null;
       if (fallback) {

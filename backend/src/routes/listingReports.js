@@ -31,10 +31,25 @@ router.post('/', optionalAuth, async (req, res) => {
       return res.status(404).json({ success: false, error: 'Annuncio non trovato' });
     }
 
+    const reporterIp = getClientIp(req);
+    const recentFromIp = await prisma.listingReport.count({
+      where: {
+        announcement_id: listingId,
+        reporter_ip: reporterIp,
+        created_at: { gte: new Date(Date.now() - 24 * 60 * 60 * 1000) },
+      },
+    });
+    if (recentFromIp >= 5) {
+      return res.status(429).json({
+        success: false,
+        error: 'Troppe segnalazioni per questo annuncio. Riprova più tardi.',
+      });
+    }
+
     const report = await prisma.listingReport.create({
       data: {
         announcement_id: listingId,
-        reporter_ip: getClientIp(req),
+        reporter_ip: reporterIp,
         reason,
         details: details ? String(details).slice(0, 2000) : null,
         status: 'pending',

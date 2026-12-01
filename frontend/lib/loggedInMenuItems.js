@@ -76,6 +76,6 @@ export function buildGuestMenuItems() {
   return [
     { icon: Heart, label: 'Preferiti', href: '/saved', color: 'text-red-500' },
     { icon: HelpCircle, label: 'Assistenza', href: '/policy', color: 'text-blue-500' },
-    { icon: Shield, label: 'Privacy', href: '/policy', color: 'text-gray-500' },
+    { icon: Shield, label: 'Privacy', href: '/privacy-policy', color: 'text-gray-500' },
   ]
 }

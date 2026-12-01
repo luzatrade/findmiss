@@ -34,7 +34,7 @@ export default function SicurezzaPage() {
               support@findmiss.it
             </a>{' '}
             con il riferimento al profilo. Il team può sospendere account che non rispettano i{' '}
-            <Link href="/policy" className="text-pink-600 underline">
+            <Link href="/privacy-policy" className="text-pink-600 underline">
               termini e la privacy
             </Link>
             .
@@ -44,11 +44,11 @@ export default function SicurezzaPage() {
           <h2 className="text-base font-semibold text-gray-900 mb-2">Dati e connessione</h2>
           <p>
             Le password sono protette e il sito è servito tramite HTTPS. Per il trattamento dati consulta l&apos;informativa in{' '}
-            <Link href="/policy" className="text-pink-600 underline">
-              /policy
+            <Link href="/privacy-policy" className="text-pink-600 underline">
+              /privacy-policy
             </Link>{' '}
-            e il testo completo in{' '}
-            <Link href="/termini-condizioni.html" className="text-pink-600 underline">
+            e i{' '}
+            <Link href="/termini-e-condizioni" className="text-pink-600 underline">
               termini e condizioni
             </Link>
             .

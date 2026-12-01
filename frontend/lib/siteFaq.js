@@ -28,6 +28,6 @@ export const SITE_FAQ = [
   {
     question: 'Dove trovo privacy e termini di servizio?',
     answer:
-      'L’informativa sintetica è in /policy. I termini completi sono in /termini-condizioni.html sullo stesso sito.',
+      'L’informativa privacy è in /privacy-policy. I termini sono in /termini-e-condizioni.',
   },
 ]

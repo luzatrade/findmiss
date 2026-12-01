@@ -303,7 +303,7 @@ export default function UserMenu({ isOpen, onClose }) {
           </button>
 
           <button 
-            onClick={() => handleNavigation('/policy')}
+            onClick={() => handleNavigation('/privacy-policy')}
             className="w-full bg-gray-50 hover:bg-gray-100 p-4 rounded-xl flex items-center gap-4 transition"
           >
             <HelpCircle size={24} className="text-gray-500" />

@@ -121,6 +121,9 @@ app.use(cors({
 const uploadRoutes = require('./routes/upload');
 app.use('/api/upload', uploadRoutes);
 
+const ageVerificationRoutes = require('./routes/ageVerification');
+app.use('/api/age-verification', ageVerificationRoutes);
+
 app.use(express.json({ limit: '50mb' }));
 app.use(express.urlencoded({ extended: true, limit: '50mb' }));
 

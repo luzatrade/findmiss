@@ -13,6 +13,7 @@ import UnreadBadge from './UnreadBadge'
 import { getApiUrl } from '../lib/runtime-api'
 import { syncStoredUserFromProfile } from '../lib/syncStoredUser'
 import { canPublishContent } from '../lib/roles'
+import { isAdultVerified } from '../lib/ageVerification'
 
 export default function UserMenu({ isOpen, onClose }) {
   const router = useRouter()
@@ -247,6 +248,19 @@ export default function UserMenu({ isOpen, onClose }) {
                 <Play size={24} className="text-purple-500" />
                 <span className="text-gray-900 font-medium">Guarda reels</span>
               </button>
+
+              {canPublishContent(user?.role) && !isAdultVerified(user) && (
+                <button
+                  onClick={() => handleNavigation('/verify-age?redirect=/announcements/new')}
+                  className="w-full bg-amber-50 hover:bg-amber-100 border border-amber-200 p-4 rounded-xl flex items-center gap-4 transition"
+                >
+                  <Shield size={24} className="text-amber-600" />
+                  <div className="text-left">
+                    <span className="text-gray-900 font-medium block">Verifica 18+</span>
+                    <span className="text-xs text-amber-800">Richiesta per pubblicare annunci</span>
+                  </div>
+                </button>
+              )}
 
               {canPublishContent(user?.role) && (
                 <button

@@ -29,7 +29,8 @@ const authenticate = async (req, res, next) => {
           nickname: true,
           role: true,
           is_active: true,
-          is_verified: true
+          is_verified: true,
+          is_adult_verified: true,
         }
       });
 
@@ -93,7 +94,8 @@ const optionalAuth = async (req, res, next) => {
           nickname: true,
           role: true,
           is_active: true,
-          is_verified: true
+          is_verified: true,
+          is_adult_verified: true,
         }
       });
 

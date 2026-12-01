@@ -3,6 +3,7 @@ import ErrorBoundary from '../components/ErrorBoundary'
 import { ToastProvider } from '../components/ToastProvider'
 import ClientProviders from './components/ClientProviders'
 import BottomNav from './components/BottomNav'
+import SiteFooter from '../components/SiteFooter'
 import AgeVerification from './components/AgeVerification'
 import {
   buildMetadata,
@@ -78,7 +79,10 @@ export default function RootLayout({ children }) {
           <ErrorBoundary>
             <ClientProviders>
               <AgeVerification />
-              {children}
+              <div className="min-h-screen flex flex-col">
+                {children}
+                <SiteFooter />
+              </div>
               <BottomNav />
             </ClientProviders>
           </ErrorBoundary>

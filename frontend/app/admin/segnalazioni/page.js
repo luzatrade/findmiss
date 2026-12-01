@@ -11,6 +11,7 @@ import {
   UserX,
   RefreshCw,
   ExternalLink,
+  Archive,
 } from 'lucide-react'
 
 import { getApiUrl, toAbsoluteMediaUrl } from '../../../lib/runtime-api'
@@ -24,6 +25,7 @@ export default function AdminSegnalazioniPage() {
   const [rows, setRows] = useState([])
   const [loading, setLoading] = useState(true)
   const [actingId, setActingId] = useState(null)
+  const [statusFilter, setStatusFilter] = useState('pending')
 
   useEffect(() => {
     const token = localStorage.getItem('token')
@@ -46,7 +48,7 @@ export default function AdminSegnalazioniPage() {
     }
 
     loadRows()
-  }, [router])
+  }, [router, statusFilter])
 
   const authHeaders = () => {
     const token = localStorage.getItem('token')
@@ -59,9 +61,10 @@ export default function AdminSegnalazioniPage() {
   const loadRows = async () => {
     setLoading(true)
     try {
-      const res = await fetch(`${API_URL}/admin/listing-reports/summary`, {
-        headers: authHeaders(),
-      })
+      const res = await fetch(
+        `${API_URL}/admin/listing-reports/summary?status=${encodeURIComponent(statusFilter)}`,
+        { headers: authHeaders() }
+      )
       const data = await res.json()
       if (data.success) {
         setRows(data.data || [])
@@ -96,8 +99,28 @@ export default function AdminSegnalazioniPage() {
     }
   }
 
+  const runDismiss = async (announcementId) => {
+    if (!confirm('Archiviare le segnalazioni come falso positivo?')) return
+    setActingId(announcementId)
+    try {
+      const res = await fetch(`${API_URL}/admin/listing-reports/dismiss`, {
+        method: 'POST',
+        headers: authHeaders(),
+        body: JSON.stringify({ announcement_id: announcementId }),
+      })
+      const data = await res.json()
+      if (data.success) await loadRows()
+      else alert(data.error || 'Operazione non riuscita')
+    } catch (err) {
+      console.error(err)
+      alert('Errore di rete')
+    } finally {
+      setActingId(null)
+    }
+  }
+
   const runSuspendOwner = async (announcementId) => {
-    if (!confirm('Sospendere l\'account dell\'inserzionista e rimuovere l\'annuncio?')) return
+    if (!confirm('Sospendere l\'account e oscurare tutti gli annunci dell\'inserzionista?')) return
     setActingId(announcementId)
     try {
       const res = await fetch(`${API_URL}/admin/listing-reports/suspend-owner`, {
@@ -147,13 +170,30 @@ export default function AdminSegnalazioniPage() {
       </header>
 
       <main className="max-w-5xl mx-auto px-4 py-6">
+        <div className="flex flex-wrap gap-2 mb-6">
+          {['pending', 'removed', 'dismissed'].map((st) => (
+            <button
+              key={st}
+              type="button"
+              onClick={() => setStatusFilter(st)}
+              className={`px-4 py-2 rounded-full text-sm font-medium border transition ${
+                statusFilter === st
+                  ? 'bg-pink-500 text-white border-pink-500'
+                  : 'bg-white text-gray-700 border-gray-200 hover:border-pink-300'
+              }`}
+            >
+              {st === 'pending' ? 'In attesa' : st === 'removed' ? 'Rimosse' : 'Archiviate'}
+            </button>
+          ))}
+        </div>
+
         {loading ? (
           <div className="flex justify-center py-20">
             <Loader2 className="w-8 h-8 animate-spin text-pink-500" />
           </div>
         ) : rows.length === 0 ? (
           <div className="text-center py-16 text-gray-500 bg-white rounded-2xl border border-gray-200">
-            Nessuna segnalazione in sospeso.
+            Nessuna segnalazione per questo filtro.
           </div>
         ) : (
           <div className="space-y-4">
@@ -200,6 +240,23 @@ export default function AdminSegnalazioniPage() {
                     {row.latest_details && (
                       <p className="text-sm text-gray-500 line-clamp-2">{row.latest_details}</p>
                     )}
+                    {ann.description && (
+                      <p className="text-sm text-gray-600 line-clamp-3 border-l-2 border-gray-200 pl-3">
+                        {ann.description}
+                      </p>
+                    )}
+                    <div className="text-xs text-gray-400 space-y-0.5">
+                      <p>
+                        Caricato:{' '}
+                        {ann.created_at
+                          ? new Date(ann.created_at).toLocaleString('it-IT')
+                          : '—'}
+                      </p>
+                      <p>IP caricamento: {ann.uploader_ip || '—'}</p>
+                      {row.reporter_ips?.length > 0 && (
+                        <p>IP segnalanti: {row.reporter_ips.join(', ')}</p>
+                      )}
+                    </div>
                     <p className="text-xs text-gray-400">
                       Inserzionista: {ann.user?.nickname || ann.user?.email || ann.user?.id}
                       {ann.user?.is_active === false ? ' (già sospeso)' : ''}
@@ -221,7 +278,7 @@ export default function AdminSegnalazioniPage() {
                         className="inline-flex items-center gap-2 px-4 py-2 text-sm font-semibold rounded-lg bg-gray-900 text-white hover:bg-gray-800 disabled:opacity-50"
                       >
                         {busy ? <Loader2 className="w-4 h-4 animate-spin" /> : <Trash2 size={16} />}
-                        Oscura/Rimuovi subito
+                        Oscura annuncio subito
                       </button>
                       <button
                         type="button"
@@ -230,8 +287,23 @@ export default function AdminSegnalazioniPage() {
                         className="inline-flex items-center gap-2 px-4 py-2 text-sm font-semibold rounded-lg bg-red-600 text-white hover:bg-red-700 disabled:opacity-50"
                       >
                         {busy ? <Loader2 className="w-4 h-4 animate-spin" /> : <UserX size={16} />}
-                        Sospendi utente
+                        Sospendi utente e oscura
                       </button>
+                      {statusFilter === 'pending' && (
+                        <button
+                          type="button"
+                          disabled={busy}
+                          onClick={() => runDismiss(ann.id)}
+                          className="inline-flex items-center gap-2 px-4 py-2 text-sm font-semibold rounded-lg border border-gray-300 text-gray-800 hover:bg-gray-50 disabled:opacity-50"
+                        >
+                          {busy ? (
+                            <Loader2 className="w-4 h-4 animate-spin" />
+                          ) : (
+                            <Archive size={16} />
+                          )}
+                          Archivia segnalazione
+                        </button>
+                      )}
                     </div>
                   </div>
                 </article>

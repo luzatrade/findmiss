@@ -8,7 +8,8 @@ export const REPORT_REASONS = [
     label: 'Presenza di nudità o contenuti espliciti vietati',
   },
   { value: 'contenuto_illecito', label: 'Contenuto illecito' },
-  { value: 'altro', label: 'Altro' },
+  { value: 'violazione_diritti', label: 'Violazione diritti di terzi' },
+  { value: 'spam_altro', label: 'Spam o altro' },
 ]
 
 export async function submitListingReport({ listingId, reason, details }) {
@@ -35,4 +36,4 @@ export const REASON_LABELS = Object.fromEntries(
 )
 
 export const PUBLISHER_TERMS_LABEL =
-  'Dichiaro di aver letto e accettato il Regolamento e i Termini di Servizio, confermo che l\'annuncio e le immagini non contengono nudità o materiale esplicito e mi assumo ogni responsabilità legale manlevando il gestore del sito.'
+  'Dichiaro di aver letto e accettato il Regolamento Annunci, confermo che i testi e le immagini non contengono nudità o materiale esplicito e mi assumo ogni responsabilità legale manlevando il gestore del sito.'

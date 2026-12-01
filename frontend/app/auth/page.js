@@ -6,6 +6,7 @@ import Link from 'next/link'
 import { ArrowLeft, Mail, Lock, Phone, User, Eye, EyeOff, Loader2, AlertCircle, Check } from 'lucide-react'
 
 import { getApiUrl } from '../../lib/runtime-api'
+import { TERMS_VERSION } from '../../lib/legal'
 import {
   buildAuthHref,
   parseAuthRedirect,
@@ -37,6 +38,8 @@ export default function AuthPage() {
   const [pendingVerifyEmail, setPendingVerifyEmail] = useState(null)
   const [challengeToken, setChallengeToken] = useState(null)
   const [twoFactorCode, setTwoFactorCode] = useState('')
+  const [acceptedTerms, setAcceptedTerms] = useState(false)
+  const [acceptedVexatious, setAcceptedVexatious] = useState(false)
 
   const resetFields = () => {
     setEmail('')
@@ -49,6 +52,8 @@ export default function AuthPage() {
     setChallengeToken(null)
     setTwoFactorCode('')
     setPendingVerifyEmail(null)
+    setAcceptedTerms(false)
+    setAcceptedVexatious(false)
   }
 
   const switchMode = (newMode) => {
@@ -234,6 +239,15 @@ export default function AuthPage() {
       setError('Le password non coincidono')
       return
     }
+
+    if (!acceptedTerms) {
+      setError('Devi accettare Termini e Condizioni e Regolamento Annunci')
+      return
+    }
+    if (!acceptedVexatious) {
+      setError('Devi approvare le clausole ai sensi degli artt. 1341-1342 c.c.')
+      return
+    }
     
     setIsSubmitting(true)
     setError(null)
@@ -242,7 +256,15 @@ export default function AuthPage() {
       const res = await fetch(`${API_URL}/auth/register`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email, password, nickname, role }),
+        body: JSON.stringify({
+          email,
+          password,
+          nickname,
+          role,
+          accepted_terms: true,
+          accepted_vexatious_clauses: true,
+          terms_version: TERMS_VERSION,
+        }),
       })
       
       const data = await res.json()
@@ -492,6 +514,41 @@ export default function AuthPage() {
                   </button>
                 </div>
               </div>
+
+              <div className="space-y-3 rounded-xl border border-gray-200 bg-gray-50 p-4">
+                <label className="flex items-start gap-3 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={acceptedTerms}
+                    onChange={(e) => setAcceptedTerms(e.target.checked)}
+                    className="mt-1 h-4 w-4 rounded border-gray-300 text-pink-500"
+                  />
+                  <span className="text-xs text-gray-700 leading-snug">
+                    Ho letto e accetto i{' '}
+                    <Link
+                      href="/termini-e-condizioni"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="text-pink-600 font-medium hover:underline"
+                    >
+                      Termini e Condizioni e il Regolamento Annunci
+                    </Link>
+                  </span>
+                </label>
+                <label className="flex items-start gap-3 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={acceptedVexatious}
+                    onChange={(e) => setAcceptedVexatious(e.target.checked)}
+                    className="mt-1 h-4 w-4 rounded border-gray-300 text-pink-500"
+                  />
+                  <span className="text-xs text-gray-700 leading-snug">
+                    Ai sensi degli artt. 1341 e 1342 c.c., approvo specificamente le clausole
+                    relative al ruolo di hosting provider (Sez. 2.2), rimozione immediata annunci
+                    (Sez. 2.4), responsabilità esclusiva e manleva (Sez. 3.1 e 3.2).
+                  </span>
+                </label>
+              </div>
             </>
           )}
           
@@ -546,15 +603,9 @@ export default function AuthPage() {
         </div>
         )}
 
-        {/* Terms */}
         {mode === 'register' && authStep === 'credentials' && (
           <p className="mt-6 text-center text-xs text-gray-400">
-            Registrandoti accetti i nostri{' '}
-            <Link href="/policy" className="text-pink-500 hover:underline">
-              Termini di servizio
-            </Link>{' '}
-            e{' '}
-            <Link href="/policy" className="text-pink-500 hover:underline">
+            <Link href="/privacy-policy" className="text-pink-500 hover:underline">
               Privacy Policy
             </Link>
           </p>

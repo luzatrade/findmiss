@@ -8,6 +8,8 @@ FindMiss usa **PostgreSQL su Railway** + **Prisma** (non Supabase live). Le stes
 |----------------|-----|
 | `listing_security_logs` | IP, user-agent, termini alla creazione / attivazione annuncio |
 | `listing_reports` | Segnalazioni pubbliche (`reason`, `status`) |
+| `user_legal_consents` | Consensi registrazione (termini + artt. 1341-1342) |
+| `announcements.uploader_*` | IP, user-agent e terms sulla riga annuncio |
 
 ### Creazione annuncio
 

@@ -763,8 +763,13 @@ export default function NewAnnouncementPage() {
               />
               <span className="text-xs text-gray-700 leading-snug">
                 {PUBLISHER_TERMS_LABEL}{' '}
-                <Link href="/policy" className="text-pink-600 hover:underline font-medium">
-                  Regolamento
+                <Link
+                  href="/termini-e-condizioni"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="text-pink-600 hover:underline font-medium"
+                >
+                  Regolamento Annunci
                 </Link>
               </span>
             </label>

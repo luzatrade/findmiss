@@ -5,6 +5,7 @@ const { mergeCreateDataWithUserProfile } = require('../services/advertiserSearch
 const { defaultAnnouncementStatus } = require('../config/contentApproval');
 const { TERMS_VERSION } = require('../config/terms');
 const { recordListingSecurityLog } = require('../services/listingSecurityLog');
+const { getClientIp } = require('../utils/clientIp');
 
 const router = express.Router();
 const prisma = new PrismaClient();
@@ -99,6 +100,12 @@ router.post('/', authenticate, requireAdvertiser, async (req, res) => {
       services: services ? JSON.stringify(services) : null,
       phone_visible: phone_visible !== undefined ? phone_visible : true,
       status: defaultAnnouncementStatus(),
+      uploader_ip: getClientIp(req),
+      uploader_user_agent: req.headers['user-agent']
+        ? String(req.headers['user-agent']).slice(0, 512)
+        : null,
+      terms_accepted_at: new Date(acceptedAtIso),
+      terms_version: terms_version || TERMS_VERSION,
     };
 
     const mergedData = await mergeCreateDataWithUserProfile(prisma, userId, createData);

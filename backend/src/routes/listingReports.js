@@ -19,7 +19,8 @@ router.post('/', optionalAuth, async (req, res) => {
     if (!reason || !LISTING_REPORT_REASONS.has(reason)) {
       return res.status(400).json({
         success: false,
-        error: 'reason non valido (nudita_vietate, contenuto_illecito, altro)',
+        error:
+          'reason non valido (nudita_vietate, contenuto_illecito, violazione_diritti, spam_altro)',
       });
     }
 

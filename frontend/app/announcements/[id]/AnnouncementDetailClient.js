@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation'
 import { 
   ArrowLeft, Heart, Share2, MapPin, Clock, Star, Phone, 
   MessageCircle, Camera, Check, Crown, Eye, ChevronLeft, 
-  ChevronRight, X, Loader2, AlertCircle, ShieldAlert, Mail
+  ChevronRight, X, Loader2, AlertCircle, ShieldAlert
 } from 'lucide-react'
 
 import { getApiUrl, getApiOrigin, toAbsoluteMediaUrl } from '../../../lib/runtime-api'
@@ -17,10 +17,6 @@ import { useSearchParams } from 'next/navigation'
 
 const API_URL = getApiUrl()
 const SUPPORT_EMAIL = 'supportfindmiss@gmail.com'
-
-function supportMailto(subject, body) {
-  return `mailto:${SUPPORT_EMAIL}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`
-}
 
 export default function AnnouncementDetailClient({ id }) {
   const router = useRouter()

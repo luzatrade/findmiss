@@ -52,6 +52,7 @@ model User {
   live_streams          LiveStream[]
   stories               Story[]
   listing_security_logs ListingSecurityLog[]
+  legal_consents        UserLegalConsent[]
 
   @@map("users")
 }
@@ -224,6 +225,12 @@ model Announcement {
   // Privacy
   phone_visible    Boolean @default(true)
   profile_public   Boolean @default(true) // doppio profilo
+
+  // Conformità pubblicazione (audit / DSA)
+  uploader_ip          String?
+  uploader_user_agent  String?
+  terms_accepted_at    DateTime?
+  terms_version        String?
 
   created_at DateTime @default(now())
   updated_at DateTime @updatedAt
@@ -443,6 +450,23 @@ model ListingReport {
   @@index([status])
   @@index([created_at])
   @@map("listing_reports")
+}
+
+model UserLegalConsent {
+  id                           String   @id @default(uuid())
+  user_id                      String
+  terms_version                String   @default("1.0")
+  accepted_terms_at            DateTime
+  accepted_vexatious_clauses_at DateTime
+  ip_address                   String?
+  user_agent                   String?
+  created_at                   DateTime @default(now())
+
+  user User @relation(fields: [user_id], references: [id], onDelete: Cascade)
+
+  @@index([user_id])
+  @@index([created_at])
+  @@map("user_legal_consents")
 }
 
 // ============================================

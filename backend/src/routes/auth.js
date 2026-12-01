@@ -38,10 +38,21 @@ function isEmailVerificationRequired() {
   return process.env.EMAIL_VERIFICATION_REQUIRED !== 'false';
 }
 
+const { TERMS_VERSION } = require('../config/terms');
+const { recordUserLegalConsent } = require('../services/userLegalConsent');
+
 // Registrazione (anonima, solo email e password)
 router.post('/register', async (req, res) => {
   try {
-    const { email, password, nickname, role } = req.body;
+    const {
+      email,
+      password,
+      nickname,
+      role,
+      accepted_terms,
+      accepted_vexatious_clauses,
+      terms_version,
+    } = req.body;
     
     // Sanitize input
     const normalizedRole = ['user', 'advertiser'].includes(role) ? role : 'user';
@@ -60,6 +71,19 @@ router.post('/register', async (req, res) => {
         success: false,
         error: mapAuthValidationErrors(validationErrors),
         details: validationErrors,
+      });
+    }
+
+    if (accepted_terms !== true) {
+      return res.status(400).json({
+        success: false,
+        error: 'Accettazione Termini e Condizioni richiesta',
+      });
+    }
+    if (accepted_vexatious_clauses !== true) {
+      return res.status(400).json({
+        success: false,
+        error: 'Approvazione clausole artt. 1341-1342 c.c. richiesta',
       });
     }
 
@@ -90,6 +114,14 @@ router.post('/register', async (req, res) => {
         role: true,
         created_at: true
       }
+    });
+
+    const consentNow = new Date().toISOString();
+    await recordUserLegalConsent(prisma, req, {
+      userId: user.id,
+      acceptedTermsAt: consentNow,
+      acceptedVexatiousAt: consentNow,
+      termsVersion: terms_version || TERMS_VERSION,
     });
 
     if (isEmailVerificationRequired()) {

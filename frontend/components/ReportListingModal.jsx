@@ -3,6 +3,7 @@
 import { useState } from 'react'
 import { X, Loader2, ShieldAlert } from 'lucide-react'
 import { REPORT_REASONS, submitListingReport } from '../lib/listingReports'
+import { LEGAL_CONTACT_EMAIL } from '../lib/legal'
 
 export default function ReportListingModal({ open, listingId, onClose, onSuccess }) {
   const [reason, setReason] = useState('nudita_vietate')
@@ -82,6 +83,14 @@ export default function ReportListingModal({ open, listingId, onClose, onSuccess
           {error && (
             <p className="text-sm text-red-600 bg-red-50 rounded-lg px-3 py-2">{error}</p>
           )}
+
+          <p className="text-xs text-gray-500">
+            Per urgenze puoi scrivere anche a{' '}
+            <a href={`mailto:${LEGAL_CONTACT_EMAIL}`} className="text-pink-600 hover:underline">
+              {LEGAL_CONTACT_EMAIL}
+            </a>
+            .
+          </p>
 
           <button
             type="submit"

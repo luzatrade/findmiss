@@ -6,7 +6,7 @@ import Link from 'next/link'
 import { ArrowLeft, Mail, Lock, Phone, User, Eye, EyeOff, Loader2, AlertCircle, Check } from 'lucide-react'
 
 import { getApiUrl } from '../../lib/runtime-api'
-import { TERMS_VERSION } from '../../lib/legal'
+import { LEGAL_PAGES, TERMS_VERSION } from '../../lib/legal'
 import {
   buildAuthHref,
   parseAuthRedirect,
@@ -526,12 +526,21 @@ export default function AuthPage() {
                   <span className="text-xs text-gray-700 leading-snug">
                     Ho letto e accetto i{' '}
                     <Link
-                      href="/termini-e-condizioni"
+                      href={LEGAL_PAGES.terms}
                       target="_blank"
                       rel="noopener noreferrer"
                       className="text-pink-600 font-medium hover:underline"
                     >
-                      Termini e Condizioni e il Regolamento Annunci
+                      Termini e Condizioni
+                    </Link>
+                    , il Regolamento Annunci e l&apos;
+                    <Link
+                      href={LEGAL_PAGES.privacy}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="text-pink-600 font-medium hover:underline"
+                    >
+                      Informativa Privacy
                     </Link>
                   </span>
                 </label>
@@ -605,7 +614,7 @@ export default function AuthPage() {
 
         {mode === 'register' && authStep === 'credentials' && (
           <p className="mt-6 text-center text-xs text-gray-400">
-            <Link href="/privacy-policy" className="text-pink-500 hover:underline">
+            <Link href={LEGAL_PAGES.privacy} className="text-pink-500 hover:underline">
               Privacy Policy
             </Link>
           </p>

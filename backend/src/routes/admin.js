@@ -847,6 +847,12 @@ router.post('/listing-reports/suspend-owner', authenticate, requireAdmin, async 
       return res.status(404).json({ success: false, error: 'Annuncio non trovato' });
     }
 
+    const ownerAnnouncements = await prisma.announcement.findMany({
+      where: { user_id: announcement.user_id },
+      select: { id: true },
+    });
+    const ownerAnnouncementIds = ownerAnnouncements.map((a) => a.id);
+
     const [user, annRemoved, reports] = await prisma.$transaction([
       prisma.user.update({
         where: { id: announcement.user_id },
@@ -857,7 +863,10 @@ router.post('/listing-reports/suspend-owner', authenticate, requireAdmin, async 
         data: { status: 'removed' },
       }),
       prisma.listingReport.updateMany({
-        where: { announcement_id: announcementId, status: 'pending' },
+        where: {
+          announcement_id: { in: ownerAnnouncementIds },
+          status: 'pending',
+        },
         data: { status: 'removed' },
       }),
     ]);

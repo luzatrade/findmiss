@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation'
 import { 
   ArrowLeft, Heart, Share2, MapPin, Clock, Star, Phone, 
   MessageCircle, Camera, Check, Crown, Eye, ChevronLeft, 
-  ChevronRight, X, Loader2, AlertCircle
+  ChevronRight, X, Loader2, AlertCircle, ShieldAlert, Mail
 } from 'lucide-react'
 
 import { getApiUrl, getApiOrigin, toAbsoluteMediaUrl } from '../../../lib/runtime-api'
@@ -14,6 +14,11 @@ import { buildAuthHref } from '../../../lib/authRedirect'
 import { buildWhatsAppUrl } from '../../../lib/whatsappMessage'
 
 const API_URL = getApiUrl()
+const SUPPORT_EMAIL = 'supportfindmiss@gmail.com'
+
+function supportMailto(subject, body) {
+  return `mailto:${SUPPORT_EMAIL}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`
+}
 
 export default function AnnouncementDetailClient({ id }) {
   const router = useRouter()
@@ -321,6 +326,58 @@ export default function AnnouncementDetailClient({ id }) {
               </div>
             ))}
           </div>
+        </div>
+
+        {/* Supporto e segnalazioni */}
+        <div className="bg-white rounded-2xl border border-gray-200 p-5 shadow-sm space-y-3">
+          <h2 className="text-lg font-bold text-gray-900">Utilità e segnalazioni</h2>
+          <p className="text-sm text-gray-500">
+            Scegli un&apos;azione: si aprirà la tua app email con un messaggio già impostato per{' '}
+            <a href={`mailto:${SUPPORT_EMAIL}`} className="text-pink-600 hover:underline">
+              {SUPPORT_EMAIL}
+            </a>
+            .
+          </p>
+          {(() => {
+            const announcementUrl =
+              typeof window !== 'undefined'
+                ? `${window.location.origin}/announcements/${announcement.id}`
+                : `https://www.findmiss.it/announcements/${announcement.id}`
+            const mailIntro = `Annuncio: ${announcement.title}\nLink: ${announcementUrl}\n\n`
+
+            const actions = [
+              {
+                label: 'Condividi annuncio',
+                icon: Share2,
+                subject: `Condividi annuncio — ${announcement.title}`,
+                body: `${mailIntro}Messaggio:\n(Vuoi condividere questo annuncio o richiedere informazioni)\n`,
+              },
+              {
+                label: 'Segnala contenuto non autentico',
+                icon: ShieldAlert,
+                subject: `Segnalazione contenuto non autentico — annuncio ${announcement.id}`,
+                body: `${mailIntro}Descrivi cosa non ti sembra autentico:\n`,
+              },
+              {
+                label: 'Comunica un problema',
+                icon: AlertCircle,
+                subject: `Segnalazione problema — annuncio ${announcement.id}`,
+                body: `${mailIntro}Descrivi il problema:\n`,
+              },
+            ]
+
+            return actions.map(({ label, icon: Icon, subject, body }) => (
+              <a
+                key={label}
+                href={supportMailto(subject, body)}
+                className="flex w-full items-center gap-3 rounded-xl border border-gray-200 bg-gray-50 px-4 py-3.5 text-sm font-semibold text-gray-900 transition hover:border-pink-300 hover:bg-pink-50"
+              >
+                <Icon size={20} className="shrink-0 text-pink-500" />
+                <span className="flex-1 text-left">{label}</span>
+                <Mail size={18} className="shrink-0 text-gray-400" />
+              </a>
+            ))
+          })()}
         </div>
       </div>
 

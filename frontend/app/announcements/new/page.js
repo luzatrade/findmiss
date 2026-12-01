@@ -20,6 +20,7 @@ import CityPickerField from '../../../components/CityPickerField'
 import { buildAuthHref } from '../../../lib/authRedirect'
 import { syncStoredUserFromProfile } from '../../../lib/syncStoredUser'
 import { canPublishContent, PUBLISHER_DENIED_MESSAGE } from '../../../lib/roles'
+import { PUBLISHER_TERMS_LABEL, TERMS_VERSION } from '../../../lib/listingReports'
 
 const API_URL = getApiUrl()
 
@@ -61,6 +62,7 @@ export default function NewAnnouncementPage() {
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [isLoading, setIsLoading] = useState(true)
   const [step, setStep] = useState(1) // 1: categoria, 2: info base, 3: dettagli, 4: foto
+  const [termsAccepted, setTermsAccepted] = useState(false)
 
   // Carica città e categorie
   useEffect(() => {
@@ -142,6 +144,9 @@ export default function NewAnnouncementPage() {
     
     if (stepNum === 4) {
       if (photos.length === 0) newErrors.photos = 'Carica almeno una foto'
+      if (!termsAccepted) {
+        newErrors.terms = 'Devi accettare il Regolamento e i Termini di Servizio'
+      }
     }
     
     setErrors(newErrors)
@@ -263,6 +268,9 @@ export default function NewAnnouncementPage() {
           price_videochat: formData.price_videochat ? Number(formData.price_videochat) : null,
           working_hours_start: formData.working_hours_start,
           working_hours_end: formData.working_hours_end,
+          terms_accepted: true,
+          terms_accepted_at: new Date().toISOString(),
+          terms_version: TERMS_VERSION,
         })
       })
 
@@ -357,7 +365,7 @@ export default function NewAnnouncementPage() {
         </div>
       </header>
 
-      <main className="max-w-3xl mx-auto px-4 py-6 pb-32">
+      <main className={`max-w-3xl mx-auto px-4 py-6 ${step === 4 ? 'pb-48' : 'pb-32'}`}>
         {/* Error banner */}
         {errors.submit && (
           <div className="mb-4 flex items-center gap-2 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
@@ -735,6 +743,43 @@ export default function NewAnnouncementPage() {
 
       {/* Footer azione */}
       <div className="fixed bottom-0 left-0 right-0 bg-white border-t border-gray-200 shadow-lg z-50">
+        {step === 4 && (
+          <div className="max-w-3xl mx-auto px-4 pt-3 pb-2 border-b border-gray-100">
+            <label className="flex items-start gap-3 cursor-pointer">
+              <input
+                type="checkbox"
+                checked={termsAccepted}
+                onChange={(e) => {
+                  setTermsAccepted(e.target.checked)
+                  if (errors.terms) {
+                    setErrors((prev) => {
+                      const next = { ...prev }
+                      delete next.terms
+                      return next
+                    })
+                  }
+                }}
+                className="mt-1 h-4 w-4 rounded border-gray-300 text-pink-500 focus:ring-pink-400"
+              />
+              <span className="text-xs text-gray-700 leading-snug">
+                {PUBLISHER_TERMS_LABEL}{' '}
+                <Link
+                  href="/termini-e-condizioni"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="text-pink-600 hover:underline font-medium"
+                >
+                  Regolamento Annunci
+                </Link>
+              </span>
+            </label>
+            {errors.terms && (
+              <p className="mt-2 text-xs text-red-600 flex items-center gap-1">
+                <AlertCircle className="w-3 h-3" /> {errors.terms}
+              </p>
+            )}
+          </div>
+        )}
         <div className="max-w-3xl mx-auto px-4 py-4 flex gap-3">
           {step > 1 && (
             <button

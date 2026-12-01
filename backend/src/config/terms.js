@@ -3,7 +3,9 @@ const TERMS_VERSION = process.env.TERMS_VERSION || '1.0';
 const LISTING_REPORT_REASONS = new Set([
   'nudita_vietate',
   'contenuto_illecito',
-  'altro',
+  'violazione_diritti',
+  'spam_altro',
+  'altro', // legacy
 ]);
 
 const LISTING_REPORT_STATUSES = new Set(['pending', 'removed', 'dismissed']);

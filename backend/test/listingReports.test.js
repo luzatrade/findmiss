@@ -4,7 +4,7 @@ const listingReports = require('../src/routes/listingReports');
 
 jest.mock('@prisma/client', () => {
   const announcement = { findUnique: jest.fn() };
-  const listingReport = { create: jest.fn() };
+  const listingReport = { create: jest.fn(), count: jest.fn() };
   return {
     PrismaClient: jest.fn(() => ({
       announcement,
@@ -32,6 +32,7 @@ describe('Listing reports', () => {
 
   test('POST crea segnalazione', async () => {
     prisma.announcement.findUnique.mockResolvedValue({ id: 'ann-1' });
+    prisma.listingReport.count.mockResolvedValue(0);
     prisma.listingReport.create.mockResolvedValue({ id: 'rep-1', status: 'pending' });
 
     const res = await request(app)

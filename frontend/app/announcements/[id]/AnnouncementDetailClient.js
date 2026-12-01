@@ -5,29 +5,36 @@ import { useRouter } from 'next/navigation'
 import { 
   ArrowLeft, Heart, Share2, MapPin, Clock, Star, Phone, 
   MessageCircle, Camera, Check, Crown, Eye, ChevronLeft, 
-  ChevronRight, X, Loader2, AlertCircle, ShieldAlert, Mail
+  ChevronRight, X, Loader2, AlertCircle, ShieldAlert
 } from 'lucide-react'
 
 import { getApiUrl, getApiOrigin, toAbsoluteMediaUrl } from '../../../lib/runtime-api'
 import { shareAnnouncement } from '../../../lib/share'
 import { buildAuthHref } from '../../../lib/authRedirect'
 import { buildWhatsAppUrl } from '../../../lib/whatsappMessage'
+import ReportListingModal from '../../../components/ReportListingModal'
+import { useSearchParams } from 'next/navigation'
 
 const API_URL = getApiUrl()
 const SUPPORT_EMAIL = 'supportfindmiss@gmail.com'
 
-function supportMailto(subject, body) {
-  return `mailto:${SUPPORT_EMAIL}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`
-}
-
 export default function AnnouncementDetailClient({ id }) {
   const router = useRouter()
+  const searchParams = useSearchParams()
   const [currentImage, setCurrentImage] = useState(0)
   const [liked, setLiked] = useState(false)
   const [showFullImage, setShowFullImage] = useState(false)
   const [announcement, setAnnouncement] = useState(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(null)
+  const [showReportModal, setShowReportModal] = useState(false)
+  const [reportToast, setReportToast] = useState(null)
+
+  useEffect(() => {
+    if (searchParams?.get('report') === '1') {
+      setShowReportModal(true)
+    }
+  }, [searchParams])
 
   useEffect(() => {
     loadAnnouncement()
@@ -328,58 +335,48 @@ export default function AnnouncementDetailClient({ id }) {
           </div>
         </div>
 
-        {/* Supporto e segnalazioni */}
         <div className="bg-white rounded-2xl border border-gray-200 p-5 shadow-sm space-y-3">
-          <h2 className="text-lg font-bold text-gray-900">Utilità e segnalazioni</h2>
-          <p className="text-sm text-gray-500">
-            Scegli un&apos;azione: si aprirà la tua app email con un messaggio già impostato per{' '}
+          <h2 className="text-lg font-bold text-gray-900">Condivisione e sicurezza</h2>
+          <button
+            type="button"
+            onClick={() => shareAnnouncement(announcement)}
+            className="flex w-full items-center gap-3 rounded-xl border border-gray-200 bg-gray-50 px-4 py-3.5 text-sm font-semibold text-gray-900 transition hover:border-pink-300 hover:bg-pink-50"
+          >
+            <Share2 size={20} className="shrink-0 text-pink-500" />
+            Condividi annuncio
+          </button>
+          <button
+            type="button"
+            onClick={() => setShowReportModal(true)}
+            className="flex w-full items-center gap-3 rounded-xl border-2 border-red-200 bg-red-50 px-4 py-3.5 text-sm font-bold text-red-800 transition hover:bg-red-100"
+          >
+            <ShieldAlert size={20} className="shrink-0 text-red-600" />
+            Segnala annuncio
+          </button>
+          <p className="text-xs text-gray-500 text-center">
+            Assistenza:{' '}
             <a href={`mailto:${SUPPORT_EMAIL}`} className="text-pink-600 hover:underline">
               {SUPPORT_EMAIL}
             </a>
-            .
           </p>
-          {(() => {
-            const announcementUrl =
-              typeof window !== 'undefined'
-                ? `${window.location.origin}/announcements/${announcement.id}`
-                : `https://www.findmiss.it/announcements/${announcement.id}`
-            const mailIntro = `Annuncio: ${announcement.title}\nLink: ${announcementUrl}\n\n`
-
-            const actions = [
-              {
-                label: 'Condividi annuncio',
-                icon: Share2,
-                subject: `Condividi annuncio — ${announcement.title}`,
-                body: `${mailIntro}Messaggio:\n(Vuoi condividere questo annuncio o richiedere informazioni)\n`,
-              },
-              {
-                label: 'Segnala contenuto non autentico',
-                icon: ShieldAlert,
-                subject: `Segnalazione contenuto non autentico — annuncio ${announcement.id}`,
-                body: `${mailIntro}Descrivi cosa non ti sembra autentico:\n`,
-              },
-              {
-                label: 'Comunica un problema',
-                icon: AlertCircle,
-                subject: `Segnalazione problema — annuncio ${announcement.id}`,
-                body: `${mailIntro}Descrivi il problema:\n`,
-              },
-            ]
-
-            return actions.map(({ label, icon: Icon, subject, body }) => (
-              <a
-                key={label}
-                href={supportMailto(subject, body)}
-                className="flex w-full items-center gap-3 rounded-xl border border-gray-200 bg-gray-50 px-4 py-3.5 text-sm font-semibold text-gray-900 transition hover:border-pink-300 hover:bg-pink-50"
-              >
-                <Icon size={20} className="shrink-0 text-pink-500" />
-                <span className="flex-1 text-left">{label}</span>
-                <Mail size={18} className="shrink-0 text-gray-400" />
-              </a>
-            ))
-          })()}
         </div>
       </div>
+
+      {reportToast && (
+        <div className="fixed top-20 left-1/2 -translate-x-1/2 z-50 bg-gray-900 text-white text-sm px-4 py-2 rounded-full shadow-lg">
+          {reportToast}
+        </div>
+      )}
+
+      <ReportListingModal
+        open={showReportModal}
+        listingId={announcement?.id}
+        onClose={() => setShowReportModal(false)}
+        onSuccess={() => {
+          setReportToast('Segnalazione inviata. Grazie.')
+          setTimeout(() => setReportToast(null), 3000)
+        }}
+      />
 
       {/* Footer Actions */}
       <div className="fixed bottom-0 left-0 right-0 bg-white border-t border-gray-200 p-4 shadow-lg">

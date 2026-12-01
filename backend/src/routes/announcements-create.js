@@ -5,6 +5,7 @@ const { mergeCreateDataWithUserProfile } = require('../services/advertiserSearch
 const { defaultAnnouncementStatus } = require('../config/contentApproval');
 const { TERMS_VERSION } = require('../config/terms');
 const { recordListingSecurityLog } = require('../services/listingSecurityLog');
+const { getClientIp } = require('../utils/clientIp');
 
 const router = express.Router();
 const prisma = new PrismaClient();
@@ -42,6 +43,7 @@ router.post('/', authenticate, requireAdvertiser, async (req, res) => {
       available_for,
       services,
       phone_visible,
+      terms_accepted,
       terms_accepted_at,
       terms_version,
     } = req.body;
@@ -50,12 +52,22 @@ router.post('/', authenticate, requireAdvertiser, async (req, res) => {
       return res.status(400).json({ success: false, error: 'Titolo e categoria richiesti' });
     }
 
-    if (terms_accepted_at === false || terms_accepted_at === 'false') {
+    const termsAccepted =
+      terms_accepted === true ||
+      (terms_accepted_at &&
+        terms_accepted_at !== false &&
+        terms_accepted_at !== 'false');
+    if (!termsAccepted) {
       return res.status(400).json({
         success: false,
         error: 'Accettazione termini richiesta per pubblicare',
       });
     }
+
+    const acceptedAtIso =
+      typeof terms_accepted_at === 'string' && terms_accepted_at.length > 0
+        ? terms_accepted_at
+        : new Date().toISOString();
 
     const createData = {
       user_id: userId,
@@ -88,6 +100,12 @@ router.post('/', authenticate, requireAdvertiser, async (req, res) => {
       services: services ? JSON.stringify(services) : null,
       phone_visible: phone_visible !== undefined ? phone_visible : true,
       status: defaultAnnouncementStatus(),
+      uploader_ip: getClientIp(req),
+      uploader_user_agent: req.headers['user-agent']
+        ? String(req.headers['user-agent']).slice(0, 512)
+        : null,
+      terms_accepted_at: new Date(acceptedAtIso),
+      terms_version: terms_version || TERMS_VERSION,
     };
 
     const mergedData = await mergeCreateDataWithUserProfile(prisma, userId, createData);
@@ -103,7 +121,7 @@ router.post('/', authenticate, requireAdvertiser, async (req, res) => {
     await recordListingSecurityLog(prisma, req, {
       announcementId: announcement.id,
       userId,
-      termsAcceptedAt: terms_accepted_at || new Date().toISOString(),
+      termsAcceptedAt: acceptedAtIso,
       termsVersion: terms_version || TERMS_VERSION,
     });
 

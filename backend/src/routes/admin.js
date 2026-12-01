@@ -435,7 +435,7 @@ router.put('/announcements/:id/status', authenticate, requireAdmin, async (req, 
   try {
     const { id } = req.params;
     const { status } = req.body;
-    const validStatuses = ['active', 'pending', 'paused', 'suspended', 'expired'];
+    const validStatuses = ['active', 'pending', 'paused', 'suspended', 'expired', 'removed'];
 
     if (!validStatuses.includes(status)) {
       return res.status(400).json({ success: false, error: 'Stato non valido' });
@@ -724,6 +724,179 @@ router.get('/listing-reports', authenticate, requireAdmin, async (req, res) => {
     res.json({ success: true, data: reports });
   } catch (error) {
     console.error('Errore listing reports admin:', error);
+    res.status(500).json({ success: false, error: 'Errore server' });
+  }
+});
+
+// GET /api/admin/listing-reports/summary — annunci con segnalazioni pending raggruppate
+router.get('/listing-reports/summary', authenticate, requireAdmin, async (req, res) => {
+  try {
+    const reportStatus = String(req.query.status || 'pending');
+    const grouped = await prisma.listingReport.groupBy({
+      by: ['announcement_id'],
+      where: { status: reportStatus },
+      _count: { _all: true },
+    });
+
+    if (grouped.length === 0) {
+      return res.json({ success: true, data: [] });
+    }
+
+    const ids = grouped.map((g) => g.announcement_id);
+    const [announcements, recentReports] = await Promise.all([
+      prisma.announcement.findMany({
+        where: { id: { in: ids } },
+        include: {
+          media: { take: 1, orderBy: { position: 'asc' } },
+          user: { select: { id: true, email: true, nickname: true, is_active: true } },
+          city: { select: { name: true } },
+        },
+      }),
+      prisma.listingReport.findMany({
+        where: { announcement_id: { in: ids }, status: reportStatus },
+        orderBy: { created_at: 'desc' },
+      }),
+    ]);
+
+    const annById = Object.fromEntries(announcements.map((a) => [a.id, a]));
+    const latestReasonByAnn = {};
+    for (const r of recentReports) {
+      if (!latestReasonByAnn[r.announcement_id]) {
+        latestReasonByAnn[r.announcement_id] = r;
+      }
+    }
+
+    const data = grouped
+      .map((g) => {
+        const announcement = annById[g.announcement_id];
+        if (!announcement) return null;
+        const latest = latestReasonByAnn[g.announcement_id];
+        const reporterIps = recentReports
+          .filter((r) => r.announcement_id === g.announcement_id)
+          .map((r) => r.reporter_ip)
+          .filter(Boolean);
+        return {
+          announcement,
+          report_count: g._count._all,
+          latest_reason: latest?.reason || null,
+          latest_details: latest?.details || null,
+          latest_report_at: latest?.created_at || null,
+          reporter_ips: [...new Set(reporterIps)],
+        };
+      })
+      .filter(Boolean)
+      .sort((a, b) => b.report_count - a.report_count);
+
+    res.json({ success: true, data });
+  } catch (error) {
+    console.error('Errore listing reports summary:', error);
+    res.status(500).json({ success: false, error: 'Errore server' });
+  }
+});
+
+// POST /api/admin/listing-reports/takedown — oscura annuncio e chiude segnalazioni pending
+router.post('/listing-reports/takedown', authenticate, requireAdmin, async (req, res) => {
+  try {
+    const announcementId = req.body.announcement_id || req.body.listing_id;
+    if (!announcementId) {
+      return res.status(400).json({ success: false, error: 'announcement_id richiesto' });
+    }
+
+    const announcement = await prisma.announcement.findUnique({
+      where: { id: announcementId },
+      select: { id: true },
+    });
+    if (!announcement) {
+      return res.status(404).json({ success: false, error: 'Annuncio non trovato' });
+    }
+
+    const [, reports] = await prisma.$transaction([
+      prisma.announcement.update({
+        where: { id: announcementId },
+        data: { status: 'removed' },
+      }),
+      prisma.listingReport.updateMany({
+        where: { announcement_id: announcementId, status: 'pending' },
+        data: { status: 'removed' },
+      }),
+    ]);
+
+    res.json({
+      success: true,
+      data: { announcement_id: announcementId, status: 'removed', closed_reports: reports.count },
+    });
+  } catch (error) {
+    console.error('Errore takedown listing:', error);
+    res.status(500).json({ success: false, error: 'Errore server' });
+  }
+});
+
+// POST /api/admin/listing-reports/suspend-owner — blocca inserzionista e oscura tutti gli annunci
+router.post('/listing-reports/suspend-owner', authenticate, requireAdmin, async (req, res) => {
+  try {
+    const announcementId = req.body.announcement_id || req.body.listing_id;
+    if (!announcementId) {
+      return res.status(400).json({ success: false, error: 'announcement_id richiesto' });
+    }
+
+    const announcement = await prisma.announcement.findUnique({
+      where: { id: announcementId },
+      select: { id: true, user_id: true },
+    });
+    if (!announcement) {
+      return res.status(404).json({ success: false, error: 'Annuncio non trovato' });
+    }
+
+    const [user, annRemoved, reports] = await prisma.$transaction([
+      prisma.user.update({
+        where: { id: announcement.user_id },
+        data: { is_active: false },
+      }),
+      prisma.announcement.updateMany({
+        where: { user_id: announcement.user_id },
+        data: { status: 'removed' },
+      }),
+      prisma.listingReport.updateMany({
+        where: { announcement_id: announcementId, status: 'pending' },
+        data: { status: 'removed' },
+      }),
+    ]);
+
+    res.json({
+      success: true,
+      data: {
+        announcement_id: announcementId,
+        user_id: user.id,
+        user_is_active: user.is_active,
+        announcements_removed: annRemoved.count,
+        closed_reports: reports.count,
+      },
+    });
+  } catch (error) {
+    console.error('Errore suspend owner:', error);
+    res.status(500).json({ success: false, error: 'Errore server' });
+  }
+});
+
+// POST /api/admin/listing-reports/dismiss — archivia segnalazioni (falso positivo)
+router.post('/listing-reports/dismiss', authenticate, requireAdmin, async (req, res) => {
+  try {
+    const announcementId = req.body.announcement_id || req.body.listing_id;
+    if (!announcementId) {
+      return res.status(400).json({ success: false, error: 'announcement_id richiesto' });
+    }
+
+    const reports = await prisma.listingReport.updateMany({
+      where: { announcement_id: announcementId, status: 'pending' },
+      data: { status: 'dismissed' },
+    });
+
+    res.json({
+      success: true,
+      data: { announcement_id: announcementId, dismissed_reports: reports.count },
+    });
+  } catch (error) {
+    console.error('Errore dismiss listing reports:', error);
     res.status(500).json({ success: false, error: 'Errore server' });
   }
 });

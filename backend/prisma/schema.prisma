@@ -51,6 +51,7 @@ model User {
   notifications         Notification[]
   live_streams          LiveStream[]
   stories               Story[]
+  listing_security_logs ListingSecurityLog[]
 
   @@map("users")
 }
@@ -239,6 +240,8 @@ model Announcement {
   top_page_boosts TopPageBoost[]
   live_streams LiveStream[]
   stories Story[]
+  listing_security_logs ListingSecurityLog[]
+  listing_reports ListingReport[]
 
   @@index([city_id])
   @@index([category_id])
@@ -400,6 +403,46 @@ model StoryView {
   @@index([story_id])
   @@unique([story_id, user_id])
   @@map("story_views")
+}
+
+// ============================================
+// LISTING SECURITY & REPORTS
+// ============================================
+model ListingSecurityLog {
+  id                String   @id @default(uuid())
+  announcement_id   String
+  user_id           String?
+  uploader_ip       String?
+  user_agent        String?
+  terms_accepted_at DateTime?
+  terms_version     String?
+  created_at        DateTime @default(now())
+
+  announcement Announcement @relation(fields: [announcement_id], references: [id], onDelete: Cascade)
+  user         User?        @relation(fields: [user_id], references: [id], onDelete: SetNull)
+
+  @@index([announcement_id])
+  @@index([user_id])
+  @@index([created_at])
+  @@map("listing_security_logs")
+}
+
+model ListingReport {
+  id              String   @id @default(uuid())
+  announcement_id String
+  reporter_ip     String?
+  reason          String
+  details         String?
+  status          String   @default("pending")
+  created_at      DateTime @default(now())
+  updated_at      DateTime @updatedAt
+
+  announcement Announcement @relation(fields: [announcement_id], references: [id], onDelete: Cascade)
+
+  @@index([announcement_id])
+  @@index([status])
+  @@index([created_at])
+  @@map("listing_reports")
 }
 
 // ============================================

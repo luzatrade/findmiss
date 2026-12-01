@@ -3,6 +3,8 @@ const { PrismaClient } = require('@prisma/client');
 const { authenticate, requireAdvertiser } = require('../middleware/auth');
 const { mergeCreateDataWithUserProfile } = require('../services/advertiserSearchProfile');
 const { defaultAnnouncementStatus } = require('../config/contentApproval');
+const { TERMS_VERSION } = require('../config/terms');
+const { recordListingSecurityLog } = require('../services/listingSecurityLog');
 
 const router = express.Router();
 const prisma = new PrismaClient();
@@ -39,11 +41,20 @@ router.post('/', authenticate, requireAdvertiser, async (req, res) => {
       working_hours_end,
       available_for,
       services,
-      phone_visible
+      phone_visible,
+      terms_accepted_at,
+      terms_version,
     } = req.body;
 
     if (!title || !category_id) {
       return res.status(400).json({ success: false, error: 'Titolo e categoria richiesti' });
+    }
+
+    if (terms_accepted_at === false || terms_accepted_at === 'false') {
+      return res.status(400).json({
+        success: false,
+        error: 'Accettazione termini richiesta per pubblicare',
+      });
     }
 
     const createData = {
@@ -87,6 +98,13 @@ router.post('/', authenticate, requireAdvertiser, async (req, res) => {
         category: true,
         city: true
       }
+    });
+
+    await recordListingSecurityLog(prisma, req, {
+      announcementId: announcement.id,
+      userId,
+      termsAcceptedAt: terms_accepted_at || new Date().toISOString(),
+      termsVersion: terms_version || TERMS_VERSION,
     });
 
     res.json({ success: true, data: announcement });

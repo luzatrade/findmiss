@@ -13,6 +13,7 @@ const { ensureItalianCities } = require('./data/italianCities');
 resolveDatabaseUrl();
 
 const app = express();
+app.set('trust proxy', true);
 const server = http.createServer(app);
 const PORT = process.env.PORT || 3001;
 
@@ -142,8 +143,10 @@ const followsRoutes = require('./routes/follows');
 const notificationsRoutes = require('./routes/notifications');
 const usersRoutes = require('./routes/users');
 const premiumRoutes = require('./routes/premium');
+const listingReportsRoutes = require('./routes/listingReports');
 
 app.use('/api/announcements', announcementsRoutes);
+app.use('/api/listing-reports', listingReportsRoutes);
 app.use('/api/reels', reelsRoutes);
 app.use('/api/cities', citiesRoutes);
 app.use('/api/categories', categoriesRoutes);

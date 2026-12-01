@@ -2,6 +2,8 @@ const express = require('express');
 const { PrismaClient } = require('@prisma/client');
 const { optionalAuth, authenticate, requireAdvertiser } = require('../middleware/auth');
 const createRouter = require('./announcements-create');
+const { recordListingSecurityLog } = require('../services/listingSecurityLog');
+const { TERMS_VERSION } = require('../config/terms');
 const {
   getFallbackAnnouncements,
   getFallbackAnnouncementById
@@ -347,6 +349,15 @@ router.put('/:id/status', authenticate, requireAdvertiser, async (req, res) => {
       where: { id },
       data: { status }
     });
+
+    if (status === 'active' && announcement.status !== 'active') {
+      await recordListingSecurityLog(prisma, req, {
+        announcementId: id,
+        userId,
+        termsAcceptedAt: req.body.terms_accepted_at || new Date().toISOString(),
+        termsVersion: req.body.terms_version || TERMS_VERSION,
+      });
+    }
 
     res.json({ success: true, data: updated });
   } catch (error) {

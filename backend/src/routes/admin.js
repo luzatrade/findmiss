@@ -703,4 +703,75 @@ router.post('/reset-content', authenticate, requireAdmin, async (req, res) => {
   }
 });
 
+// GET /api/admin/listing-reports
+router.get('/listing-reports', authenticate, requireAdmin, async (req, res) => {
+  try {
+    const status = req.query.status;
+    const take = Math.min(parseInt(req.query.limit, 10) || 50, 100);
+    const where = status ? { status: String(status) } : {};
+
+    const reports = await prisma.listingReport.findMany({
+      where,
+      orderBy: { created_at: 'desc' },
+      take,
+      include: {
+        announcement: {
+          select: { id: true, title: true, stage_name: true, status: true },
+        },
+      },
+    });
+
+    res.json({ success: true, data: reports });
+  } catch (error) {
+    console.error('Errore listing reports admin:', error);
+    res.status(500).json({ success: false, error: 'Errore server' });
+  }
+});
+
+// PATCH /api/admin/listing-reports/:id
+router.patch('/listing-reports/:id', authenticate, requireAdmin, async (req, res) => {
+  try {
+    const { id } = req.params;
+    const { status } = req.body;
+    const allowed = new Set(['pending', 'removed', 'dismissed']);
+    if (!allowed.has(status)) {
+      return res.status(400).json({ success: false, error: 'status non valido' });
+    }
+
+    const updated = await prisma.listingReport.update({
+      where: { id },
+      data: { status },
+    });
+
+    res.json({ success: true, data: updated });
+  } catch (error) {
+    console.error('Errore update listing report:', error);
+    res.status(500).json({ success: false, error: 'Errore server' });
+  }
+});
+
+// GET /api/admin/listing-security-logs
+router.get('/listing-security-logs', authenticate, requireAdmin, async (req, res) => {
+  try {
+    const listingId = req.query.listing_id || req.query.announcement_id;
+    const take = Math.min(parseInt(req.query.limit, 10) || 50, 100);
+    const where = listingId ? { announcement_id: String(listingId) } : {};
+
+    const logs = await prisma.listingSecurityLog.findMany({
+      where,
+      orderBy: { created_at: 'desc' },
+      take,
+      include: {
+        announcement: { select: { id: true, title: true, status: true } },
+        user: { select: { id: true, email: true, nickname: true } },
+      },
+    });
+
+    res.json({ success: true, data: logs });
+  } catch (error) {
+    console.error('Errore listing security logs:', error);
+    res.status(500).json({ success: false, error: 'Errore server' });
+  }
+});
+
 module.exports = router;

@@ -6,6 +6,7 @@ import Link from 'next/link'
 import { ArrowLeft, Mail, Lock, Phone, User, Eye, EyeOff, Loader2, AlertCircle, Check } from 'lucide-react'
 
 import { getApiUrl } from '../../lib/runtime-api'
+import { register as registerApi } from '../../lib/api'
 import { LEGAL_PAGES, TERMS_VERSION } from '../../lib/legal'
 import {
   buildAuthHref,
@@ -241,7 +242,9 @@ export default function AuthPage() {
     }
 
     if (!acceptedTerms) {
-      setError('Devi accettare Termini e Condizioni e Regolamento Annunci')
+      setError(
+        'Devi accettare Termini, Regolamento Annunci e Informativa Privacy'
+      )
       return
     }
     if (!acceptedVexatious) {
@@ -253,34 +256,24 @@ export default function AuthPage() {
     setError(null)
     
     try {
-      const res = await fetch(`${API_URL}/auth/register`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          email,
-          password,
-          nickname,
-          role,
-          accepted_terms: true,
-          accepted_vexatious_clauses: true,
-          terms_version: TERMS_VERSION,
-        }),
+      const data = await registerApi(email, password, nickname, role, {
+        acceptedTerms: true,
+        acceptedVexatiousClauses: true,
+        termsVersion: TERMS_VERSION,
       })
-      
-      const data = await res.json()
-      
-      if (!res.ok || !data?.success) {
-        const detailText = Array.isArray(data?.details)
-          ? data.details.join(' ')
-          : ''
-        setError(data?.error || detailText || 'Registrazione fallita')
-        return
-      }
 
       if (data.data?.requiresEmailVerification) {
         setPendingVerifyEmail(data.data.email || email)
         setAuthStep('verify-pending')
         setSuccess(data.data.message || 'Controlla la tua email per verificare l\'account.')
+        return
+      }
+
+      if (!data?.success || !data.data?.token) {
+        const detailText = Array.isArray(data?.details)
+          ? data.details.join(' ')
+          : ''
+        setError(data?.error || detailText || 'Registrazione fallita')
         return
       }
 
@@ -292,8 +285,11 @@ export default function AuthPage() {
           : 'Account creato!'
       )
       setTimeout(() => goAfterAuth(true, data.data.user?.role || role), 500)
-    } catch {
-      setError('Errore di connessione')
+    } catch (err) {
+      const detailText = Array.isArray(err?.data?.details)
+        ? err.data.details.join(' ')
+        : ''
+      setError(err?.message || detailText || 'Errore di connessione')
     } finally {
       setIsSubmitting(false)
     }

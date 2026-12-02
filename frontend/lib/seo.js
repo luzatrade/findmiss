@@ -6,7 +6,7 @@ export const SITE_NAME = 'Find Miss'
 export const DEFAULT_OG_IMAGE = `${SITE_URL}/og-default.svg`
 
 export const DEFAULT_DESCRIPTION =
-  'Find Miss: annunci e profili verificati in Italia. Cerca per città, filtra e scopri miss, reels e storie in tempo reale.'
+  'Findmiss: portale di annunci per adulti maggiorenni in Italia. Niente nudità esplicita né materiale pornografico. Cerca per città, reels e storie dagli inserzionisti.'
 
 export function absoluteUrl(path = '/') {
   if (!path) return SITE_URL

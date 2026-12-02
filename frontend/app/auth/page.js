@@ -520,7 +520,9 @@ export default function AuthPage() {
                     className="mt-1 h-4 w-4 rounded border-gray-300 text-pink-500"
                   />
                   <span className="text-xs text-gray-700 leading-snug">
-                    Ho letto e accetto i{' '}
+                    Dichiaro di avere almeno 18 anni (o la maggiore età nel mio Paese) e di accedere volontariamente
+                    a un portale di annunci per adulti <strong>senza</strong> contenuti pornografici espliciti. Ho
+                    letto e accetto i{' '}
                     <Link
                       href={LEGAL_PAGES.terms}
                       target="_blank"

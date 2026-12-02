@@ -1,4 +1,6 @@
 import Link from 'next/link'
+import { LEGAL_CONTACT_EMAIL } from '../../lib/legal'
+import { HOSTING_ROLE_SHORT } from '../../lib/hostingCopy'
 
 export default function SicurezzaPage() {
   return (
@@ -22,20 +24,20 @@ export default function SicurezzaPage() {
         <section className="bg-white rounded-2xl border border-gray-200 p-5 shadow-sm">
           <h2 className="text-base font-semibold text-gray-900 mb-2">Contenuti e responsabilità</h2>
           <p>
-            Gli inserzionisti sono responsabili di quanto pubblicano. Sono vietati contenuti illegali, offensivi o che
-            violano diritti di terzi. Find Miss è una piattaforma di intermediazione tra utenti adulti consenzienti.
+            Gli inserzionisti sono responsabili di quanto pubblicano. Sono vietati contenuti illegali, nudità esplicita,
+            materiale pornografico, atti sessuali e contenuti che violano diritti di terzi. {HOSTING_ROLE_SHORT}
           </p>
         </section>
         <section className="bg-white rounded-2xl border border-gray-200 p-5 shadow-sm">
           <h2 className="text-base font-semibold text-gray-900 mb-2">Segnalazioni</h2>
           <p>
-            Per segnalare un profilo, un messaggio o un contenuto che viola le regole, scrivi a{' '}
-            <a href="mailto:support@findmiss.it" className="text-pink-600 underline">
-              support@findmiss.it
+            Su ogni scheda profilo pubblico usa il pulsante «Segnala annuncio». In alternativa scrivi a{' '}
+            <a href={`mailto:${LEGAL_CONTACT_EMAIL}`} className="text-pink-600 underline">
+              {LEGAL_CONTACT_EMAIL}
             </a>{' '}
-            con il riferimento al profilo. Il team può sospendere account che non rispettano i{' '}
-            <Link href="/privacy-policy" className="text-pink-600 underline">
-              termini e la privacy
+            con il link del profilo. Il Gestore può sospendere account che violano il{' '}
+            <Link href="/termini-e-condizioni" className="text-pink-600 underline">
+              Regolamento annunci
             </Link>
             .
           </p>

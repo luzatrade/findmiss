@@ -5,6 +5,7 @@ import {
   LEGAL_DSA_CONTACT_LABEL,
   LEGAL_PAGES,
 } from '../lib/legal'
+import { FOOTER_HOSTING_LINE, FOOTER_REPORT_HINT } from '../lib/hostingCopy'
 
 export default function SiteFooter() {
   return (
@@ -38,8 +39,9 @@ export default function SiteFooter() {
             </a>
           </div>
         </div>
+        <p className="text-xs text-gray-500 text-center">{FOOTER_REPORT_HINT}</p>
         <p className="text-xs text-gray-500 text-center border-t border-white/10 pt-4">
-          © {new Date().getFullYear()} {LEGAL_BRAND_NAME} — Hosting provider passivo, senza moderazione preventiva.
+          © {new Date().getFullYear()} {LEGAL_BRAND_NAME} — {FOOTER_HOSTING_LINE}
         </p>
       </div>
     </footer>

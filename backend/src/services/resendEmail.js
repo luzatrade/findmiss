@@ -63,6 +63,10 @@ function verificationEmailHtml(verifyUrl, nickname) {
       <p><a href="${verifyUrl}" style="display:inline-block;background:#ec4899;color:#fff;padding:12px 24px;border-radius:999px;text-decoration:none;font-weight:600">Verifica email</a></p>
       <p style="font-size:13px;color:#666">Oppure copia questo link nel browser:<br>${verifyUrl}</p>
       <p style="font-size:12px;color:#999">Il link scade tra 24 ore.</p>
+      <p style="font-size:11px;color:#999;margin-top:20px;border-top:1px solid #eee;padding-top:12px">
+        Servizio riservato ai maggiorenni. Regolamento: ${getFrontendBase()}/termini-e-condizioni ·
+        Privacy: ${getFrontendBase()}/privacy-policy · Contatto: supportfindmiss@gmail.com
+      </p>
     </div>
   `;
 }
@@ -75,6 +79,9 @@ function resetPasswordEmailHtml(resetUrl) {
       <p><a href="${resetUrl}" style="display:inline-block;background:#ec4899;color:#fff;padding:12px 24px;border-radius:999px;text-decoration:none;font-weight:600">Imposta nuova password</a></p>
       <p style="font-size:13px;color:#666">Se non hai richiesto tu il reset, ignora questa email.</p>
       <p style="font-size:12px;color:#999">Il link scade tra 1 ora.</p>
+      <p style="font-size:11px;color:#999;margin-top:20px;border-top:1px solid #eee;padding-top:12px">
+        Contatto: supportfindmiss@gmail.com · ${getFrontendBase()}/privacy-policy
+      </p>
     </div>
   `;
 }
@@ -94,7 +101,8 @@ async function sendVerificationEmail(user, rawToken) {
     `Ciao ${name},\n\n` +
     "Conferma il tuo indirizzo email per attivare l'account, ti ricordiamo che il servizio è riservato ai maggiorenni e che in seguito sarà richiesta una verifica dell'identità:\n\n" +
     `Verifica email: ${verifyUrl}\n\n` +
-    'Il link scade tra 24 ore.';
+    'Il link scade tra 24 ore.\n\n' +
+    `Regolamento: ${getFrontendBase()}/termini-e-condizioni · Privacy: ${getFrontendBase()}/privacy-policy · Contatto: supportfindmiss@gmail.com`;
   return sendResendEmail({
     to: user.email,
     subject: 'Verifica la tua email — Find Miss',

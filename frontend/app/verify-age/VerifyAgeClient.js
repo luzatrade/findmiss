@@ -1,159 +1,123 @@
 'use client'
 
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useReducer, useRef, useState } from 'react'
 import Link from 'next/link'
 import { useRouter, useSearchParams } from 'next/navigation'
-import { ArrowLeft, Camera, Loader2, ShieldCheck, AlertTriangle } from 'lucide-react'
+import { ArrowLeft, Loader2, ShieldCheck } from 'lucide-react'
 
 import { getApiUrl } from '../../lib/runtime-api'
 import { buildAuthHref } from '../../lib/authRedirect'
 import { LEGAL_CONTACT_EMAIL } from '../../lib/legal'
 import { submitAgeVerification, fetchAgeVerificationStatus } from '../../lib/ageVerification'
 import { syncStoredUserFromProfile } from '../../lib/syncStoredUser'
+import {
+  DOCUMENT_TYPES,
+  initialWizardState,
+  wizardReducer,
+} from '../../lib/age-verification/steps'
+import DocumentTypeStep from '../../components/age-verification/DocumentTypeStep'
+import DocumentCaptureStep from '../../components/age-verification/DocumentCaptureStep'
+import SelfieCaptureStep from '../../components/age-verification/SelfieCaptureStep'
+import ProcessingStep from '../../components/age-verification/ProcessingStep'
+import { BlockedStep, ErrorStep, SuccessStep } from '../../components/age-verification/ResultStep'
 
 const API_URL = getApiUrl()
+
+function readStoredUser() {
+  try {
+    return JSON.parse(localStorage.getItem('user') || '{}')
+  } catch {
+    return {}
+  }
+}
 
 export default function VerifyAgeClient() {
   const router = useRouter()
   const searchParams = useSearchParams()
-  const redirectTo = searchParams.get('redirect') || '/announcements/new'
-  const videoRef = useRef(null)
-  const streamRef = useRef(null)
+  const redirectParam = searchParams.get('redirect')
+  const redirectTo = redirectParam || '/announcements/new'
 
-  const [birthDate, setBirthDate] = useState('')
-  const [documentFile, setDocumentFile] = useState(null)
-  const [selfieFile, setSelfieFile] = useState(null)
-  const [livenessFiles, setLivenessFiles] = useState([])
-  const [error, setError] = useState(null)
+  const [state, dispatch] = useReducer(wizardReducer, initialWizardState)
   const [loading, setLoading] = useState(true)
-  const [submitting, setSubmitting] = useState(false)
   const [alreadyVerified, setAlreadyVerified] = useState(false)
-  const [capturingLiveness, setCapturingLiveness] = useState(false)
+  const [attempt, setAttempt] = useState(0)
+  const submittingRef = useRef(false)
+  const stateRef = useRef(state)
+  stateRef.current = state
+
+  const goToAuth = useCallback(() => {
+    router.replace(buildAuthHref({ redirect: `/verify-age?redirect=${encodeURIComponent(redirectTo)}` }))
+  }, [router, redirectTo])
 
   useEffect(() => {
     const token = localStorage.getItem('token')
     if (!token) {
-      router.replace(buildAuthHref({ redirect: `/verify-age?redirect=${encodeURIComponent(redirectTo)}` }))
+      goToAuth()
       return
     }
-
     fetchAgeVerificationStatus(token)
       .then((status) => {
-        if (status.is_adult_verified) {
-          setAlreadyVerified(true)
-        }
+        if (status.is_adult_verified) setAlreadyVerified(true)
       })
       .catch(() => {})
       .finally(() => setLoading(false))
+  }, [goToAuth])
 
-    return () => {
-      if (streamRef.current) {
-        streamRef.current.getTracks().forEach((t) => t.stop())
-      }
-    }
-  }, [router, redirectTo])
-
-  const startCamera = async () => {
-    try {
-      const stream = await navigator.mediaDevices.getUserMedia({
-        video: { facingMode: 'user' },
-        audio: false,
-      })
-      streamRef.current = stream
-      if (videoRef.current) {
-        videoRef.current.srcObject = stream
-        await videoRef.current.play()
-      }
-    } catch {
-      setError('Impossibile accedere alla fotocamera. Usa le foto manuali.')
-    }
-  }
-
-  const captureFrame = () => {
-    const video = videoRef.current
-    if (!video) return null
-    const canvas = document.createElement('canvas')
-    canvas.width = video.videoWidth || 640
-    canvas.height = video.videoHeight || 480
-    const ctx = canvas.getContext('2d')
-    ctx.drawImage(video, 0, 0)
-    return new Promise((resolve) => {
-      canvas.toBlob((blob) => {
-        if (!blob) {
-          resolve(null)
-          return
-        }
-        resolve(new File([blob], `liveness-${Date.now()}.jpg`, { type: 'image/jpeg' }))
-      }, 'image/jpeg', 0.92)
-    })
-  }
-
-  const runLivenessCapture = async () => {
-    setCapturingLiveness(true)
-    setError(null)
-    await startCamera()
-    const frames = []
-    for (let i = 0; i < 3; i += 1) {
-      // eslint-disable-next-line no-await-in-loop
-      await new Promise((r) => setTimeout(r, 450))
-      // eslint-disable-next-line no-await-in-loop
-      const frame = await captureFrame()
-      if (frame) frames.push(frame)
-    }
-    if (streamRef.current) {
-      streamRef.current.getTracks().forEach((t) => t.stop())
-      streamRef.current = null
-    }
-    setLivenessFiles(frames)
-    setCapturingLiveness(false)
-    if (frames.length < 2) {
-      setError('Cattura almeno due frame per il controllo dal vivo')
-    }
-  }
-
-  const handleSubmit = async (e) => {
-    e.preventDefault()
-    setError(null)
+  const submit = useCallback(async () => {
+    if (submittingRef.current) return
+    submittingRef.current = true
 
     const token = localStorage.getItem('token')
     if (!token) {
-      router.replace(buildAuthHref({ redirect: `/verify-age?redirect=${encodeURIComponent(redirectTo)}` }))
-      return
-    }
-    if (!documentFile || !selfieFile) {
-      setError('Carica il documento e il selfie')
-      return
-    }
-    if (livenessFiles.length < 2) {
-      setError('Esegui il controllo dal vivo (almeno 2 frame)')
+      submittingRef.current = false
+      goToAuth()
       return
     }
 
-    setSubmitting(true)
+    const { documentType, parts } = stateRef.current
     try {
       const updated = await submitAgeVerification({
         token,
-        birthDate,
-        documentFile,
-        selfieFile,
-        livenessFiles,
+        documentType,
+        documentFront: parts.front,
+        documentBack: documentType === 'id_card' ? parts.back : null,
+        selfie: parts.selfie,
+        livenessFrames: parts.frames,
       })
-
-      let stored = {}
-      try {
-        stored = JSON.parse(localStorage.getItem('user') || '{}')
-      } catch {
-        stored = {}
-      }
-      localStorage.setItem('user', JSON.stringify({ ...stored, ...updated }))
+      localStorage.setItem('user', JSON.stringify({ ...readStoredUser(), ...updated }))
       await syncStoredUserFromProfile(API_URL, token)
-
-      router.replace(redirectTo)
+      dispatch({ type: 'SUCCESS' })
     } catch (err) {
-      setError(err.message || 'Verifica non riuscita')
+      dispatch({
+        type: 'FAILED',
+        code: err.code,
+        step: err.step,
+        status: err.status,
+        retryAfter: err.retryAfter,
+        message: err.message || 'Verifica non riuscita',
+      })
+      setAttempt((n) => n + 1)
     } finally {
-      setSubmitting(false)
+      submittingRef.current = false
     }
+  }, [goToAuth])
+
+  useEffect(() => {
+    if (state.phase === 'submitting') submit()
+  }, [state.phase, submit])
+
+  const leave = useCallback(() => {
+    if (redirectParam) {
+      router.replace(redirectParam)
+      return
+    }
+    const { id } = readStoredUser()
+    router.replace(id ? `/profile/${id}` : '/')
+  }, [redirectParam, router])
+
+  const handleHeaderBack = () => {
+    if (state.phase === 'capture') dispatch({ type: 'GO_BACK_STEP' })
+    else router.back()
   }
 
   if (loading) {
@@ -180,111 +144,103 @@ export default function VerifyAgeClient() {
     )
   }
 
+  const { phase, documentType, currentStep, error } = state
+  const documentLabel = DOCUMENT_TYPES[documentType]?.label
+
   return (
-    <div className="min-h-screen bg-[#FAFAFA] pb-24">
+    <div className="min-h-screen bg-[#FAFAFA] pb-16">
       <header className="sticky top-0 z-20 bg-white border-b border-gray-200 shadow-sm">
         <div className="max-w-lg mx-auto px-4 py-3 flex items-center gap-3">
-          <button type="button" onClick={() => router.back()} className="p-2 hover:bg-gray-100 rounded-full">
+          <button
+            type="button"
+            onClick={handleHeaderBack}
+            aria-label="Indietro"
+            className="p-2 hover:bg-gray-100 rounded-full"
+          >
             <ArrowLeft size={20} />
           </button>
-          <h1 className="text-lg font-bold text-gray-900">Verifica maggiore età (18+)</h1>
+          <div>
+            <h1 className="text-lg font-bold text-gray-900">Verifica maggiore età (18+)</h1>
+            {documentLabel && phase === 'capture' && (
+              <p className="text-xs text-gray-500">{documentLabel}</p>
+            )}
+          </div>
         </div>
       </header>
 
       <main className="max-w-lg mx-auto px-4 py-6 space-y-5">
-        <section className="bg-blue-50 border border-blue-100 rounded-2xl p-4 text-sm text-blue-900 space-y-2">
-          <p className="font-semibold flex items-center gap-2">
-            <AlertTriangle size={18} />
-            Elaborazione solo in RAM (Zero Storage)
-          </p>
-          <p>
-            Documento e selfie vengono inviati al server <strong>solo per la verifica</strong> e
-            non vengono salvati su disco, database o cloud. Restano in memoria volatile per il
-            tempo strettamente necessario al controllo.
-          </p>
-          <p>
-            <Link href="/privacy-policy" className="text-pink-600 font-medium hover:underline">
-              Informativa Privacy
-            </Link>
-            {' · '}
-            <a href={`mailto:${LEGAL_CONTACT_EMAIL}`} className="text-pink-600 hover:underline">
-              {LEGAL_CONTACT_EMAIL}
-            </a>
-          </p>
-        </section>
+        {phase === 'choose' && (
+          <>
+            <DocumentTypeStep onSelect={(type) => dispatch({ type: 'SELECT_TYPE', documentType: type })} />
+            <section className="bg-blue-50 border border-blue-100 rounded-2xl p-4 text-sm text-blue-900 space-y-2">
+              <p className="font-semibold flex items-center gap-2">
+                <ShieldCheck size={18} />
+                Elaborazione solo in RAM (Zero Storage)
+              </p>
+              <p>
+                Documento e selfie vengono inviati al server <strong>solo per la verifica</strong>: non
+                vengono salvati su disco, database o cloud e sono cancellati subito dopo il controllo.
+              </p>
+              <p>
+                <Link href="/privacy-policy" className="text-pink-600 font-medium hover:underline">
+                  Informativa Privacy
+                </Link>
+                {' · '}
+                <a href={`mailto:${LEGAL_CONTACT_EMAIL}`} className="text-pink-600 hover:underline">
+                  {LEGAL_CONTACT_EMAIL}
+                </a>
+              </p>
+            </section>
+          </>
+        )}
 
-        <form onSubmit={handleSubmit} className="space-y-4">
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">
-              Data di nascita (come sul documento)
-            </label>
-            <input
-              type="date"
-              required
-              value={birthDate}
-              onChange={(e) => setBirthDate(e.target.value)}
-              className="w-full rounded-xl border border-gray-200 px-4 py-3 text-sm"
-            />
-          </div>
+        {phase === 'capture' && currentStep === 'selfie' && (
+          <SelfieCaptureStep
+            key={`selfie-${attempt}`}
+            serverError={error?.message}
+            onCaptured={(payload) => dispatch({ type: 'CAPTURED', step: 'selfie', ...payload })}
+          />
+        )}
 
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">Foto documento</label>
-            <input
-              type="file"
-              accept="image/*"
-              capture="environment"
-              required
-              onChange={(e) => setDocumentFile(e.target.files?.[0] || null)}
-              className="w-full text-sm"
-            />
-          </div>
+        {phase === 'capture' && currentStep && currentStep !== 'selfie' && (
+          <DocumentCaptureStep
+            key={`${currentStep}-${attempt}`}
+            documentType={documentType}
+            step={currentStep}
+            serverError={error?.message}
+            onCaptured={(blob) => dispatch({ type: 'CAPTURED', step: currentStep, blob })}
+          />
+        )}
 
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">Selfie / volto</label>
-            <input
-              type="file"
-              accept="image/*"
-              capture="user"
-              required
-              onChange={(e) => setSelfieFile(e.target.files?.[0] || null)}
-              className="w-full text-sm"
-            />
-          </div>
+        {phase === 'submitting' && <ProcessingStep />}
 
-          <div className="rounded-xl border border-gray-200 p-4 space-y-3">
-            <p className="text-sm font-medium text-gray-800">Controllo dal vivo (liveness)</p>
-            <video ref={videoRef} className="w-full rounded-lg bg-black max-h-48" playsInline muted />
-            <button
-              type="button"
-              onClick={runLivenessCapture}
-              disabled={capturingLiveness}
-              className="w-full py-2.5 rounded-xl border border-pink-300 text-pink-700 font-semibold text-sm flex items-center justify-center gap-2"
-            >
-              {capturingLiveness ? (
-                <Loader2 className="w-4 h-4 animate-spin" />
-              ) : (
-                <Camera className="w-4 h-4" />
-              )}
-              {capturingLiveness ? 'Acquisizione...' : 'Avvia controllo dal vivo (3 frame)'}
-            </button>
-            {livenessFiles.length > 0 && (
-              <p className="text-xs text-green-700">{livenessFiles.length} frame acquisiti.</p>
-            )}
-          </div>
+        {phase === 'success' && (
+          <SuccessStep
+            onContinue={leave}
+            continueLabel={redirectParam ? 'Continua' : 'Torna al profilo'}
+          />
+        )}
 
-          {error && (
-            <p className="text-sm text-red-600 bg-red-50 rounded-lg px-3 py-2">{error}</p>
-          )}
+        {phase === 'blocked' && <BlockedStep message={error?.message} onExit={leave} />}
 
-          <button
-            type="submit"
-            disabled={submitting}
-            className="w-full py-3.5 rounded-xl bg-pink-500 hover:bg-pink-600 text-white font-bold disabled:opacity-60 flex items-center justify-center gap-2"
-          >
-            {submitting ? <Loader2 className="w-5 h-5 animate-spin" /> : <ShieldCheck size={20} />}
-            Invia verifica
-          </button>
-        </form>
+        {phase === 'retry' && (
+          <ErrorStep
+            message={error?.message}
+            retryAfter={error?.retryAfter}
+            primaryLabel="Riprova"
+            onPrimary={() => dispatch({ type: 'RESUBMIT' })}
+            secondaryLabel="Ricomincia da capo"
+            onSecondary={() => dispatch({ type: 'BACK_TO_CHOICE' })}
+          />
+        )}
+
+        {phase === 'restart' && (
+          <ErrorStep
+            message={error?.message}
+            primaryLabel="Ricomincia"
+            onPrimary={() => dispatch({ type: 'BACK_TO_CHOICE' })}
+          />
+        )}
       </main>
     </div>
   )

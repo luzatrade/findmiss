@@ -10,9 +10,34 @@ const enabled = process.env.AGE_INTEGRATION === '1';
 const describeIf = enabled ? describe : describe.skip;
 
 const TD3_LINE_1 = 'P<UTOERIKSSON<<ANNA<MARIA<<<<<<<<<<<<<<<<<<<';
-const TD3_LINE_2 = 'L898902C36UTO7408122F1204159ZE184226B<<<<<10';
+const { computeCheckDigit } = require('../src/services/ageVerificationMrz');
 
-async function renderPassportPage() {
+// Vettore ICAO con scadenza spostata nel futuro e check digit ricalcolati.
+function buildTd3Line2(expiry) {
+  const doc = 'L898902C3';
+  const personal = 'ZE184226B<<<<<<';
+  const head = `${doc}${computeCheckDigit(doc)}UTO7408122F${expiry}${computeCheckDigit(expiry)}`;
+  const personalField = personal.slice(0, 14);
+  const body = `${head}${personalField}${computeCheckDigit(personalField)}`;
+  const composite = computeCheckDigit(body.slice(0, 10) + body.slice(13, 20) + body.slice(21, 43));
+  return `${body}${composite}`;
+}
+const TD3_LINE_2 = buildTd3Line2('351231');
+
+async function renderPassportPage({ withPortrait = false } = {}) {
+  const base = await renderPassportPageBase()
+  if (!withPortrait) return base
+  const face = await sharp(path.join(__dirname, 'fixtures', 'face-sample.jpg'))
+    .resize({ width: 520 })
+    .jpeg()
+    .toBuffer()
+  return sharp(base)
+    .composite([{ input: face, left: 80, top: 220 }])
+    .jpeg({ quality: 92 })
+    .toBuffer()
+}
+
+async function renderPassportPageBase() {
   const svg = `
     <svg xmlns="http://www.w3.org/2000/svg" width="1800" height="1100">
       <rect width="100%" height="100%" fill="#f4f1e8"/>
@@ -78,4 +103,24 @@ describeIf('motori reali di verifica età', () => {
     expect(pair.ok).toBe(true);
     face.releaseSnapshots([...a.faces, ...b.faces]);
   });
+
+  test('pipeline completa: passaporto sintetico + selfie + frame → verifica 18+', async () => {
+    const { verifyAgeInVolatileMemory } = require('../src/services/verifyAgeInVolatileMemory')
+    const sample = fs.readFileSync(path.join(__dirname, 'fixtures', 'face-sample.jpg'))
+    const variant = (brightness, shift) =>
+      sharp(sample).modulate({ brightness }).extend({ left: shift, background: '#888' }).jpeg().toBuffer()
+
+    const input = {
+      documentType: 'passport',
+      documentFront: await renderPassportPage({ withPortrait: true }),
+      selfieBuffer: Buffer.from(sample),
+      livenessFrames: [await variant(1.0, 0), await variant(1.06, 6), await variant(0.95, 12), await variant(1.03, 3)],
+    }
+    const refs = [input.documentFront, input.selfieBuffer, ...input.livenessFrames]
+
+    const result = await engines.runExclusive(() => verifyAgeInVolatileMemory(input))
+
+    expect(result).toMatchObject({ success: true, documentType: 'passport', birthDateSource: 'mrz' })
+    for (const buffer of refs) expect(buffer.every((byte) => byte === 0)).toBe(true)
+  })
 });

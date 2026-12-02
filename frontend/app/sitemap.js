@@ -12,7 +12,7 @@ const staticMeta = {
   '/faq': { changeFrequency: 'monthly', priority: 0.55 },
   '/come-funziona': { changeFrequency: 'monthly', priority: 0.55 },
   '/sicurezza': { changeFrequency: 'monthly', priority: 0.55 },
-  '/termini-condizioni.html': { changeFrequency: 'yearly', priority: 0.3 },
+  '/termini-e-condizioni': { changeFrequency: 'yearly', priority: 0.45 },
 }
 
 export default async function sitemap() {

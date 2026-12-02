@@ -19,7 +19,7 @@
 - /faq — Domande frequenti
 - /come-funziona — Panoramica uso sito
 - /sicurezza — 18+ e segnalazioni
-- /termini-condizioni.html — Termini legali completi
+- /termini-e-condizioni — Termini, DSA, Regolamento annunci
 - /sitemap.xml — Mappa URL pubblici
 
 ## API (esterna, non parte del sito Next)

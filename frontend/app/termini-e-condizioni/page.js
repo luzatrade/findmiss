@@ -1,7 +1,13 @@
 import Link from 'next/link'
 import { ArrowLeft, Mail } from 'lucide-react'
 import { buildMetadata } from '../../lib/seo'
-import { LEGAL_BRAND_NAME, LEGAL_CONTACT_EMAIL } from '../../lib/legal'
+import { LEGAL_CONTACT_EMAIL } from '../../lib/legal'
+import {
+  ARTS_1341_APPROVED_CLAUSES,
+  LEGAL_BRAND_NAME,
+  PROHIBITED_CONTENT_ITEMS,
+  titolareIntroParagraph,
+} from '../../lib/regolamentoAnnunciContent'
 
 export const metadata = buildMetadata({
   title: 'Termini e Condizioni',
@@ -54,9 +60,7 @@ export default function TerminiECondizioniPage() {
             <h2 className="text-xl font-bold text-gray-900 mb-3">
               1. Titolare e Punto di Contatto Unico (DSA &amp; GDPR)
             </h2>
-            <p className="mb-3">
-              Il Gestore della piattaforma è <strong>{LEGAL_BRAND_NAME}</strong>.
-            </p>
+            <p className="mb-3">{titolareIntroParagraph()}</p>
             <p className="mb-3">
               Per qualsiasi comunicazione legale, segnalazione di contenuti illeciti o non conformi ai
               sensi del Regolamento (UE) 2022/2065 (Digital Services Act), richieste delle Autorità o
@@ -83,46 +87,43 @@ export default function TerminiECondizioniPage() {
             <p>
               L&apos;accesso e la pubblicazione di annunci sono riservati esclusivamente a persone
               maggiorenni (18+). È vietato creare account per conto di terzi o di minori. L&apos;utente
-              dichiara sotto la propria responsabilità di avere compiuto il diciottesimo anno di età.
+              dichiara sotto la propria responsabilità di avere compiuto il diciottesimo anno di età. Il
+              Gestore si riserva la facoltà di richiedere una verifica dell&apos;età dell&apos;inserzionista
+              prima di attivare l&apos;account o mantenere online l&apos;annuncio.
             </p>
 
             <h3 id="sezione-2-2" className="text-lg font-semibold text-gray-900 mt-6 scroll-mt-24">
               2.2 Ruolo della Piattaforma (Hosting Provider)
             </h3>
             <p>
-              {LEGAL_BRAND_NAME} opera quale fornitore di servizi di hosting passivo ai sensi del Regolamento
-              (UE) 2022/2065 (DSA) e del D.Lgs. 70/2003. Non svolge controllo editoriale né
-              approvazione preventiva dei contenuti: gli annunci vanno online alla pubblicazione
-              dell&apos;inserzionista, salvo interventi successivi su segnalazione o ordine
-              dell&apos;Autorità.
+              {LEGAL_BRAND_NAME} opera quale fornitore di servizi di hosting ai sensi del Regolamento (UE)
+              2022/2065 (DSA) e del D.Lgs. 70/2003. Gli annunci sono generati e pubblicati direttamente
+              dagli inserzionisti, fermo restando il diritto del Gestore di effettuare controlli volontari a
+              campione e rimuovere contenuti non conformi.
             </p>
 
             <h3 id="sezione-2-3" className="text-lg font-semibold text-gray-900 mt-6 scroll-mt-24">
               2.3 Contenuti e immagini vietati
             </h3>
+            <p className="mt-2">È severamente vietato pubblicare:</p>
             <ul className="list-disc pl-5 space-y-1 mt-2">
-              <li>Nudità integrale o parziale esplicita, organi genitali, atti sessuali</li>
-              <li>Materiale pornografico o osceno</li>
-              <li>Contenuti illeciti, di sfruttamento o pedopornografici</li>
-              <li>Foto o dati di terzi senza consenso</li>
-              <li>Spam e contenuti fuorvianti</li>
+              {PROHIBITED_CONTENT_ITEMS.map((item) => (
+                <li key={item}>{item}</li>
+              ))}
             </ul>
-            <p className="mt-2">
-              Non è previsto alcun filtro automatico AI/NSFW sulle immagini: la conformità è
-              responsabilità esclusiva dell&apos;inserzionista.
-            </p>
 
             <h3 id="sezione-2-4" className="text-lg font-semibold text-gray-900 mt-6 scroll-mt-24">
-              2.4 Procedura di segnalazione e rimozione rapida (Notice and Takedown)
+              2.4 Procedura di segnalazione e rimozione rapida (Notice and Action)
             </h3>
             <p>
-              Ogni scheda annuncio espone il pulsante «Segnala annuncio» o è possibile scrivere a{' '}
+              Ogni scheda annuncio espone il pulsante «Segnala annuncio», oltre al contatto diretto{' '}
               <a href={`mailto:${LEGAL_CONTACT_EMAIL}`} className="text-pink-600 hover:underline">
                 {LEGAL_CONTACT_EMAIL}
               </a>
               . In caso di violazione accertata o segnalazione fondata, il Gestore provvede alla
-              rimozione tempestiva senza preavviso, può sospendere account recidivi e conserva i log
-              (inclusi indirizzi IP) per eventuali richieste dell&apos;Autorità Giudiziaria.
+              rimozione tempestiva senza preavviso, sospende o chiude gli account recidivi e conserva
+              i log tecnici (inclusi indirizzi IP) nei termini di legge per eventuali richieste
+              dell&apos;Autorità Giudiziaria.
             </p>
           </section>
 
@@ -143,21 +144,25 @@ export default function TerminiECondizioniPage() {
               3.2 Dichiarazione di manleva
             </h3>
             <p>
-              L&apos;utente si impegna a manlevare e tenere indenne il Gestore da pretese, danni,
-              sanzioni e spese legali derivanti da violazioni del presente regolamento (inclusa la
-              pubblicazione di nudità o materiale esplicito), da violazione di diritti di terzi o da
-              false dichiarazioni sull&apos;età.
+              L&apos;utente si impegna a manlevare e tenere indenne il Gestore da qualsiasi pretesa,
+              danno, sanzione amministrativa e spesa legale derivante da violazioni del presente
+              regolamento (inclusa la pubblicazione di nudità esplicita o materiale pornografico), da
+              violazione di diritti di terzi o da false dichiarazioni sull&apos;età.
             </p>
 
             <h3 id="sezione-3-3" className="text-lg font-semibold text-gray-900 mt-6 scroll-mt-24">
               3.3 Approvazione specifica ai sensi degli artt. 1341 e 1342 c.c.
             </h3>
             <p>
-              L&apos;utente approva specificamente le clausole relative al ruolo di hosting provider
-              (§ 2.2), alla rimozione immediata degli annunci (§ 2.4), alla responsabilità esclusiva
-              (§ 3.1) e alla manleva (§ 3.2).
+              Ai sensi e per gli effetti degli artt. 1341 e 1342 del Codice Civile, l&apos;utente
+              dichiara di aver letto e di approvare specificamente le seguenti clausole:{' '}
+              {ARTS_1341_APPROVED_CLAUSES}
             </p>
           </section>
+
+          <p className="text-xs text-gray-400 border-t border-gray-100 pt-6">
+            Ultimo aggiornamento: dicembre 2025
+          </p>
         </article>
       </main>
     </div>

@@ -14,7 +14,7 @@ export const STATIC_INDEX_PATHS = [
   '/faq',
   '/come-funziona',
   '/sicurezza',
-  '/termini-condizioni.html',
+  '/termini-e-condizioni',
 ]
 
 export async function fetchActiveAnnouncementsForIndex() {

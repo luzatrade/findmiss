@@ -157,7 +157,7 @@ export default function PolicyPage() {
               </Link>
             </li>
             <li>
-              <Link href="/termini-condizioni.html" className="text-pink-600 hover:underline">
+              <Link href="/termini-e-condizioni" className="text-pink-600 hover:underline">
                 Termini e condizioni (testo completo)
               </Link>
             </li>

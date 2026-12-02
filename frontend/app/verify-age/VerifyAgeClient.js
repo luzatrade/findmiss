@@ -148,7 +148,7 @@ export default function VerifyAgeClient() {
   const documentLabel = DOCUMENT_TYPES[documentType]?.label
 
   return (
-    <div className="min-h-screen bg-[#FAFAFA] pb-16">
+    <div className={`min-h-screen bg-[#FAFAFA] ${phase === 'capture' ? 'pb-6' : 'pb-16'}`}>
       <header className="sticky top-0 z-20 bg-white border-b border-gray-200 shadow-sm">
         <div className="max-w-lg mx-auto px-4 py-3 flex items-center gap-3">
           <button

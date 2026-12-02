@@ -3,6 +3,7 @@ const LOGIN_REDIRECT_PREFIXES = [
   '/my-announcements',
   '/profile',
   '/announcements',
+  '/verify-age',
   '/reels',
   '/settings',
   '/payments',
@@ -71,16 +72,18 @@ export function resolvePostAuthPath({ redirect, isRegister, role }) {
 
   if (isRegister) {
     if (role === 'advertiser') {
-      if (
-        safe &&
-        (safe.startsWith('/announcements/new') ||
-          safe.startsWith('/profile/edit') ||
-          safe.startsWith('/my-announcements') ||
-          safe.startsWith('/reels'))
-      ) {
-        return safe
-      }
-      return '/announcements/new'
+      const publishTargets = [
+        '/announcements/new',
+        '/profile/edit',
+        '/my-announcements',
+        '/reels',
+      ]
+      const publishPath =
+        safe && publishTargets.some((p) => safe.startsWith(p))
+          ? safe
+          : '/announcements/new'
+
+      return `/verify-age?redirect=${encodeURIComponent(publishPath)}`
     }
 
     if (safe?.startsWith('/chat')) {

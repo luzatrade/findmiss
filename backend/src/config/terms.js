@@ -1,4 +1,4 @@
-const TERMS_VERSION = process.env.TERMS_VERSION || '1.0';
+const TERMS_VERSION = process.env.TERMS_VERSION || '1.1';
 
 const LISTING_REPORT_REASONS = new Set([
   'nudita_vietate',

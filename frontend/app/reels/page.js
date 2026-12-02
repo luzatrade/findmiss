@@ -27,6 +27,7 @@ import {
 } from '../../lib/mediaUploadFeedback'
 import { syncStoredUserFromProfile } from '../../lib/syncStoredUser'
 import { canPublishContent, PUBLISHER_DENIED_MESSAGE } from '../../lib/roles'
+import PublisherContentCheckbox from '../../components/PublisherContentCheckbox'
 
 const API_URL = getApiUrl()
 
@@ -62,6 +63,7 @@ export default function ReelsPage() {
   const [categories, setCategories] = useState([])
   const [isUploading, setIsUploading] = useState(false)
   const [uploadError, setUploadError] = useState('')
+  const [contentDeclarationAccepted, setContentDeclarationAccepted] = useState(false)
 
   const containerRef = useRef(null)
   const videoRefs = useRef({})
@@ -380,6 +382,10 @@ export default function ReelsPage() {
 
     if (!uploadData.video) {
       setUploadError('Seleziona un video')
+      return
+    }
+    if (!contentDeclarationAccepted) {
+      setUploadError('Devi confermare il Regolamento annunci prima di pubblicare')
       return
     }
     setIsUploading(true)
@@ -1064,10 +1070,16 @@ export default function ReelsPage() {
                 </div>
               )}
 
+              <PublisherContentCheckbox
+                checked={contentDeclarationAccepted}
+                onChange={setContentDeclarationAccepted}
+                className="[&_span]:text-gray-300 [&_a]:text-pink-400 mb-2"
+              />
+
               {/* Submit Button */}
               <button
                 onClick={handleUploadReel}
-                disabled={isUploading}
+                disabled={isUploading || !contentDeclarationAccepted}
                 className="w-full py-3 bg-gradient-to-r from-pink-500 to-rose-500 text-white font-semibold rounded-xl shadow-lg shadow-pink-500/25 hover:shadow-pink-500/40 transition disabled:opacity-50 flex items-center justify-center gap-2"
               >
                 {isUploading ? (

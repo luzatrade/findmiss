@@ -17,6 +17,7 @@ const SECTIONS = [
   { id: 'sezione-3', title: '3. Finalità e Basi Giuridiche del Trattamento' },
   { id: 'sezione-4', title: '4. Conservazione dei Dati' },
   { id: 'sezione-5', title: '5. Destinatari e Trasferimento dei Dati' },
+  { id: 'sezione-cookie', title: 'Cookie e tecnologie simili', indent: true },
   { id: 'sezione-6', title: '6. Diritti dell\'Interessato' },
 ]
 
@@ -166,7 +167,7 @@ export default function PrivacyPolicyPage() {
               </li>
               <li>
                 <strong>
-                  Sicurezza, moderazione reattiva (Notice and Takedown), prevenzione frodi e tutela
+                  Sicurezza, moderazione reattiva (Notice and Action — art. 16 DSA), prevenzione frodi e tutela
                   legale
                 </strong>{' '}
                 (gestione segnalazioni, rimozione contenuti vietati o illeciti, conservazione log
@@ -219,6 +220,29 @@ export default function PrivacyPolicyPage() {
               Se l&apos;infrastruttura cloud prevede trasferimenti di dati extra-UE/SEE, Findmiss
               adotta garanzie adeguate ai sensi del Capo V del GDPR (come le Clausole Contrattuali
               Standard approvate dalla Commissione Europea).
+            </p>
+          </section>
+
+          <section id="sezione-cookie" className="scroll-mt-24 border-t border-gray-100 pt-8">
+            <h2 className="text-xl font-bold text-gray-900 mb-3">Cookie e tecnologie simili</h2>
+            <p className="mb-3">
+              Il sito usa principalmente <strong>cookie tecnici</strong> necessari al funzionamento, tra cui:
+            </p>
+            <ul className="list-disc pl-5 space-y-2 mb-3">
+              <li>
+                <code className="text-xs bg-gray-100 px-1 rounded">age_verified</code> — memorizza la conferma
+                di accesso 18+ al gate (durata indicativa 30 giorni, memorizzazione anche in{' '}
+                <code className="text-xs bg-gray-100 px-1 rounded">localStorage</code> ove supportato);
+              </li>
+              <li>cookie di sessione / token lato client per l&apos;accesso all&apos;account (se autenticato).</li>
+            </ul>
+            <p>
+              Eventuali strumenti di analisi del traffico, se attivati, saranno descritti in aggiornamento di questa
+              informativa con la relativa base giuridica e le opzioni di opt-out. Per domande:{' '}
+              <a href={`mailto:${LEGAL_CONTACT_EMAIL}`} className="text-pink-600 hover:underline">
+                {LEGAL_CONTACT_EMAIL}
+              </a>
+              .
             </p>
           </section>
 

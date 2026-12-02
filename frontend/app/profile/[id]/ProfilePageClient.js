@@ -800,7 +800,8 @@ const ProfilePageClient = ({ id }) => {
                 Segnalazione contenuti
               </h3>
               <p className="text-sm text-gray-500 mt-1">
-                Se ritieni che questo annuncio violi il regolamento (nudità, contenuti espliciti o altro), segnalalo qui.
+                Se ritieni che questo annuncio violi il Regolamento (nudità esplicita o materiale pornografico
+                vietati, o altro), segnalalo qui.
               </p>
             </div>
             <button

@@ -23,7 +23,7 @@ export const SITE_FAQ = [
   {
     question: 'Come segnalo contenuti o comportamenti inappropriati?',
     answer:
-      'Puoi contattare il supporto a support@findmiss.it indicando il profilo o il contenuto. La piattaforma non tollera attività illegali e può sospendere account che violano i termini.',
+      'Apri il profilo dell\'annuncio e usa il pulsante «Segnala annuncio», oppure scrivi a supportfindmiss@gmail.com con il link del profilo (/profile/…). Non tolleriamo contenuti illegali, nudità esplicita o materiale pornografico.',
   },
   {
     question: 'Dove trovo privacy e termini di servizio?',

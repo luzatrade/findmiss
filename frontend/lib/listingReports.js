@@ -29,7 +29,9 @@ export async function submitListingReport({ listingId, reason, details }) {
   return data.data
 }
 
-export const TERMS_VERSION = '1.0'
+import { TERMS_VERSION } from './legal'
+
+export { TERMS_VERSION }
 
 export const REASON_LABELS = Object.fromEntries(
   REPORT_REASONS.map((r) => [r.value, r.label])

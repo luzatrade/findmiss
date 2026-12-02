@@ -14,6 +14,7 @@ import {
   buildMediaUploadSuccessMessage,
   formatMediaUploadError,
 } from '../../../lib/mediaUploadFeedback'
+import PublisherContentCheckbox from '../../../components/PublisherContentCheckbox'
 
 const API_URL = getApiUrl()
 
@@ -37,6 +38,7 @@ export default function CreateStoryPage() {
   const [text, setText] = useState('')
   const [textColor, setTextColor] = useState('#ffffff')
   const [bgColor, setBgColor] = useState('transparent')
+  const [contentDeclarationAccepted, setContentDeclarationAccepted] = useState(false)
 
   useEffect(() => {
     const token = localStorage.getItem('token')
@@ -159,7 +161,11 @@ export default function CreateStoryPage() {
 
   const uploadStory = async () => {
     if (!mediaFile) return
-    
+    if (!contentDeclarationAccepted) {
+      setError('Devi confermare il Regolamento annunci prima di pubblicare')
+      return
+    }
+
     setIsUploading(true)
     setError(null)
     
@@ -249,7 +255,7 @@ export default function CreateStoryPage() {
           {step === 'edit' && (
             <button
               onClick={uploadStory}
-              disabled={isUploading}
+              disabled={isUploading || !contentDeclarationAccepted}
               className="bg-pink-500 px-4 py-1.5 rounded-full font-semibold text-sm disabled:opacity-50"
             >
               {isUploading ? <Loader2 className="w-5 h-5 animate-spin" /> : 'Pubblica'}
@@ -428,6 +434,11 @@ export default function CreateStoryPage() {
                 ))}
               </div>
             </div>
+            <PublisherContentCheckbox
+              checked={contentDeclarationAccepted}
+              onChange={setContentDeclarationAccepted}
+              className="[&_span]:text-gray-200 [&_a]:text-pink-400"
+            />
           </div>
         </div>
       )}

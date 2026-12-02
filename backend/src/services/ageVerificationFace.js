@@ -1,132 +1,108 @@
 const sharp = require('sharp');
 const { Human, match } = require('@vladmandic/human');
-const { zeroUint8Array, zeroEmbedding, zeroEmbeddingList } = require('./ageVerificationZero');
+const { getAgeVerificationConfig } = require('../config/ageVerification');
+const {
+  zeroUint8Array,
+  zeroEmbedding,
+  zeroEmbeddingList,
+} = require('./ageVerificationZero');
 
-const FACE_SIMILARITY_MIN = Number(process.env.AGE_FACE_SIMILARITY_THRESHOLD) || 0.55;
-const FACE_QUALITY_MIN = Number(process.env.AGE_FACE_QUALITY_MIN) || 0.5;
-const LIVENESS_MIN_BOX_SHIFT = Number(process.env.AGE_LIVENESS_MIN_BOX_SHIFT) || 8;
-const LIVENESS_MIN_ROTATION_DELTA = Number(process.env.AGE_LIVENESS_MIN_ROTATION_DELTA) || 0.06;
-const LIVENESS_MIN_AREA_DELTA = Number(process.env.AGE_LIVENESS_MIN_AREA_DELTA) || 0.04;
+const DOCUMENT_MAX_SIDE = 1280;
+const THUMB_SIZE = 32;
 
-let humanInstancePromise = null;
+let humanPromise = null;
 
-async function getHuman() {
-  if (!humanInstancePromise) {
-    humanInstancePromise = (async () => {
-      const human = new Human({
-        modelBasePath: 'https://vladmandic.github.io/human/models/',
-        cacheSensitivity: 0,
-        face: {
-          enabled: true,
-          detector: { enabled: true, rotation: false },
-          description: { enabled: true },
-          mesh: { enabled: true },
-          iris: { enabled: false },
-          emotion: { enabled: false },
-          antispoof: { enabled: false },
-        },
-        body: { enabled: false },
-        hand: { enabled: false },
-        object: { enabled: false },
-        gesture: { enabled: false },
-      });
-      await human.tf.ready();
-      return human;
-    })();
-  }
-  return humanInstancePromise;
-}
-
-async function decodeRgbFromBuffer(imageBuffer) {
-  const { data, info } = await sharp(imageBuffer)
-    .rotate()
-    .removeAlpha()
-    .raw()
-    .toBuffer({ resolveWithObject: true });
+function buildHumanConfig(cfg) {
   return {
-    data: new Uint8Array(data),
-    width: info.width,
-    height: info.height,
+    backend: 'tensorflow',
+    modelBasePath: `file://${cfg.humanModelsPath}/`,
+    debug: false,
+    cacheSensitivity: 0,
+    filter: { enabled: false },
+    face: {
+      enabled: true,
+      detector: { enabled: true, rotation: false, maxDetected: 4 },
+      mesh: { enabled: false },
+      description: { enabled: true },
+      antispoof: { enabled: cfg.antispoofEnabled },
+      liveness: { enabled: cfg.antispoofEnabled },
+      iris: { enabled: false },
+      emotion: { enabled: false },
+    },
+    body: { enabled: false },
+    hand: { enabled: false },
+    object: { enabled: false },
+    gesture: { enabled: false },
+    segmentation: { enabled: false },
   };
 }
 
-function pickPrimaryFace(faces) {
-  if (!Array.isArray(faces) || faces.length === 0) return null;
-  return [...faces].sort((a, b) => (b.faceScore || b.score || 0) - (a.faceScore || a.score || 0))[0];
+async function getHuman() {
+  if (!humanPromise) {
+    const cfg = getAgeVerificationConfig();
+    humanPromise = (async () => {
+      const human = new Human(buildHumanConfig(cfg));
+      await human.tf.ready();
+      await human.load();
+      return human;
+    })().catch((error) => {
+      humanPromise = null;
+      throw error;
+    });
+  }
+  return humanPromise;
 }
 
-function faceQuality(face) {
-  return face?.faceScore ?? face?.score ?? face?.boxScore ?? 0;
+/** Decodifica in RAM (sharp raw RGB) senza file temporanei. */
+async function decodeRgb(imageBuffer, maxSide) {
+  const { data, info } = await sharp(imageBuffer)
+    .rotate()
+    .resize({ width: maxSide, height: maxSide, fit: 'inside', withoutEnlargement: true })
+    .removeAlpha()
+    .raw()
+    .toBuffer({ resolveWithObject: true });
+  const pixels = new Uint8Array(data);
+  data.fill(0);
+  return { data: pixels, width: info.width, height: info.height };
 }
 
-function extractFaceSnapshot(face) {
+function toSnapshot(face, frame) {
   const box = face?.box;
   if (!box || box.length < 4) return null;
-  const rotation = face?.rotation?.angle
-    ? { ...face.rotation.angle }
-  : {
-      yaw: face?.rotation?.yaw ?? 0,
-      pitch: face?.rotation?.pitch ?? 0,
-      roll: face?.rotation?.roll ?? 0,
-    };
-  const embeddingSource =
-    face?.embedding || face?.descriptor || face?.tensor || null;
-  const embedding = embeddingSource
-    ? new Float32Array(embeddingSource)
-    : null;
+  const source = face.embedding || face.descriptor || null;
   return {
-    embedding,
+    embedding: source && source.length ? new Float32Array(source) : null,
     box: [box[0], box[1], box[2], box[3]],
-    rotation,
-    quality: faceQuality(face),
-    area: Math.max(1, box[2] * box[3]),
+    quality: face.boxScore || face.score || face.faceScore || 0,
+    areaRatio: (box[2] * box[3]) / Math.max(1, frame.width * frame.height),
+    real: typeof face.real === 'number' ? face.real : null,
+    live: typeof face.live === 'number' ? face.live : null,
   };
 }
 
 /**
- * Rileva esattamente un volto nitido. L'embedding restituito è una copia in RAM.
+ * Rileva tutti i volti di un buffer immagine. Gli embedding restituiti sono copie in RAM da azzerare dal chiamante.
+ * Le opzioni vengono passate esplicitamente a ogni chiamata (Human fonde la config in modo persistente).
  */
-async function detectPrimaryFaceInBuffer(imageBuffer, label) {
+async function detectFaces(imageBuffer, { description = true, antispoof = false, maxSide = DOCUMENT_MAX_SIDE } = {}) {
+  const cfg = getAgeVerificationConfig();
   const human = await getHuman();
   let rgb = null;
   let tensor = null;
   try {
-    rgb = await decodeRgbFromBuffer(imageBuffer);
-    tensor = human.tf.tensor3d(rgb.data, [rgb.height, rgb.width, 3]);
-    const result = await human.detect(tensor, { face: { description: true, mesh: true } });
-    const faces = result?.face || [];
-    if (faces.length === 0) {
-      return {
-        ok: false,
-        code: 'NO_FACE',
-        error: `${label}: nessun volto rilevato`,
-      };
-    }
-    if (faces.length > 1) {
-      return {
-        ok: false,
-        code: 'MULTIPLE_FACES',
-        error: `${label}: più volti rilevati`,
-      };
-    }
-    const primary = pickPrimaryFace(faces);
-    const snapshot = extractFaceSnapshot(primary);
-    if (!snapshot?.embedding) {
-      return {
-        ok: false,
-        code: 'NO_EMBEDDING',
-        error: `${label}: impossibile calcolare il descrittore facciale`,
-      };
-    }
-    if (snapshot.quality < FACE_QUALITY_MIN) {
-      zeroEmbedding(snapshot.embedding);
-      return {
-        ok: false,
-        code: 'LOW_FACE_QUALITY',
-        error: `${label}: volto insufficientemente nitido`,
-      };
-    }
-    return { ok: true, snapshot };
+    rgb = await decodeRgb(imageBuffer, maxSide);
+    tensor = human.tf.tensor3d(rgb.data, [rgb.height, rgb.width, 3], 'int32');
+    const result = await human.detect(tensor, {
+      face: {
+        detector: { enabled: true },
+        mesh: { enabled: false },
+        description: { enabled: description },
+        antispoof: { enabled: cfg.antispoofEnabled && antispoof },
+        liveness: { enabled: cfg.antispoofEnabled && antispoof },
+      },
+    });
+    const faces = (result?.face || []).map((face) => toSnapshot(face, rgb)).filter(Boolean);
+    return { faces, width: rgb.width, height: rgb.height };
   } finally {
     zeroUint8Array(rgb?.data);
     rgb = null;
@@ -135,6 +111,61 @@ async function detectPrimaryFaceInBuffer(imageBuffer, label) {
       tensor = null;
     }
   }
+}
+
+function releaseSnapshots(snapshots) {
+  if (!Array.isArray(snapshots)) return;
+  zeroEmbeddingList(snapshots.map((snapshot) => snapshot?.embedding).filter(Boolean));
+}
+
+/** Foto del titolare sul documento: sceglie il volto dominante ignorando il ritratto fantasma/ologramma. */
+function selectDocumentFace(faces, label = 'Documento') {
+  const cfg = getAgeVerificationConfig();
+  if (!faces.length) {
+    return { ok: false, code: 'NO_FACE', error: `${label}: nessun volto rilevato` };
+  }
+  const sorted = [...faces].sort((a, b) => b.areaRatio - a.areaRatio);
+  const [primary, secondary] = sorted;
+  if (secondary && primary.areaRatio < cfg.dominantFaceRatio * secondary.areaRatio) {
+    return { ok: false, code: 'MULTIPLE_FACES', error: `${label}: più volti rilevati` };
+  }
+  if (!primary.embedding) {
+    return {
+      ok: false,
+      code: 'NO_EMBEDDING',
+      error: `${label}: impossibile calcolare il descrittore facciale`,
+    };
+  }
+  if (primary.quality < cfg.faceQualityMin) {
+    return { ok: false, code: 'LOW_FACE_QUALITY', error: `${label}: volto insufficientemente nitido` };
+  }
+  return { ok: true, snapshot: primary };
+}
+
+/** Selfie / frame dal vivo: esattamente un volto, grande abbastanza e nitido. */
+function selectLiveFace(faces, label = 'Selfie', { requireEmbedding = true } = {}) {
+  const cfg = getAgeVerificationConfig();
+  if (!faces.length) {
+    return { ok: false, code: 'NO_FACE', error: `${label}: nessun volto rilevato` };
+  }
+  if (faces.length > 1) {
+    return { ok: false, code: 'MULTIPLE_FACES', error: `${label}: più volti rilevati` };
+  }
+  const [face] = faces;
+  if (face.areaRatio < 0.06) {
+    return { ok: false, code: 'FACE_TOO_SMALL', error: `${label}: avvicinati alla fotocamera` };
+  }
+  if (face.quality < cfg.faceQualityMin) {
+    return { ok: false, code: 'LOW_FACE_QUALITY', error: `${label}: volto insufficientemente nitido` };
+  }
+  if (requireEmbedding && !face.embedding) {
+    return {
+      ok: false,
+      code: 'NO_EMBEDDING',
+      error: `${label}: impossibile calcolare il descrittore facciale`,
+    };
+  }
+  return { ok: true, snapshot: face };
 }
 
 function compareFaceEmbeddings(embeddingA, embeddingB) {
@@ -147,39 +178,49 @@ function compareFaceEmbeddings(embeddingA, embeddingB) {
 }
 
 function verifyFacePair(docSnapshot, liveSnapshot) {
-  const similarity = compareFaceEmbeddings(
-    docSnapshot.embedding,
-    liveSnapshot.embedding
-  );
-  if (similarity < FACE_SIMILARITY_MIN) {
+  const { faceSimilarityMin } = getAgeVerificationConfig();
+  const similarity = compareFaceEmbeddings(docSnapshot.embedding, liveSnapshot.embedding);
+  if (similarity < faceSimilarityMin) {
     return {
       ok: false,
       code: 'FACE_MISMATCH',
-      error:
-        'Il volto sul documento e nel selfie non risultano sufficientemente corrispondenti',
+      error: 'Il volto sul documento e nel selfie non risultano sufficientemente corrispondenti',
       similarity,
     };
   }
   return { ok: true, similarity };
 }
 
-function boxCenter(box) {
-  return { x: box[0] + box[2] / 2, y: box[1] + box[3] / 2 };
+/** Miniatura 32x32 in scala di grigi per riconoscere frame identici (replay di un'unica immagine). */
+async function frameThumb(imageBuffer) {
+  return sharp(imageBuffer)
+    .rotate()
+    .resize(THUMB_SIZE, THUMB_SIZE, { fit: 'cover' })
+    .greyscale()
+    .raw()
+    .toBuffer();
 }
 
-function rotationMagnitude(rot) {
-  if (!rot) return 0;
-  const yaw = Math.abs(rot.yaw || 0);
-  const pitch = Math.abs(rot.pitch || 0);
-  const roll = Math.abs(rot.roll || 0);
-  return yaw + pitch + roll;
+function meanAbsoluteDiff(a, b) {
+  if (!a || !b || a.length !== b.length) return 0;
+  let sum = 0;
+  for (let i = 0; i < a.length; i += 1) sum += Math.abs(a[i] - b[i]);
+  return sum / a.length;
+}
+
+function average(values) {
+  const valid = values.filter((value) => typeof value === 'number');
+  if (!valid.length) return null;
+  return valid.reduce((acc, value) => acc + value, 0) / valid.length;
 }
 
 /**
- * Liveness: movimento reale tra frame (box, area, rotazione); rifiuta copie statiche identiche.
+ * Liveness passiva (restare fermi): rifiuta frame identici e, se i modelli sono attivi,
+ * punteggi antispoof/liveness troppo bassi su selfie e frame dal vivo.
  */
-function assessSequentialLiveness(snapshots) {
-  if (!Array.isArray(snapshots) || snapshots.length < 2) {
+function assessPassiveLiveness({ thumbs, snapshots }) {
+  const cfg = getAgeVerificationConfig();
+  if (!Array.isArray(thumbs) || thumbs.length < 2) {
     return {
       ok: false,
       code: 'LIVENESS_FRAMES',
@@ -187,66 +228,92 @@ function assessSequentialLiveness(snapshots) {
     };
   }
 
-  let maxCenterShift = 0;
-  let maxRotationDelta = 0;
-  let maxAreaRelativeDelta = 0;
-
-  for (let i = 1; i < snapshots.length; i += 1) {
-    const prev = snapshots[i - 1];
-    const curr = snapshots[i];
-    const c0 = boxCenter(prev.box);
-    const c1 = boxCenter(curr.box);
-    const shift = Math.hypot(c1.x - c0.x, c1.y - c0.y);
-    maxCenterShift = Math.max(maxCenterShift, shift);
-
-    const rotDelta = Math.abs(rotationMagnitude(curr.rotation) - rotationMagnitude(prev.rotation));
-    maxRotationDelta = Math.max(maxRotationDelta, rotDelta);
-
-    const areaDelta = Math.abs(curr.area - prev.area) / Math.max(prev.area, 1);
-    maxAreaRelativeDelta = Math.max(maxAreaRelativeDelta, areaDelta);
-
-    const sameBox =
-      shift < 0.5 &&
-      areaDelta < 0.005 &&
-      rotDelta < 0.005 &&
-      compareFaceEmbeddings(prev.embedding, curr.embedding) > 0.995;
-
-    if (sameBox) {
-      return {
-        ok: false,
-        code: 'LIVENESS_STATIC_FRAME',
-        error: 'Frame dal vivo identici o statici: movimento naturale non rilevato',
-      };
-    }
+  let maxDiff = 0;
+  for (let i = 1; i < thumbs.length; i += 1) {
+    maxDiff = Math.max(maxDiff, meanAbsoluteDiff(thumbs[i - 1], thumbs[i]));
   }
-
-  const moved =
-    maxCenterShift >= LIVENESS_MIN_BOX_SHIFT ||
-    maxRotationDelta >= LIVENESS_MIN_ROTATION_DELTA ||
-    maxAreaRelativeDelta >= LIVENESS_MIN_AREA_DELTA;
-
-  if (!moved) {
+  if (maxDiff < cfg.livenessMinFrameDiff) {
     return {
       ok: false,
-      code: 'LIVENESS_FAILED',
-      error: 'Controllo dal vivo non superato: movimento del volto insufficiente',
+      code: 'LIVENESS_STATIC_FRAME',
+      error: 'Frame dal vivo identici: ripeti lo scatto restando davanti alla fotocamera',
     };
+  }
+
+  if (cfg.antispoofEnabled) {
+    const real = average(snapshots.map((snapshot) => snapshot.real));
+    const live = average(snapshots.map((snapshot) => snapshot.live));
+    if ((real !== null && real < cfg.antispoofMin) || (live !== null && live < cfg.livenessModelMin)) {
+      return {
+        ok: false,
+        code: 'LIVENESS_FAILED',
+        error: 'Controllo dal vivo non superato: usa il volto reale, non una foto o uno schermo',
+      };
+    }
   }
 
   return { ok: true };
 }
 
-function disposeSnapshots(snapshots) {
-  if (!Array.isArray(snapshots)) return;
-  const embeddings = snapshots.map((s) => s?.embedding).filter(Boolean);
-  zeroEmbeddingList(embeddings);
+async function warmUpFace() {
+  const human = await getHuman();
+  const blank = human.tf.zeros([160, 160, 3], 'int32');
+  try {
+    await human.detect(blank, {
+      face: {
+        detector: { enabled: true },
+        mesh: { enabled: false },
+        description: { enabled: true },
+        antispoof: { enabled: getAgeVerificationConfig().antispoofEnabled },
+        liveness: { enabled: getAgeVerificationConfig().antispoofEnabled },
+      },
+    });
+  } finally {
+    blank.dispose();
+  }
+}
+
+function isFaceReady() {
+  return humanPromise !== null;
+}
+
+/** Tensori vivi in memoria: dopo ogni detect deve restare costante (solo pesi dei modelli). */
+async function getTensorCount() {
+  if (!humanPromise) return 0;
+  const human = await humanPromise;
+  return human.tf.memory().numTensors;
+}
+
+async function shutdownFace() {
+  const pending = humanPromise;
+  humanPromise = null;
+  if (!pending) return;
+  try {
+    const human = await pending;
+    const loaded = human.models?.models || {};
+    for (const entry of Object.values(loaded)) {
+      const resolved = await Promise.resolve(entry).catch(() => null);
+      const model = resolved?.model || resolved;
+      if (model && typeof model.dispose === 'function') model.dispose();
+    }
+    human.models?.reset?.();
+  } catch {
+    // istanza già rilasciata
+  }
 }
 
 module.exports = {
-  detectPrimaryFaceInBuffer,
-  compareFaceEmbeddings,
+  detectFaces,
+  selectDocumentFace,
+  selectLiveFace,
   verifyFacePair,
-  assessSequentialLiveness,
-  disposeSnapshots,
-  FACE_SIMILARITY_MIN,
+  compareFaceEmbeddings,
+  frameThumb,
+  assessPassiveLiveness,
+  releaseSnapshots,
+  zeroEmbedding,
+  warmUpFace,
+  shutdownFace,
+  isFaceReady,
+  getTensorCount,
 };

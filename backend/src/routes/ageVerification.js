@@ -4,6 +4,15 @@ const { PrismaClient } = require('@prisma/client');
 const { authenticate } = require('../middleware/auth');
 const { verifyAgeInVolatileMemory } = require('../services/verifyAgeInVolatileMemory');
 const { zeroBuffer } = require('../services/ageVerificationZero');
+const {
+  runExclusive,
+  getEngineStatus,
+  EngineBusyError,
+} = require('../services/ageVerificationEngines');
+const {
+  consumeAttempt,
+  clearAttempts,
+} = require('../services/ageVerificationRateLimit');
 const { isAgeVerificationRequired } = require('../config/ageVerification');
 
 const router = express.Router();
@@ -17,15 +26,20 @@ const upload = multer({
   },
 });
 
-function buffersFromRequest(files) {
-  const documentFile = files?.document?.[0];
-  const selfieFile = files?.selfie?.[0];
-  const livenessFiles = files?.liveness || [];
+const uploadFields = upload.fields([
+  { name: 'document', maxCount: 1 },
+  { name: 'document_back', maxCount: 1 },
+  { name: 'selfie', maxCount: 1 },
+  { name: 'liveness', maxCount: 5 },
+]);
 
+/** I buffer multer vengono usati direttamente (nessuna copia) così il fill(0) azzera l'unica istanza in RAM. */
+function buffersFromRequest(files) {
   return {
-    documentBuffer: documentFile?.buffer ? Buffer.from(documentFile.buffer) : null,
-    selfieBuffer: selfieFile?.buffer ? Buffer.from(selfieFile.buffer) : null,
-    livenessFrames: livenessFiles.map((f) => (f.buffer ? Buffer.from(f.buffer) : null)).filter(Boolean),
+    documentFront: files?.document?.[0]?.buffer || null,
+    documentBack: files?.document_back?.[0]?.buffer || null,
+    selfieBuffer: files?.selfie?.[0]?.buffer || null,
+    livenessFrames: (files?.liveness || []).map((file) => file.buffer).filter(Boolean),
   };
 }
 
@@ -33,11 +47,13 @@ function clearUploadBuffers(files) {
   if (!files) return;
   const all = [
     ...(files.document || []),
+    ...(files.document_back || []),
     ...(files.selfie || []),
     ...(files.liveness || []),
   ];
   for (const file of all) {
-    if (file?.buffer) file.buffer = null;
+    zeroBuffer(file?.buffer);
+    if (file) file.buffer = null;
   }
 }
 
@@ -61,6 +77,7 @@ router.get('/status', authenticate, async (req, res) => {
         is_adult_verified: user.is_adult_verified,
         age_verified_at: user.age_verified_at,
         required: isAgeVerificationRequired() && user.role === 'advertiser',
+        engines: getEngineStatus(),
       },
     });
   } catch (error) {
@@ -70,94 +87,99 @@ router.get('/status', authenticate, async (req, res) => {
 });
 
 // POST /api/age-verification — solo RAM, nessun salvataggio immagini
-router.post(
-  '/',
-  authenticate,
-  upload.fields([
-    { name: 'document', maxCount: 1 },
-    { name: 'selfie', maxCount: 1 },
-    { name: 'liveness', maxCount: 5 },
-  ]),
-  async (req, res) => {
-    let documentBuffer = null;
-    let selfieBuffer = null;
-    let livenessFrames = null;
+router.post('/', authenticate, uploadFields, async (req, res) => {
+  let buffers = null;
 
-    try {
-      if (req.user.role !== 'advertiser' && req.user.role !== 'admin') {
-        return res.status(403).json({
-          success: false,
-          error: 'La verifica maggiore età è richiesta per gli inserzionisti',
-        });
-      }
-
-      const birthDate = req.body?.birth_date || req.body?.birthDate;
-      if (!birthDate) {
-        return res.status(400).json({ success: false, error: 'Data di nascita richiesta' });
-      }
-
-      const extracted = buffersFromRequest(req.files);
-      documentBuffer = extracted.documentBuffer;
-      selfieBuffer = extracted.selfieBuffer;
-      livenessFrames = extracted.livenessFrames;
-
-      const result = await verifyAgeInVolatileMemory({
-        documentBuffer,
-        selfieBuffer,
-        livenessFrames,
-        birthDate,
-      });
-
-      if (!result.success) {
-        return res.status(400).json({
-          success: false,
-          error: result.error,
-          code: result.code,
-        });
-      }
-
-      const updated = await prisma.user.update({
-        where: { id: req.user.id },
-        data: {
-          is_adult_verified: true,
-          age_verified_at: result.verifiedAt,
-          age_verification_ref_hash: result.ageVerificationRefHash,
-        },
-        select: {
-          id: true,
-          email: true,
-          nickname: true,
-          role: true,
-          is_adult_verified: true,
-          age_verified_at: true,
-        },
-      });
-
-      res.json({
-        success: true,
-        data: updated,
-      });
-    } catch (error) {
-      console.error('Errore age verification:', error.message);
-      res.status(400).json({
+  try {
+    if (req.user.role !== 'advertiser' && req.user.role !== 'admin') {
+      return res.status(403).json({
         success: false,
-        error: error.message || 'Verifica non completata',
+        error: 'La verifica maggiore età è richiesta per gli inserzionisti',
       });
-    } finally {
-      zeroBuffer(documentBuffer);
-      zeroBuffer(selfieBuffer);
-      if (Array.isArray(livenessFrames)) {
-        for (let i = 0; i < livenessFrames.length; i += 1) {
-          zeroBuffer(livenessFrames[i]);
-          livenessFrames[i] = null;
-        }
-      }
-      livenessFrames = null;
-      documentBuffer = null;
-      selfieBuffer = null;
-      clearUploadBuffers(req.files);
     }
+
+    const attempt = consumeAttempt(req.user.id);
+    if (!attempt.allowed) {
+      res.set('Retry-After', String(attempt.retryAfterSec));
+      return res.status(429).json({
+        success: false,
+        code: 'RATE_LIMITED',
+        error: 'Troppi tentativi di verifica. Riprova più tardi.',
+        retry_after: attempt.retryAfterSec,
+      });
+    }
+
+    buffers = buffersFromRequest(req.files);
+
+    const result = await runExclusive(() =>
+      verifyAgeInVolatileMemory({
+        documentFront: buffers.documentFront,
+        documentBack: buffers.documentBack,
+        documentType: req.body?.document_type || req.body?.documentType,
+        selfieBuffer: buffers.selfieBuffer,
+        livenessFrames: buffers.livenessFrames,
+        birthDate: req.body?.birth_date || req.body?.birthDate || null,
+      })
+    );
+
+    if (!result.success) {
+      return res.status(400).json({
+        success: false,
+        error: result.error,
+        code: result.code,
+        step: result.step,
+      });
+    }
+
+    const updated = await prisma.user.update({
+      where: { id: req.user.id },
+      data: {
+        is_adult_verified: true,
+        age_verified_at: result.verifiedAt,
+        age_verification_ref_hash: result.ageVerificationRefHash,
+      },
+      select: {
+        id: true,
+        email: true,
+        nickname: true,
+        role: true,
+        is_adult_verified: true,
+        age_verified_at: true,
+      },
+    });
+
+    clearAttempts(req.user.id);
+    res.json({
+      success: true,
+      data: updated,
+    });
+  } catch (error) {
+    if (error instanceof EngineBusyError) {
+      res.set('Retry-After', '5');
+      return res.status(503).json({
+        success: false,
+        code: error.code,
+        error: error.message,
+        retry_after: 5,
+      });
+    }
+    console.error('Errore age verification:', error.message);
+    res.status(400).json({
+      success: false,
+      code: 'VERIFICATION_FAILED',
+      error: 'Verifica non completata. Riprova.',
+    });
+  } finally {
+    if (buffers) {
+      zeroBuffer(buffers.documentFront);
+      zeroBuffer(buffers.documentBack);
+      zeroBuffer(buffers.selfieBuffer);
+      for (const frame of buffers.livenessFrames) zeroBuffer(frame);
+      buffers.livenessFrames.length = 0;
+      buffers = null;
+    }
+    clearUploadBuffers(req.files);
   }
-);
+});
 
 module.exports = router;

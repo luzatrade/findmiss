@@ -10,6 +10,8 @@ function getClientIp(req) {
   if (forwarded) return forwarded;
   const realIp = firstPublicIp(req.headers['x-real-ip']);
   if (realIp) return realIp;
+  const socketAddr = req.socket?.remoteAddress;
+  if (socketAddr) return String(socketAddr).replace(/^::ffff:/, '');
   if (req.ip) return String(req.ip).replace(/^::ffff:/, '');
   return null;
 }

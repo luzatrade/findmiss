@@ -5,8 +5,8 @@ import { Loader2, ScanFace } from 'lucide-react'
 
 const STAGES = [
   'Lettura del documento...',
-  'Confronto del volto con il documento...',
-  'Controllo della maggiore età...',
+  'Controllo selfie e presenza dal vivo...',
+  'Verifica maggiore età...',
 ]
 
 export default function ProcessingStep() {

@@ -117,7 +117,15 @@ describe('ageVerificationDates', () => {
 });
 
 describe('verifyAgeInVolatileMemory', () => {
+  const envSnapshot = process.env.AGE_DOCUMENT_FACE_MATCH_ENABLED;
+
+  afterAll(() => {
+    if (envSnapshot === undefined) delete process.env.AGE_DOCUMENT_FACE_MATCH_ENABLED;
+    else process.env.AGE_DOCUMENT_FACE_MATCH_ENABLED = envSnapshot;
+  });
+
   beforeEach(() => {
+    delete process.env.AGE_DOCUMENT_FACE_MATCH_ENABLED;
     jest.resetAllMocks();
     readMrz.mockResolvedValue(mrzResult());
     readPrintedDates.mockResolvedValue([]);
@@ -220,58 +228,74 @@ describe('verifyAgeInVolatileMemory', () => {
     expect(result).toMatchObject({ success: false, code: 'DOCUMENT_EXPIRED', step: 'front' });
   });
 
-  test('ritratto fantasma sul documento: usa il volto dominante', async () => {
-    detectFaces
-      .mockResolvedValueOnce({
-        faces: [snapshot({ areaRatio: 0.02 }), snapshot({ areaRatio: 0.12 })],
-        width: 1280,
-        height: 800,
-      })
-      .mockImplementation(async () => ({ faces: [snapshot()], width: 640, height: 640 }));
-
-    const result = await runVerification();
+  test('senza match documento: non legge il volto sul fronte', async () => {
+    const { input, refs } = await buildInput();
+    const result = await verifyAgeInVolatileMemory(input);
     expect(result.success).toBe(true);
-  });
-
-  test('due volti di dimensione simile sul documento: rifiuto', async () => {
-    detectFaces.mockResolvedValueOnce({
-      faces: [snapshot({ areaRatio: 0.1 }), snapshot({ areaRatio: 0.09 })],
-      width: 1280,
-      height: 800,
-    });
-    const result = await runVerification();
-    expect(result).toMatchObject({ success: false, code: 'MULTIPLE_FACES', step: 'front' });
-  });
-
-  test('nessun volto sul documento: rifiuto sullo step front', async () => {
-    detectFaces.mockResolvedValueOnce({ faces: [], width: 1280, height: 800 });
-    const result = await runVerification();
-    expect(result).toMatchObject({ success: false, code: 'NO_FACE', step: 'front' });
+    expect(detectFaces.mock.calls[0][0]).toBe(refs[2]);
+    expect(detectFaces.mock.calls.every(([buffer]) => buffer !== refs[0])).toBe(true);
   });
 
   test('nessun volto o più volti nel selfie: rifiuto sullo step selfie', async () => {
-    detectFaces
-      .mockResolvedValueOnce({ faces: [snapshot()], width: 1280, height: 800 })
-      .mockResolvedValueOnce({ faces: [], width: 480, height: 480 });
+    detectFaces.mockResolvedValueOnce({ faces: [], width: 480, height: 480 });
     const noFace = await runVerification();
     expect(noFace).toMatchObject({ success: false, code: 'NO_FACE', step: 'selfie' });
 
-    detectFaces
-      .mockResolvedValueOnce({ faces: [snapshot()], width: 1280, height: 800 })
-      .mockResolvedValueOnce({ faces: [snapshot(), snapshot()], width: 480, height: 480 });
+    detectFaces.mockResolvedValueOnce({ faces: [snapshot(), snapshot()], width: 480, height: 480 });
     const many = await runVerification();
     expect(many).toMatchObject({ success: false, code: 'MULTIPLE_FACES', step: 'selfie' });
   });
 
-  test('volti diversi tra documento e selfie: rifiuto', async () => {
-    verifyFacePair.mockReturnValueOnce({
+  test('selfie diverso nei frame liveness: rifiuto', async () => {
+    verifyFacePair.mockReturnValueOnce({ ok: true, similarity: 0.9 }).mockReturnValueOnce({
       ok: false,
-      code: 'FACE_MISMATCH',
+      code: 'LIVENESS_FACE_MISMATCH',
       error: 'mismatch',
     });
     const result = await runVerification();
-    expect(result).toMatchObject({ success: false, code: 'FACE_MISMATCH', step: 'selfie' });
+    expect(result).toMatchObject({ success: false, code: 'LIVENESS_FACE_MISMATCH', step: 'selfie' });
     expectAllZeroed(result.refs);
+  });
+
+  describe('con AGE_DOCUMENT_FACE_MATCH_ENABLED=true', () => {
+    beforeEach(() => {
+      process.env.AGE_DOCUMENT_FACE_MATCH_ENABLED = 'true';
+    });
+
+    test('ritratto fantasma sul documento: usa il volto dominante', async () => {
+      detectFaces
+        .mockResolvedValueOnce({
+          faces: [snapshot({ areaRatio: 0.02 }), snapshot({ areaRatio: 0.12 })],
+          width: 1280,
+          height: 800,
+        })
+        .mockImplementation(async () => ({ faces: [snapshot()], width: 640, height: 640 }));
+
+      const result = await runVerification();
+      expect(result.success).toBe(true);
+    });
+
+    test('due volti di dimensione simile sul documento: rifiuto', async () => {
+      detectFaces.mockResolvedValueOnce({
+        faces: [snapshot({ areaRatio: 0.1 }), snapshot({ areaRatio: 0.09 })],
+        width: 1280,
+        height: 800,
+      });
+      const result = await runVerification();
+      expect(result).toMatchObject({ success: false, code: 'MULTIPLE_FACES', step: 'front' });
+    });
+
+    test('volti diversi tra documento e selfie: rifiuto', async () => {
+      detectFaces.mockImplementation(async () => ({ faces: [snapshot()], width: 640, height: 640 }));
+      verifyFacePair.mockReturnValueOnce({
+        ok: false,
+        code: 'FACE_MISMATCH',
+        error: 'mismatch',
+      });
+      const result = await runVerification();
+      expect(result).toMatchObject({ success: false, code: 'FACE_MISMATCH', step: 'selfie' });
+      expectAllZeroed(result.refs);
+    });
   });
 
   test('frame statici identici: rifiuto prima di analizzare i volti dei frame', async () => {
@@ -280,16 +304,16 @@ describe('verifyAgeInVolatileMemory', () => {
     const result = await runVerification();
 
     expect(result).toMatchObject({ success: false, code: 'LIVENESS_STATIC_FRAME', step: 'selfie' });
-    expect(detectFaces).toHaveBeenCalledTimes(2);
+    expect(detectFaces).toHaveBeenCalledTimes(1);
     expectAllZeroed(result.refs);
   });
 
   test('antispoof basso sui frame dal vivo: rifiuto liveness', async () => {
-    let call = 0;
-    detectFaces.mockImplementation(async () => {
-      call += 1;
-      return { faces: [snapshot(call >= 3 ? { real: 0.1, live: 0.2 } : {})], width: 640, height: 640 };
-    });
+    detectFaces.mockImplementation(async (_buffer, options = {}) => ({
+      faces: [snapshot(options.antispoof ? { real: 0.1, live: 0.2 } : {})],
+      width: 640,
+      height: 640,
+    }));
     const result = await runVerification();
     expect(result).toMatchObject({ success: false, code: 'LIVENESS_FAILED', step: 'selfie' });
   });

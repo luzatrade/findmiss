@@ -1,6 +1,13 @@
 'use client'
 
 import { useState, useEffect } from 'react'
+import {
+  AGE_GATE_ADMIN_PARAGRAPHS,
+  AGE_GATE_ADMIN_SECTION_TITLE,
+  AGE_GATE_DECLARATIONS,
+  AGE_GATE_INTRO,
+  AGE_GATE_TITLE,
+} from '../../lib/ageGateContent'
 
 const COOKIE_NAME = 'age_verified'
 const COOKIE_DURATION_DAYS = 30
@@ -142,24 +149,23 @@ export default function AgeVerification() {
             18+
           </div>
 
-          <h1 className="text-[#ef4444] text-xl sm:text-2xl font-extrabold uppercase tracking-wide mb-2">
-            Accesso Riservato ai Maggiorenni
+          <h1 className="text-[#ef4444] text-lg sm:text-xl font-extrabold uppercase tracking-wide mb-2 leading-snug">
+            {AGE_GATE_TITLE}
           </h1>
           <p className="text-[#fbbf24] text-base sm:text-lg font-semibold">
-            ⚠️ Attenzione: contenuti per soli adulti
+            Portale annunci 18+ — niente contenuti pornografici espliciti
           </p>
         </div>
 
         {/* Content */}
         <div className="p-5 sm:p-8 text-gray-800">
           {/* Intro */}
-          <div className="bg-red-50 border-l-4 border-red-500 rounded-r-lg p-4 sm:p-5 mb-6">
-            <p className="text-sm sm:text-base text-gray-700">
-              Questo sito contiene materiale destinato esclusivamente a un pubblico adulto, incluse immagini, video, contenuti testuali e servizi di natura erotica con espliciti riferimenti sessuali.
-            </p>
-            <p className="mt-3 font-semibold text-red-600 text-sm sm:text-base">
-              L&apos;accesso e la navigazione sono severamente vietati ai minori di 18 anni.
-            </p>
+          <div className="bg-red-50 border-l-4 border-red-500 rounded-r-lg p-4 sm:p-5 mb-6 space-y-3">
+            {AGE_GATE_INTRO.map((paragraph) => (
+              <p key={paragraph.slice(0, 40)} className="text-sm sm:text-base text-gray-700">
+                {paragraph}
+              </p>
+            ))}
           </div>
 
           {/* Declarations */}
@@ -168,16 +174,11 @@ export default function AgeVerification() {
             Prima di procedere, leggi attentamente
           </h2>
           <p className="text-sm sm:text-base text-gray-600 mb-4">
-            Proseguendo nella navigazione di FindMiss, dichiari espressamente quanto segue:
+            Prima di procedere, dichiari e confermi quanto segue:
           </p>
 
           <ul className="space-y-3">
-            {[
-              { num: '1', title: 'Maggiore età:', text: 'Sono maggiorenne secondo le leggi del Paese in cui risiedo (almeno 18 anni compiuti in Italia);' },
-              { num: '2', title: 'Consenso alla visione:', text: 'I contenuti presenti su questo sito, di carattere esplicitamente sessuale, non offendono la mia sensibilità e acconsento liberamente e consapevolmente alla loro visione;' },
-              { num: '3', title: 'Assunzione di responsabilità:', text: 'Mi assumo ogni responsabilità civile e penale in merito alla veridicità delle mie dichiarazioni ed esonero l\'Amministrazione del sito da qualsiasi responsabilità derivante da dichiarazioni mendaci da me rese;' },
-              { num: '4', title: 'Conformità alle leggi locali:', text: 'Accetto che l\'accesso a questo sito e la visione dei suoi contenuti siano conformi alle leggi del Paese da cui mi sto connettendo.' },
-            ].map((item) => (
+            {AGE_GATE_DECLARATIONS.map((item) => (
               <li key={item.num} className="relative pl-12 py-3 px-4 bg-gray-50 rounded-lg border border-gray-200 hover:bg-gray-100 transition text-sm sm:text-base">
                 <span className="absolute left-3 top-1/2 -translate-y-1/2 w-7 h-7 bg-gradient-to-br from-[#E91E8C] to-[#8B5CF6] rounded-full flex items-center justify-center text-white text-xs font-bold">
                   {item.num}
@@ -191,33 +192,29 @@ export default function AgeVerification() {
           {/* Info Section */}
           <h2 className="text-base sm:text-lg font-bold text-gray-900 mt-6 mb-3 pb-2 border-b-2 border-[#E91E8C] flex items-center gap-2">
             <span className="text-[#E91E8C]">▸</span>
-            Informativa dell&apos;Amministrazione
+            {AGE_GATE_ADMIN_SECTION_TITLE}
           </h2>
 
           <div className="bg-slate-50 rounded-xl p-4 sm:p-5 border border-slate-200 space-y-4 text-sm sm:text-base text-slate-600">
-            <p>
-              <strong className="text-slate-800">Natura del servizio:</strong> FindMiss è una piattaforma di hosting che fornisce spazio virtuale per la pubblicazione di annunci da parte di utenti terzi. Il sito non fornisce, organizza o gestisce i servizi pubblicizzati dagli inserzionisti.
-            </p>
-            <p>
-              <strong className="text-slate-800">Provenienza dei contenuti:</strong> Tutto il materiale pubblicato (foto, video, testi) è fornito direttamente dagli inserzionisti, i quali dichiarano di essere titolari dei relativi diritti o di avere ottenuto le necessarie autorizzazioni. Gli inserzionisti si assumono la piena responsabilità civile e penale per i contenuti caricati.
-            </p>
-            <p>
-              <strong className="text-slate-800">Controllo e moderazione:</strong> L&apos;Amministrazione effettua controlli regolari sui contenuti pubblicati e rimuove tempestivamente materiale non conforme alle leggi italiane. Tuttavia, non è possibile garantire un controllo preventivo su ogni singolo contenuto caricato dagli utenti.
-            </p>
-            <p>
-              <strong className="text-slate-800">Segnalazioni:</strong> Se riscontri contenuti che violano la dignità personale o professionale, sono utilizzati senza consenso, violano diritti di immagine, possono configurare reati (in particolare contenuti pedopornografici), o sono contrari alla normativa vigente, invia immediatamente una segnalazione a: <a href="mailto:abuse@findmiss.com" className="text-[#E91E8C] font-semibold hover:underline">abuse@findmiss.com</a>
-            </p>
-            <p>
-              L&apos;Amministrazione provvederà alla rimozione immediata del materiale segnalato e, ove necessario, alla denuncia alle Autorità competenti.
-            </p>
-
-            {/* Warning Box */}
-            <div className="bg-gradient-to-br from-red-50 to-red-100 border-2 border-red-300 rounded-lg p-4 flex items-start gap-3">
-              <span className="text-2xl">🚫</span>
-              <span className="text-red-800 font-semibold text-sm sm:text-base">
-                Tutela dei minori: Qualsiasi contenuto che coinvolga o rappresenti minori in contesti sessuali viene rimosso immediatamente e segnalato alle Autorità di Polizia. La tolleranza per tali violazioni è ZERO.
-              </span>
-            </div>
+            <ul className="space-y-4 list-none">
+              {AGE_GATE_ADMIN_PARAGRAPHS.map((block) => (
+                <li key={block.label}>
+                  <strong className="text-slate-800">{block.label}</strong>{' '}
+                  {block.text}
+                  {block.email ? (
+                    <>
+                      {' '}
+                      <a
+                        href={`mailto:${block.email}`}
+                        className="text-[#E91E8C] font-semibold hover:underline"
+                      >
+                        {block.email}
+                      </a>
+                    </>
+                  ) : null}
+                </li>
+              ))}
+            </ul>
           </div>
         </div>
 

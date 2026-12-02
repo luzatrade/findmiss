@@ -40,7 +40,7 @@ export default function AuthPage() {
   const [challengeToken, setChallengeToken] = useState(null)
   const [twoFactorCode, setTwoFactorCode] = useState('')
   const [acceptedTerms, setAcceptedTerms] = useState(false)
-  const [acceptedVexatious, setAcceptedVexatious] = useState(false)
+  const [acceptedVexatiousClauses, setAcceptedVexatiousClauses] = useState(false)
 
   const resetFields = () => {
     setEmail('')
@@ -54,7 +54,7 @@ export default function AuthPage() {
     setTwoFactorCode('')
     setPendingVerifyEmail(null)
     setAcceptedTerms(false)
-    setAcceptedVexatious(false)
+    setAcceptedVexatiousClauses(false)
   }
 
   const switchMode = (newMode) => {
@@ -247,7 +247,7 @@ export default function AuthPage() {
       )
       return
     }
-    if (!acceptedVexatious) {
+    if (!acceptedVexatiousClauses) {
       setError('Devi approvare le clausole ai sensi degli artt. 1341-1342 c.c.')
       return
     }
@@ -259,7 +259,7 @@ export default function AuthPage() {
       const data = await registerApi(email, password, nickname, role, {
         acceptedTerms: true,
         acceptedVexatiousClauses: true,
-        termsVersion: TERMS_VERSION,
+        termsVersion: TERMS_VERSION || '1.0',
       })
 
       if (data.data?.requiresEmailVerification) {
@@ -543,8 +543,8 @@ export default function AuthPage() {
                 <label className="flex items-start gap-3 cursor-pointer">
                   <input
                     type="checkbox"
-                    checked={acceptedVexatious}
-                    onChange={(e) => setAcceptedVexatious(e.target.checked)}
+                    checked={acceptedVexatiousClauses}
+                    onChange={(e) => setAcceptedVexatiousClauses(e.target.checked)}
                     className="mt-1 h-4 w-4 rounded border-gray-300 text-pink-500"
                   />
                   <span className="text-xs text-gray-700 leading-snug">

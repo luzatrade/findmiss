@@ -39,20 +39,26 @@ function isEmailVerificationRequired() {
 }
 
 const { TERMS_VERSION } = require('../config/terms');
-const { recordUserLegalConsent } = require('../services/userLegalConsent');
+const { createUserWithLegalConsent } = require('../services/userLegalConsent');
+
+function readBodyBoolean(body, camelKey, snakeKey) {
+  if (body && body[camelKey] !== undefined) return body[camelKey];
+  if (body && body[snakeKey] !== undefined) return body[snakeKey];
+  return undefined;
+}
 
 // Registrazione (anonima, solo email e password)
 router.post('/register', async (req, res) => {
   try {
-    const {
-      email,
-      password,
-      nickname,
-      role,
-      accepted_terms,
-      accepted_vexatious_clauses,
-      terms_version,
-    } = req.body;
+    const { email, password, nickname, role } = req.body;
+    const acceptedTerms = readBodyBoolean(req.body, 'acceptedTerms', 'accepted_terms');
+    const acceptedVexatiousClauses = readBodyBoolean(
+      req.body,
+      'acceptedVexatiousClauses',
+      'accepted_vexatious_clauses'
+    );
+    const termsVersion =
+      req.body?.termsVersion ?? req.body?.terms_version ?? TERMS_VERSION;
     
     // Sanitize input
     const normalizedRole = ['user', 'advertiser'].includes(role) ? role : 'user';
@@ -74,16 +80,17 @@ router.post('/register', async (req, res) => {
       });
     }
 
-    if (accepted_terms !== true) {
+    if (acceptedTerms !== true) {
       return res.status(400).json({
         success: false,
-        error: 'Accettazione Termini e Condizioni richiesta',
+        error:
+          'Devi accettare Termini e Condizioni, Regolamento Annunci e Informativa Privacy',
       });
     }
-    if (accepted_vexatious_clauses !== true) {
+    if (acceptedVexatiousClauses !== true) {
       return res.status(400).json({
         success: false,
-        error: 'Approvazione clausole artt. 1341-1342 c.c. richiesta',
+        error: 'Devi approvare le clausole ai sensi degli artt. 1341 e 1342 c.c.',
       });
     }
 
@@ -97,31 +104,16 @@ router.post('/register', async (req, res) => {
     // Hash password
     const password_hash = await bcrypt.hash(sanitizedData.password, 12);
 
-    // Crea utente
-    const user = await prisma.user.create({
-      data: {
+    const user = await createUserWithLegalConsent(prisma, req, {
+      userData: {
         email: sanitizedData.email,
         password_hash,
         nickname: sanitizedData.nickname,
         role: sanitizedData.role,
         is_active: true,
-        is_verified: false
+        is_verified: false,
       },
-      select: {
-        id: true,
-        email: true,
-        nickname: true,
-        role: true,
-        created_at: true
-      }
-    });
-
-    const consentNow = new Date().toISOString();
-    await recordUserLegalConsent(prisma, req, {
-      userId: user.id,
-      acceptedTermsAt: consentNow,
-      acceptedVexatiousAt: consentNow,
-      termsVersion: terms_version || TERMS_VERSION,
+      termsVersion: String(termsVersion),
     });
 
     if (isEmailVerificationRequired()) {

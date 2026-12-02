@@ -3,6 +3,7 @@ const multer = require('multer');
 const { PrismaClient } = require('@prisma/client');
 const { authenticate } = require('../middleware/auth');
 const { verifyAgeInVolatileMemory } = require('../services/verifyAgeInVolatileMemory');
+const { zeroBuffer } = require('../services/ageVerificationZero');
 const { isAgeVerificationRequired } = require('../config/ageVerification');
 
 const router = express.Router();
@@ -143,14 +144,17 @@ router.post(
         error: error.message || 'Verifica non completata',
       });
     } finally {
-      documentBuffer = null;
-      selfieBuffer = null;
-      if (livenessFrames) {
+      zeroBuffer(documentBuffer);
+      zeroBuffer(selfieBuffer);
+      if (Array.isArray(livenessFrames)) {
         for (let i = 0; i < livenessFrames.length; i += 1) {
+          zeroBuffer(livenessFrames[i]);
           livenessFrames[i] = null;
         }
       }
       livenessFrames = null;
+      documentBuffer = null;
+      selfieBuffer = null;
       clearUploadBuffers(req.files);
     }
   }

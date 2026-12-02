@@ -23,7 +23,6 @@ import { BLURRY_MESSAGE, ISSUE_MESSAGES, STEP_COPY } from '../../lib/age-verific
 
 const ANALYSIS_INTERVAL_MS = 180
 const BLURRY_HINT_AFTER_MS = 3500
-const MANUAL_SHOT_AFTER_MS = 12000
 const GUIDE_COVERAGE = 0.88
 
 export default function DocumentCaptureStep({ documentType, step, serverError, onCaptured }) {
@@ -36,7 +35,6 @@ export default function DocumentCaptureStep({ documentType, step, serverError, o
   const [countdown, setCountdown] = useState(null)
   const [hint, setHint] = useState(null)
   const [blurry, setBlurry] = useState(false)
-  const [showManual, setShowManual] = useState(false)
   const [guide, setGuide] = useState(null)
 
   const containerRef = useRef(null)
@@ -59,11 +57,6 @@ export default function DocumentCaptureStep({ documentType, step, serverError, o
       mountedRef.current = false
     }
   }, [])
-
-  useEffect(() => {
-    const timer = setTimeout(() => setShowManual(true), MANUAL_SHOT_AFTER_MS)
-    return () => clearTimeout(timer)
-  }, [step])
 
   const cropFor = useCallback(() => {
     const video = videoRef.current
@@ -323,32 +316,38 @@ export default function DocumentCaptureStep({ documentType, step, serverError, o
         )}
       </div>
 
-      <div className="flex flex-col gap-2 sm:flex-row">
-        {showManual && cameraStatus === 'ready' && phase === 'searching' && (
-          <button
-            type="button"
-            onClick={() => takeShot({ verify: false })}
-            className="flex-1 rounded-xl bg-pink-500 py-3 text-sm font-semibold text-white hover:bg-pink-600"
-          >
-            Scatta ora
-          </button>
-        )}
-        <button
-          type="button"
-          onClick={() => fileInputRef.current?.click()}
-          className="flex-1 inline-flex items-center justify-center gap-2 rounded-xl border border-gray-200 bg-white py-3 text-sm font-semibold text-gray-700 hover:bg-gray-50"
-        >
-          <Upload size={16} />
-          Carica una foto
-        </button>
-        <input
-          ref={fileInputRef}
-          type="file"
-          accept="image/*"
-          className="hidden"
-          onChange={handleFile}
-        />
-      </div>
+      <div className="h-[calc(4.25rem+env(safe-area-inset-bottom,0px))]" aria-hidden />
+
+      {(phase === 'searching' || cameraStatus === 'error') && (
+        <div className="fixed inset-x-0 bottom-0 z-30 border-t border-gray-200 bg-white/95 shadow-[0_-4px_24px_rgba(0,0,0,0.08)] backdrop-blur">
+          <div className="mx-auto flex max-w-lg flex-col gap-2 px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:flex-row">
+            {cameraStatus === 'ready' && phase === 'searching' && (
+              <button
+                type="button"
+                onClick={() => takeShot({ verify: false })}
+                className="flex-1 rounded-xl bg-pink-500 py-3 text-sm font-semibold text-white hover:bg-pink-600"
+              >
+                Scatta ora
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={() => fileInputRef.current?.click()}
+              className="flex-1 inline-flex items-center justify-center gap-2 rounded-xl border border-gray-200 bg-white py-3 text-sm font-semibold text-gray-700 hover:bg-gray-50"
+            >
+              <Upload size={16} />
+              Carica una foto
+            </button>
+            <input
+              ref={fileInputRef}
+              type="file"
+              accept="image/*"
+              className="hidden"
+              onChange={handleFile}
+            />
+          </div>
+        </div>
+      )}
     </div>
   )
 }

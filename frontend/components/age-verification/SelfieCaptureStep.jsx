@@ -17,7 +17,6 @@ import { SELFIE_ISSUE_MESSAGES } from '../../lib/age-verification/steps'
 const ANALYSIS_INTERVAL_MS = 200
 const BURST_FRAMES = 4
 const BURST_GAP_MS = 280
-const MANUAL_SHOT_AFTER_MS = 12000
 
 function createFaceDetector() {
   if (typeof window === 'undefined' || !('FaceDetector' in window)) return null
@@ -49,7 +48,6 @@ export default function SelfieCaptureStep({ serverError, onCaptured }) {
   const [countdown, setCountdown] = useState(null)
   const [hint, setHint] = useState(null)
   const [burstProgress, setBurstProgress] = useState(0)
-  const [showManual, setShowManual] = useState(false)
 
   const containerRef = useRef(null)
   const phaseRef = useRef('searching')
@@ -67,10 +65,8 @@ export default function SelfieCaptureStep({ serverError, onCaptured }) {
   useEffect(() => {
     mountedRef.current = true
     detectorRef.current = createFaceDetector()
-    const timer = setTimeout(() => setShowManual(true), MANUAL_SHOT_AFTER_MS)
     return () => {
       mountedRef.current = false
-      clearTimeout(timer)
     }
   }, [])
 
@@ -268,14 +264,21 @@ export default function SelfieCaptureStep({ serverError, onCaptured }) {
         )}
       </div>
 
-      {showManual && cameraStatus === 'ready' && phase === 'searching' && (
-        <button
-          type="button"
-          onClick={captureBurst}
-          className="w-full rounded-xl bg-pink-500 py-3 text-sm font-semibold text-white hover:bg-pink-600"
-        >
-          Scatta ora
-        </button>
+      <div className="h-[calc(4.25rem+env(safe-area-inset-bottom,0px))]" aria-hidden />
+
+      {phase === 'searching' && (
+        <div className="fixed inset-x-0 bottom-0 z-30 border-t border-gray-200 bg-white/95 shadow-[0_-4px_24px_rgba(0,0,0,0.08)] backdrop-blur">
+          <div className="mx-auto max-w-lg px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+            <button
+              type="button"
+              onClick={captureBurst}
+              disabled={cameraStatus !== 'ready'}
+              className="w-full rounded-xl bg-pink-500 py-3 text-sm font-semibold text-white hover:bg-pink-600 disabled:opacity-50"
+            >
+              {cameraStatus === 'starting' ? 'Avvio fotocamera...' : 'Scatta ora'}
+            </button>
+          </div>
+        </div>
       )}
     </div>
   )

@@ -12,8 +12,8 @@ export default function DocumentTypeStep({ onSelect }) {
       <div>
         <h2 className="text-xl font-bold text-gray-900">Scegli il documento</h2>
         <p className="text-sm text-gray-600 mt-1">
-          Useremo il documento per confermare che hai almeno 18 anni, poi un selfie per
-          controllare che sia davvero tuo.
+          Useremo il documento per confermare che hai almeno 18 anni e un selfie con controllo dal
+          vivo (nessun confronto automatico con la foto sulla carta).
         </p>
       </div>
 

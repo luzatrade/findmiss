@@ -58,7 +58,8 @@ async function checkImage(buffer, label, step, minSide) {
 }
 
 /**
- * Verifica età e identità interamente in RAM: MRZ/OCR (Tesseract), volto (Human), liveness passiva.
+ * Verifica età in RAM: MRZ/OCR (Tesseract), selfie + liveness passiva (Human). Il confronto volto
+ * sul documento ↔ selfie è opzionale (default disattivato: foto CIE spesso inaffidabile).
  * Nessun buffer o embedding viene persistito: tutto viene azzerato nel `finally`.
  */
 async function verifyAgeInVolatileMemory({
@@ -106,18 +107,24 @@ async function verifyAgeInVolatileMemory({
     });
     if (!document.ok) return failure(document.code, document.error, document.step);
 
-    const documentFaces = await detectFaces(frontBuffer, { description: true });
-    snapshots.push(...documentFaces.faces);
-    const documentFace = selectDocumentFace(documentFaces.faces, 'Documento');
-    if (!documentFace.ok) return failure(documentFace.code, documentFace.error, 'front');
+    let documentFaceSnapshot = null;
+    if (cfg.documentFaceMatchEnabled) {
+      const documentFaces = await detectFaces(frontBuffer, { description: true });
+      snapshots.push(...documentFaces.faces);
+      const documentFace = selectDocumentFace(documentFaces.faces, 'Documento');
+      if (!documentFace.ok) return failure(documentFace.code, documentFace.error, 'front');
+      documentFaceSnapshot = documentFace.snapshot;
+    }
 
     const selfieFaces = await detectFaces(selfie, { description: true, antispoof: true, maxSide: 720 });
     snapshots.push(...selfieFaces.faces);
     const selfieFace = selectLiveFace(selfieFaces.faces, 'Selfie');
     if (!selfieFace.ok) return failure(selfieFace.code, selfieFace.error, 'selfie');
 
-    const pair = verifyFacePair(documentFace.snapshot, selfieFace.snapshot);
-    if (!pair.ok) return failure(pair.code, pair.error, 'selfie');
+    if (cfg.documentFaceMatchEnabled) {
+      const pair = verifyFacePair(documentFaceSnapshot, selfieFace.snapshot);
+      if (!pair.ok) return failure(pair.code, pair.error, 'selfie');
+    }
 
     for (const frame of frames) {
       // eslint-disable-next-line no-await-in-loop

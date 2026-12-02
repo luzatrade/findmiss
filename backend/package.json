@@ -19,6 +19,7 @@
     "reset-content": "node scripts/reset-content.js",
     "seed-cities": "node scripts/seed-cities.js",
     "test": "jest",
+    "test:engines": "AGE_INTEGRATION=1 jest test/ageVerificationEngines.integration.test.js",
     "test:watch": "jest --watch",
     "test:coverage": "jest --coverage"
   },

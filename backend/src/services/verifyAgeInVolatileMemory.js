@@ -1,25 +1,27 @@
 const crypto = require('crypto');
 const sharp = require('sharp');
-const { recognizeDocumentBirthDates } = require('./ageVerificationOcr');
+const { getAgeVerificationConfig } = require('../config/ageVerification');
+const { analyzeDocument, resolveDocumentType } = require('./ageVerificationDocument');
 const {
-  detectPrimaryFaceInBuffer,
+  detectFaces,
+  selectDocumentFace,
+  selectLiveFace,
   verifyFacePair,
-  assessSequentialLiveness,
-  disposeSnapshots,
+  frameThumb,
+  assessPassiveLiveness,
+  releaseSnapshots,
 } = require('./ageVerificationFace');
 const {
   normalizeDeclaredBirthDate,
-  validateDocumentBirthDatesAgainstDeclared,
   validateAdultIsoDate,
 } = require('./ageVerificationDates');
-const {
-  zeroBuffer,
-  zeroBufferList,
-  zeroEmbeddingList,
-} = require('./ageVerificationZero');
+const { zeroBuffer, zeroBufferList } = require('./ageVerificationZero');
 
 const MAX_IMAGE_BYTES = 8 * 1024 * 1024;
-const MIN_DIMENSION = 200;
+
+function failure(code, error, step) {
+  return { success: false, code, error, step };
+}
 
 function parseAgeFromBirthDate(birthDateIso) {
   const iso = normalizeDeclaredBirthDate(birthDateIso);
@@ -33,164 +35,155 @@ function parseAgeFromBirthDate(birthDateIso) {
   return { ok: true, age: adult.age };
 }
 
-async function assertImageBuffer(buffer, label) {
+async function checkImage(buffer, label, step, minSide) {
   if (!buffer || !Buffer.isBuffer(buffer) || buffer.length === 0) {
-    throw new Error(`${label} mancante`);
+    return failure('IMAGE_MISSING', `${label} mancante`, step);
   }
   if (buffer.length > MAX_IMAGE_BYTES) {
-    throw new Error(`${label} troppo grande`);
+    return failure('IMAGE_TOO_LARGE', `${label} troppo grande`, step);
   }
-  const meta = await sharp(buffer).metadata();
+  let meta;
+  try {
+    meta = await sharp(buffer).metadata();
+  } catch {
+    return failure('IMAGE_INVALID', `${label} non è un'immagine valida`, step);
+  }
   if (!meta.width || !meta.height) {
-    throw new Error(`${label} non è un'immagine valida`);
+    return failure('IMAGE_INVALID', `${label} non è un'immagine valida`, step);
   }
-  if (meta.width < MIN_DIMENSION || meta.height < MIN_DIMENSION) {
-    throw new Error(`${label}: risoluzione troppo bassa`);
+  if (Math.max(meta.width, meta.height) < minSide) {
+    return failure('IMAGE_LOW_RESOLUTION', `${label}: risoluzione troppo bassa`, step);
   }
+  return null;
 }
 
 /**
- * Verifica età in RAM: OCR Tesseract + face embedding Human. Nessun salvataggio biometrico.
+ * Verifica età e identità interamente in RAM: MRZ/OCR (Tesseract), volto (Human), liveness passiva.
+ * Nessun buffer o embedding viene persistito: tutto viene azzerato nel `finally`.
  */
 async function verifyAgeInVolatileMemory({
+  documentFront,
   documentBuffer,
+  documentBack,
+  documentType,
   selfieBuffer,
   livenessFrames,
   birthDate,
 }) {
-  const embeddingsToPurge = [];
-  const livenessSnapshots = [];
-  let documentFace = null;
-  let selfieFace = null;
+  const cfg = getAgeVerificationConfig();
+  const snapshots = [];
+  const thumbs = [];
+  let frontBuffer = documentFront || documentBuffer;
+  let backBuffer = documentBack || null;
+  let selfie = selfieBuffer;
+  let frames = Array.isArray(livenessFrames) ? livenessFrames : null;
 
   try {
-    await assertImageBuffer(documentBuffer, 'Documento');
-    await assertImageBuffer(selfieBuffer, 'Selfie');
+    const type = resolveDocumentType(documentType, Boolean(backBuffer));
 
-    const declaredAge = parseAgeFromBirthDate(birthDate);
-    if (!declaredAge.ok) {
-      return {
-        success: false,
-        error: declaredAge.error,
-        code: declaredAge.code || 'UNDERAGE',
-      };
+    const inputProblem =
+      (await checkImage(frontBuffer, type === 'passport' ? 'Pagina dati del passaporto' : 'Fronte del documento', 'front', 400)) ||
+      (type === 'id_card' &&
+        (await checkImage(backBuffer, 'Retro del documento', 'back', 400))) ||
+      (await checkImage(selfie, 'Selfie', 'selfie', 240));
+    if (inputProblem) return inputProblem;
+
+    if (!frames || frames.length < 2) {
+      return failure('LIVENESS_FRAMES', 'Servono almeno due frame per il controllo dal vivo', 'selfie');
     }
-
-    if (!Array.isArray(livenessFrames) || livenessFrames.length < 2) {
-      return {
-        success: false,
-        error: 'Servono almeno due frame per il controllo dal vivo',
-        code: 'LIVENESS_FRAMES',
-      };
-    }
-
-    for (const frame of livenessFrames.slice(0, 5)) {
-      await assertImageBuffer(frame, 'Frame liveness');
-    }
-
-    const documentBirthDates = await recognizeDocumentBirthDates(documentBuffer);
-    const birthMatch = validateDocumentBirthDatesAgainstDeclared(
-      documentBirthDates,
-      birthDate
-    );
-    if (!birthMatch.ok) {
-      return {
-        success: false,
-        error: birthMatch.error,
-        code: birthMatch.code,
-      };
-    }
-
-    documentFace = await detectPrimaryFaceInBuffer(documentBuffer, 'Documento');
-    if (!documentFace.ok) {
-      return {
-        success: false,
-        error: documentFace.error,
-        code: documentFace.code,
-      };
-    }
-    embeddingsToPurge.push(documentFace.snapshot.embedding);
-
-    selfieFace = await detectPrimaryFaceInBuffer(selfieBuffer, 'Selfie');
-    if (!selfieFace.ok) {
-      return {
-        success: false,
-        error: selfieFace.error,
-        code: selfieFace.code,
-      };
-    }
-    embeddingsToPurge.push(selfieFace.snapshot.embedding);
-
-    const facePair = verifyFacePair(documentFace.snapshot, selfieFace.snapshot);
-    if (!facePair.ok) {
-      return {
-        success: false,
-        error: facePair.error,
-        code: facePair.code,
-      };
-    }
-
-    for (const frame of livenessFrames.slice(0, 5)) {
+    frames = frames.slice(0, cfg.livenessMaxFrames);
+    for (const frame of frames) {
       // eslint-disable-next-line no-await-in-loop
-      const detected = await detectPrimaryFaceInBuffer(frame, 'Frame liveness');
-      if (!detected.ok) {
-        return {
-          success: false,
-          error: detected.error,
-          code: detected.code,
-        };
-      }
-      embeddingsToPurge.push(detected.snapshot.embedding);
-      livenessSnapshots.push(detected.snapshot);
+      const frameProblem = await checkImage(frame, 'Frame liveness', 'selfie', 160);
+      if (frameProblem) return frameProblem;
     }
 
-    for (const snapshot of livenessSnapshots) {
-      const liveMatch = verifyFacePair(selfieFace.snapshot, snapshot);
-      if (!liveMatch.ok) {
-        return {
-          success: false,
-          error: 'Il volto nei frame dal vivo non corrisponde al selfie',
-          code: 'LIVENESS_FACE_MISMATCH',
-        };
+    const document = await analyzeDocument({
+      frontBuffer,
+      backBuffer,
+      documentType: type,
+      declaredBirthDate: birthDate,
+    });
+    if (!document.ok) return failure(document.code, document.error, document.step);
+
+    const documentFaces = await detectFaces(frontBuffer, { description: true });
+    snapshots.push(...documentFaces.faces);
+    const documentFace = selectDocumentFace(documentFaces.faces, 'Documento');
+    if (!documentFace.ok) return failure(documentFace.code, documentFace.error, 'front');
+
+    const selfieFaces = await detectFaces(selfie, { description: true, antispoof: true, maxSide: 720 });
+    snapshots.push(...selfieFaces.faces);
+    const selfieFace = selectLiveFace(selfieFaces.faces, 'Selfie');
+    if (!selfieFace.ok) return failure(selfieFace.code, selfieFace.error, 'selfie');
+
+    const pair = verifyFacePair(documentFace.snapshot, selfieFace.snapshot);
+    if (!pair.ok) return failure(pair.code, pair.error, 'selfie');
+
+    for (const frame of frames) {
+      // eslint-disable-next-line no-await-in-loop
+      thumbs.push(await frameThumb(frame));
+    }
+
+    const staticCheck = assessPassiveLiveness({ thumbs, snapshots: [] });
+    if (!staticCheck.ok) return failure(staticCheck.code, staticCheck.error, 'selfie');
+
+    const lastIndex = frames.length - 1;
+    const middleIndex = Math.floor(frames.length / 2);
+    const liveSnapshots = [selfieFace.snapshot];
+    for (let i = 0; i < frames.length; i += 1) {
+      const needsEmbedding = i === 0 || i === lastIndex;
+      // eslint-disable-next-line no-await-in-loop
+      const detected = await detectFaces(frames[i], {
+        description: needsEmbedding,
+        antispoof: i === middleIndex,
+        maxSide: 480,
+      });
+      snapshots.push(...detected.faces);
+      const liveFace = selectLiveFace(detected.faces, 'Frame liveness', {
+        requireEmbedding: needsEmbedding,
+      });
+      if (!liveFace.ok) return failure(liveFace.code, liveFace.error, 'selfie');
+      liveSnapshots.push(liveFace.snapshot);
+      if (needsEmbedding) {
+        const sameSubject = verifyFacePair(selfieFace.snapshot, liveFace.snapshot);
+        if (!sameSubject.ok) {
+          return failure(
+            'LIVENESS_FACE_MISMATCH',
+            'Il volto nei frame dal vivo non corrisponde al selfie',
+            'selfie'
+          );
+        }
       }
     }
 
-    const liveness = assessSequentialLiveness(livenessSnapshots);
-    if (!liveness.ok) {
-      return {
-        success: false,
-        error: liveness.error,
-        code: liveness.code,
-      };
-    }
+    const liveness = assessPassiveLiveness({ thumbs, snapshots: liveSnapshots });
+    if (!liveness.ok) return failure(liveness.code, liveness.error, 'selfie');
 
     const refHash = crypto
       .createHash('sha256')
-      .update(
-        `findmiss-age-v2:${Date.now()}:${crypto.randomBytes(16).toString('hex')}`
-      )
+      .update(`findmiss-age-v3:${Date.now()}:${crypto.randomBytes(16).toString('hex')}`)
       .digest('hex');
 
     return {
       success: true,
       verifiedAt: new Date(),
       ageVerificationRefHash: refHash,
+      documentType: type,
+      birthDateSource: document.source,
     };
   } finally {
-    zeroBuffer(documentBuffer);
-    zeroBuffer(selfieBuffer);
+    zeroBuffer(frontBuffer);
+    zeroBuffer(backBuffer);
+    zeroBuffer(selfie);
+    zeroBufferList(frames);
     zeroBufferList(livenessFrames);
-    disposeSnapshots(livenessSnapshots);
-    if (documentFace?.snapshot?.embedding) {
-      embeddingsToPurge.push(documentFace.snapshot.embedding);
-    }
-    if (selfieFace?.snapshot?.embedding) {
-      embeddingsToPurge.push(selfieFace.snapshot.embedding);
-    }
-    zeroEmbeddingList(embeddingsToPurge);
-    documentFace = null;
-    selfieFace = null;
-    livenessSnapshots.length = 0;
+    zeroBufferList(thumbs);
+    releaseSnapshots(snapshots);
+    snapshots.length = 0;
+    frontBuffer = null;
+    backBuffer = null;
+    selfie = null;
+    frames = null;
   }
 }
 

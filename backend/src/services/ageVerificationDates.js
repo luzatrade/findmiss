@@ -1,5 +1,5 @@
 const CALENDAR_PATTERN =
-  /\b(0?[1-9]|[12]\d|3[01])[./\-](0?[1-9]|1[0-2])[./\-]((19|20)\d{2})\b/g;
+  /\b(0?[1-9]|[12]\d|3[01])[./\-\s](0?[1-9]|1[0-2])[./\-\s]((19|20)\d{2})\b/g;
 
 function isValidCalendarParts(day, month, year) {
   const d = Number(day);
@@ -23,47 +23,26 @@ function toIsoDateString(year, month, day) {
   return `${y}-${m}-${d}`;
 }
 
-function parseMrzYyMmDd(yyMmDd) {
-  if (!/^\d{6}$/.test(yyMmDd)) return null;
-  const yy = Number(yyMmDd.slice(0, 2));
-  const mm = Number(yyMmDd.slice(2, 4));
-  const dd = Number(yyMmDd.slice(4, 6));
-  const year = yy > 30 ? 1900 + yy : 2000 + yy;
-  if (!isValidCalendarParts(dd, mm, year)) return null;
-  return toIsoDateString(year, mm, dd);
-}
-
-function extractMrzBirthDates(text) {
-  const lines = String(text || '')
-    .split('\n')
-    .map((line) => line.replace(/\s+/g, '').toUpperCase());
-  const found = new Set();
-  for (const line of lines) {
-    if (line.length < 18 || !line.includes('<')) continue;
-    for (let i = 0; i <= line.length - 6; i += 1) {
-      const segment = line.slice(i, i + 6);
-      const iso = parseMrzYyMmDd(segment);
-      if (iso) found.add(iso);
-    }
-  }
-  return [...found];
-}
-
+/** Date `DD/MM/YYYY`, `DD.MM.YYYY`, `DD-MM-YYYY`, `DD MM YYYY` stampate sul documento. */
 function extractBirthDatesFromOcrText(text) {
-  const found = new Set(extractMrzBirthDates(text));
+  const found = new Set();
   const body = String(text || '');
   let match;
   CALENDAR_PATTERN.lastIndex = 0;
   // eslint-disable-next-line no-cond-assign
   while ((match = CALENDAR_PATTERN.exec(body)) !== null) {
-    const day = match[1];
-    const month = match[2];
-    const year = match[3];
+    const [, day, month, year] = match;
     if (isValidCalendarParts(day, month, year)) {
       found.add(toIsoDateString(Number(year), Number(month), Number(day)));
     }
   }
   return [...found];
+}
+
+/** Su un fronte la data di nascita è la più vecchia fra quelle stampate (emissione/scadenza sono successive). */
+function earliestIsoDate(isoDates) {
+  if (!Array.isArray(isoDates) || isoDates.length === 0) return null;
+  return [...isoDates].sort()[0];
 }
 
 function normalizeDeclaredBirthDate(declared) {
@@ -86,27 +65,37 @@ function normalizeDeclaredBirthDate(declared) {
   return null;
 }
 
-function ageFromIsoDate(iso) {
+function ageFromIsoDate(iso, now = new Date()) {
   const [y, m, d] = iso.split('-').map(Number);
-  const birth = new Date(Date.UTC(y, m - 1, d));
-  const now = new Date();
-  let age = now.getUTCFullYear() - birth.getUTCFullYear();
-  const monthDiff = now.getUTCMonth() - birth.getUTCMonth();
-  if (monthDiff < 0 || (monthDiff === 0 && now.getUTCDate() < birth.getUTCDate())) {
+  let age = now.getUTCFullYear() - y;
+  const monthDiff = now.getUTCMonth() + 1 - m;
+  if (monthDiff < 0 || (monthDiff === 0 && now.getUTCDate() < d)) {
     age -= 1;
   }
   return age;
 }
 
-function validateAdultIsoDate(iso) {
-  const age = ageFromIsoDate(iso);
+function validateAdultIsoDate(iso, now = new Date()) {
+  const age = ageFromIsoDate(iso, now);
   if (age < 18) {
-    return { ok: false, error: 'Il documento indica un\'età inferiore a 18 anni', code: 'UNDERAGE_DOCUMENT' };
+    return {
+      ok: false,
+      error: 'Il documento indica un\'età inferiore a 18 anni',
+      code: 'UNDERAGE_DOCUMENT',
+    };
   }
   if (age > 120) {
-    return { ok: false, error: 'Data di nascita sul documento non plausibile', code: 'BIRTHDATE_IMPLAUSIBLE' };
+    return {
+      ok: false,
+      error: 'Data di nascita sul documento non plausibile',
+      code: 'BIRTHDATE_IMPLAUSIBLE',
+    };
   }
   return { ok: true, age };
+}
+
+function isPastIsoDate(iso, now = new Date()) {
+  return Date.parse(`${iso}T23:59:59Z`) < now.getTime();
 }
 
 function validateDocumentBirthDatesAgainstDeclared(documentIsoDates, declaredBirthDate) {
@@ -123,16 +112,12 @@ function validateDocumentBirthDatesAgainstDeclared(documentIsoDates, declaredBir
     return { ok: false, error: 'Data di nascita non valida', code: 'BIRTHDATE_INVALID' };
   }
 
-  const adultDates = [];
   for (const iso of documentIsoDates) {
     const adultCheck = validateAdultIsoDate(iso);
-    if (!adultCheck.ok) {
-      return adultCheck;
-    }
-    adultDates.push(iso);
+    if (!adultCheck.ok) return adultCheck;
   }
 
-  if (!adultDates.includes(declaredIso)) {
+  if (!documentIsoDates.includes(declaredIso)) {
     return {
       ok: false,
       error: 'La data sul documento non coincide con quella dichiarata',
@@ -145,10 +130,11 @@ function validateDocumentBirthDatesAgainstDeclared(documentIsoDates, declaredBir
 
 module.exports = {
   extractBirthDatesFromOcrText,
-  extractMrzBirthDates,
+  earliestIsoDate,
   normalizeDeclaredBirthDate,
   validateDocumentBirthDatesAgainstDeclared,
   validateAdultIsoDate,
   ageFromIsoDate,
+  isPastIsoDate,
   toIsoDateString,
 };

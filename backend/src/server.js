@@ -207,6 +207,47 @@ async function startServer() {
   initializeDatabase().catch((error) => {
     console.error('⚠️ Inizializzazione database in background fallita:', error.message);
   });
+
+  startAgeVerificationWarmUp();
+}
+
+// Warm-up in background: non blocca l'health check; la prima verifica attende comunque i motori.
+function startAgeVerificationWarmUp() {
+  const { getAgeVerificationConfig } = require('./config/ageVerification');
+  if (!getAgeVerificationConfig().warmupEnabled) return;
+
+  const { warmUpAgeVerificationEngines } = require('./services/ageVerificationEngines');
+  const startedAt = Date.now();
+  warmUpAgeVerificationEngines()
+    .then(() => {
+      console.log(`🧠 Motori verifica età pronti in ${Date.now() - startedAt} ms`);
+    })
+    .catch((error) => {
+      console.error('⚠️ Warm-up verifica età fallito (si riprova al primo utilizzo):', error.message);
+    });
+}
+
+function registerGracefulShutdown() {
+  let shuttingDown = false;
+  const shutdown = async (signal) => {
+    if (shuttingDown) return;
+    shuttingDown = true;
+    console.log(`${signal} ricevuto: rilascio risorse...`);
+    try {
+      const { shutdownAgeVerificationEngines } = require('./services/ageVerificationEngines');
+      await shutdownAgeVerificationEngines();
+    } catch (error) {
+      console.error('Errore rilascio motori verifica età:', error.message);
+    }
+    server.close(() => process.exit(0));
+    setTimeout(() => process.exit(0), 5000).unref();
+  };
+  process.once('SIGTERM', () => shutdown('SIGTERM'));
+  process.once('SIGINT', () => shutdown('SIGINT'));
+}
+
+if (process.env.NODE_ENV !== 'test') {
+  registerGracefulShutdown();
 }
 
 // Avvia tutto

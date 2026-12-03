@@ -8,4 +8,6 @@ export const LEGAL_DSA_CONTACT_LABEL = 'Contatto & Segnalazioni (DSA / Abusi / P
 export const LEGAL_PAGES = {
   terms: '/termini-e-condizioni',
   privacy: '/privacy-policy',
+  cookies: '/cookie-policy',
+  contentCompliance: '/conformita-contenuti',
 }

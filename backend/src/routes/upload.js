@@ -4,6 +4,8 @@ const path = require('path');
 const fs = require('fs');
 const { PrismaClient } = require('@prisma/client');
 const { authenticate, requireAdvertiser } = require('../middleware/auth');
+const { rejectIfPublisherTermsMissing } = require('../utils/publisherTerms');
+const { recordListingSecurityLog } = require('../services/listingSecurityLog');
 const { processImage } = require('../services/imageCompression');
 const { isAllowedRemoteMediaUrl } = require('../utils/remoteMediaUrl');
 
@@ -246,6 +248,11 @@ async function persistAnnouncementMedia(req, res) {
       return res.status(400).json({ success: false, error: 'Nessun file caricato' });
     }
 
+    const termsGate = rejectIfPublisherTermsMissing(req.body);
+    if (!termsGate.ok) {
+      return res.status(termsGate.status).json({ success: false, error: termsGate.error });
+    }
+
     const { announcement_id, is_reel } = req.body;
     if (!announcement_id) {
       return res.status(400).json({ success: false, error: 'announcement_id richiesto' });
@@ -325,6 +332,13 @@ async function persistAnnouncementMedia(req, res) {
       await publishReelToPublicFeed(announcement_id);
     }
 
+    await recordListingSecurityLog(prisma, req, {
+      announcementId: announcement_id,
+      userId: req.user.id,
+      termsAcceptedAt: termsGate.termsAcceptedAt,
+      termsVersion: termsGate.termsVersion,
+    });
+
     return res.json({
       success: true,
       data: createdMedia,
@@ -342,6 +356,11 @@ async function persistAnnouncementMedia(req, res) {
 
 async function registerRemoteAnnouncementMedia(req, res) {
   try {
+    const termsGate = rejectIfPublisherTermsMissing(req.body);
+    if (!termsGate.ok) {
+      return res.status(termsGate.status).json({ success: false, error: termsGate.error });
+    }
+
     const { announcement_id, is_reel, items } = req.body;
 
     if (!announcement_id) {
@@ -435,6 +454,13 @@ async function registerRemoteAnnouncementMedia(req, res) {
     if (publishedReel) {
       await publishReelToPublicFeed(announcement_id);
     }
+
+    await recordListingSecurityLog(prisma, req, {
+      announcementId: announcement_id,
+      userId: req.user.id,
+      termsAcceptedAt: termsGate.termsAcceptedAt,
+      termsVersion: termsGate.termsVersion,
+    });
 
     return res.json({
       success: true,

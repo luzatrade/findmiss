@@ -15,6 +15,7 @@ import {
   formatMediaUploadError,
 } from '../../../lib/mediaUploadFeedback'
 import PublisherContentCheckbox from '../../../components/PublisherContentCheckbox'
+import { buildPublisherTermsPayload } from '../../../lib/listingReports'
 
 const API_URL = getApiUrl()
 
@@ -189,7 +190,8 @@ export default function CreateStoryPage() {
           thumbnail_url: thumbUrl,
           text_overlay: text || null,
           text_color: textColor,
-          bg_color: bgColor
+          bg_color: bgColor,
+          ...buildPublisherTermsPayload(),
         })
       })
       

@@ -1,6 +1,9 @@
 const express = require('express');
 const { PrismaClient } = require('@prisma/client');
 const { authenticate, optionalAuth, requireAdvertiser } = require('../middleware/auth');
+const { rejectIfPublisherTermsMissing } = require('../utils/publisherTerms');
+const { recordListingSecurityLog } = require('../services/listingSecurityLog');
+const { TERMS_VERSION } = require('../config/terms');
 const { getFallbackStories } = require('../data/fallbackData');
 
 const router = express.Router();
@@ -135,6 +138,11 @@ router.post('/', authenticate, requireAdvertiser, async (req, res) => {
       });
     }
 
+    const termsGate = rejectIfPublisherTermsMissing(req.body);
+    if (!termsGate.ok) {
+      return res.status(termsGate.status).json({ success: false, error: termsGate.error });
+    }
+
     let linkedAnnouncementId = announcement_id || null;
     if (!linkedAnnouncementId) {
       const latest = await prisma.announcement.findFirst({
@@ -167,6 +175,15 @@ router.post('/', authenticate, requireAdvertiser, async (req, res) => {
         }
       }
     });
+
+    if (linkedAnnouncementId) {
+      await recordListingSecurityLog(prisma, req, {
+        announcementId: linkedAnnouncementId,
+        userId,
+        termsAcceptedAt: termsGate.termsAcceptedAt,
+        termsVersion: termsGate.termsVersion || TERMS_VERSION,
+      });
+    }
 
     res.json({ success: true, data: story });
   } catch (error) {

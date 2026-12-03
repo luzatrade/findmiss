@@ -39,6 +39,7 @@ export default function AuthPage() {
   const [pendingVerifyEmail, setPendingVerifyEmail] = useState(null)
   const [challengeToken, setChallengeToken] = useState(null)
   const [twoFactorCode, setTwoFactorCode] = useState('')
+  const [acceptedAdultDeclaration, setAcceptedAdultDeclaration] = useState(false)
   const [acceptedTerms, setAcceptedTerms] = useState(false)
   const [acceptedVexatiousClauses, setAcceptedVexatiousClauses] = useState(false)
 
@@ -53,6 +54,7 @@ export default function AuthPage() {
     setChallengeToken(null)
     setTwoFactorCode('')
     setPendingVerifyEmail(null)
+    setAcceptedAdultDeclaration(false)
     setAcceptedTerms(false)
     setAcceptedVexatiousClauses(false)
   }
@@ -241,6 +243,10 @@ export default function AuthPage() {
       return
     }
 
+    if (!acceptedAdultDeclaration) {
+      setError('Devi dichiarare di avere almeno 18 anni')
+      return
+    }
     if (!acceptedTerms) {
       setError(
         'Devi accettare Termini, Regolamento Annunci e Informativa Privacy'
@@ -257,6 +263,7 @@ export default function AuthPage() {
     
     try {
       const data = await registerApi(email, password, nickname, role, {
+        acceptedAdultDeclaration: true,
         acceptedTerms: true,
         acceptedVexatiousClauses: true,
         termsVersion: TERMS_VERSION || '1.0',
@@ -515,14 +522,24 @@ export default function AuthPage() {
                 <label className="flex items-start gap-3 cursor-pointer">
                   <input
                     type="checkbox"
+                    checked={acceptedAdultDeclaration}
+                    onChange={(e) => setAcceptedAdultDeclaration(e.target.checked)}
+                    className="mt-1 h-4 w-4 rounded border-gray-300 text-pink-500"
+                  />
+                  <span className="text-xs text-gray-700 leading-snug">
+                    Dichiaro di avere almeno 18 anni (o la maggiore età nel mio Paese) e di accedere volontariamente
+                    a un portale di annunci per adulti <strong>senza</strong> contenuti pornografici espliciti.
+                  </span>
+                </label>
+                <label className="flex items-start gap-3 cursor-pointer">
+                  <input
+                    type="checkbox"
                     checked={acceptedTerms}
                     onChange={(e) => setAcceptedTerms(e.target.checked)}
                     className="mt-1 h-4 w-4 rounded border-gray-300 text-pink-500"
                   />
                   <span className="text-xs text-gray-700 leading-snug">
-                    Dichiaro di avere almeno 18 anni (o la maggiore età nel mio Paese) e di accedere volontariamente
-                    a un portale di annunci per adulti <strong>senza</strong> contenuti pornografici espliciti. Ho
-                    letto e accetto i{' '}
+                    Ho letto e accetto i{' '}
                     <Link
                       href={LEGAL_PAGES.terms}
                       target="_blank"
@@ -540,6 +557,7 @@ export default function AuthPage() {
                     >
                       Informativa Privacy
                     </Link>
+                    .
                   </span>
                 </label>
                 <label className="flex items-start gap-3 cursor-pointer">

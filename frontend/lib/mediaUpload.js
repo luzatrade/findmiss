@@ -6,6 +6,7 @@ import {
   withInferredContentType,
 } from './normalizeUploadFile'
 import { formatMediaUploadError } from './mediaUploadFeedback'
+import { buildPublisherTermsPayload } from './listingReports'
 import { assertCanPublishFromStorage } from './roles'
 
 const API_URL = getApiUrl()
@@ -105,6 +106,7 @@ async function registerAnnouncementMedia(token, announcementId, items, { isReel 
     body: JSON.stringify({
       announcement_id: announcementId,
       is_reel: isReel,
+      ...buildPublisherTermsPayload(),
       items: items.map(({ url, thumbnail_url, type }) => ({
         url,
         thumbnail_url,
@@ -128,6 +130,10 @@ async function uploadViaRailwayMultipart(token, announcementId, files, { isReel 
   const uploadFormData = new FormData()
   files.forEach((file) => uploadFormData.append('files', file))
   uploadFormData.append('announcement_id', announcementId)
+  const terms = buildPublisherTermsPayload()
+  uploadFormData.append('terms_accepted', 'true')
+  uploadFormData.append('terms_accepted_at', terms.terms_accepted_at)
+  uploadFormData.append('terms_version', terms.terms_version)
   if (isReel) {
     uploadFormData.append('is_reel', 'true')
   }

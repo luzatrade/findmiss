@@ -28,6 +28,15 @@ export default function SiteFooter() {
             <Link href={LEGAL_PAGES.privacy} className="block text-pink-400 hover:underline">
               Privacy Policy
             </Link>
+            <Link href={LEGAL_PAGES.cookies} className="block text-pink-400 hover:underline">
+              Cookie Policy
+            </Link>
+            <Link
+              href={LEGAL_PAGES.contentCompliance}
+              className="block text-pink-400 hover:underline"
+            >
+              Conformità contenuti
+            </Link>
             <a
               href={`mailto:${LEGAL_CONTACT_EMAIL}`}
               className="block text-white font-medium hover:underline"

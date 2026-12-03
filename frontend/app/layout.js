@@ -5,6 +5,7 @@ import ClientProviders from './components/ClientProviders'
 import BottomNav from './components/BottomNav'
 import SiteFooter from '../components/SiteFooter'
 import AgeVerification from './components/AgeVerification'
+import CookieConsentBanner from '../components/CookieConsentBanner'
 import {
   buildMetadata,
   DEFAULT_DESCRIPTION,
@@ -79,6 +80,7 @@ export default function RootLayout({ children }) {
           <ErrorBoundary>
             <ClientProviders>
               <AgeVerification />
+              <CookieConsentBanner />
               <div className="min-h-screen flex flex-col">
                 {children}
                 <SiteFooter />

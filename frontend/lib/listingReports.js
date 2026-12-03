@@ -33,6 +33,15 @@ import { TERMS_VERSION } from './legal'
 
 export { TERMS_VERSION }
 
+/** Payload inviato al backend quando l'inserzionista dichiara conformità contenuti. */
+export function buildPublisherTermsPayload() {
+  return {
+    terms_accepted: true,
+    terms_accepted_at: new Date().toISOString(),
+    terms_version: TERMS_VERSION,
+  }
+}
+
 export const REASON_LABELS = Object.fromEntries(
   REPORT_REASONS.map((r) => [r.value, r.label])
 )

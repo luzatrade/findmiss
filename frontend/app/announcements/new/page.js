@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation'
 import Link from 'next/link'
 import { 
   ArrowLeft, Camera, Trash2, AlertCircle, CheckCircle2, MapPin, 
-  Loader2, Sparkles, Heart, Users, Video, Info
+  Loader2, Sparkles, Heart, Users, Video, Info, Phone
 } from 'lucide-react'
 
 import { getApiUrl } from '../../../lib/runtime-api'
@@ -53,6 +53,8 @@ export default function NewAnnouncementPage() {
     price_videochat: '',
     working_hours_start: '10:00',
     working_hours_end: '22:00',
+    phone: '',
+    phone_visible: true,
   })
   
   const [cities, setCities] = useState([])
@@ -103,6 +105,14 @@ export default function NewAnnouncementPage() {
         
         if (citiesData.success) setCities(citiesData.data || [])
         if (categoriesData.success) setCategories(categoriesData.data || [])
+
+        if (profileUser?.phone) {
+          setFormData((prev) => ({
+            ...prev,
+            phone: profileUser.phone,
+            phone_visible: profileUser.phone_visible !== false,
+          }))
+        }
       } catch (err) {
         console.error('Errore caricamento dati:', err)
       } finally {
@@ -247,6 +257,42 @@ export default function NewAnnouncementPage() {
     setIsSubmitting(true)
 
     try {
+      const phoneTrimmed = formData.phone?.trim() || ''
+      if (phoneTrimmed) {
+        const digits = phoneTrimmed.replace(/\D/g, '')
+        if (digits.length < 8 || digits.length > 15) {
+          setErrors({ submit: 'Numero di telefono non valido (8–15 cifre)' })
+          setIsSubmitting(false)
+          return
+        }
+        const profileRes = await fetch(`${API_URL}/users/profile`, {
+          method: 'PUT',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${token}`,
+          },
+          body: JSON.stringify({
+            phone: phoneTrimmed,
+            phone_visible: formData.phone_visible === true,
+          }),
+        })
+        const profileData = await profileRes.json()
+        if (!profileRes.ok || !profileData?.success) {
+          setErrors({ submit: profileData?.error || 'Impossibile salvare il telefono' })
+          setIsSubmitting(false)
+          return
+        }
+        try {
+          const stored = JSON.parse(localStorage.getItem('user') || '{}')
+          localStorage.setItem(
+            'user',
+            JSON.stringify({ ...stored, ...profileData.data })
+          )
+        } catch {
+          /* ignore */
+        }
+      }
+
       // Trova la categoria (usa category_id se disponibile, altrimenti cerca per slug)
       const selectedCategory = formData.category_id 
         ? categories.find(c => c.id === formData.category_id)
@@ -279,6 +325,7 @@ export default function NewAnnouncementPage() {
           price_videochat: formData.price_videochat ? Number(formData.price_videochat) : null,
           working_hours_start: formData.working_hours_start,
           working_hours_end: formData.working_hours_end,
+          phone_visible: formData.phone_visible === true,
           terms_accepted: true,
           terms_accepted_at: new Date().toISOString(),
           terms_version: TERMS_VERSION,
@@ -548,6 +595,38 @@ export default function NewAnnouncementPage() {
                 </div>
               </div>
 
+              {/* Telefono contatto */}
+              <div className="space-y-2">
+                <label className="text-sm font-medium text-gray-700 flex items-center gap-1">
+                  <Phone size={14} className="text-gray-500" />
+                  Telefono / WhatsApp
+                </label>
+                <input
+                  type="tel"
+                  name="phone"
+                  value={formData.phone}
+                  onChange={(e) => updateField('phone', e.target.value)}
+                  className="w-full rounded-xl border border-gray-200 px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-pink-400/50"
+                  placeholder="+39 333 1234567"
+                  autoComplete="tel"
+                />
+                <label className="flex items-start gap-2 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={formData.phone_visible}
+                    onChange={(e) => updateField('phone_visible', e.target.checked)}
+                    className="mt-0.5 h-4 w-4 rounded border-gray-300 text-pink-500"
+                  />
+                  <span className="text-xs text-gray-600 leading-snug">
+                    Mostra il numero sul profilo pubblico (chiama e WhatsApp). Puoi aggiornarlo anche in{' '}
+                    <Link href="/profile/edit" className="text-pink-600 hover:underline">
+                      Modifica profilo
+                    </Link>
+                    .
+                  </span>
+                </label>
+              </div>
+
               {/* Descrizione */}
               <div className="space-y-1">
                 <label className="text-sm font-medium text-gray-700">Descrizione *</label>
@@ -576,12 +655,11 @@ export default function NewAnnouncementPage() {
               <h2 className="text-xl font-bold text-gray-900 mb-2">Prezzi e dettagli</h2>
               <p className="text-gray-500 text-sm">Imposta le tue tariffe e orari.</p>
               <p className="text-xs text-gray-500 mt-2">
-                Capelli, servizi e disponibilità per i <strong>filtri di ricerca</strong> si impostano una
-                sola volta in{' '}
+                Capelli, servizi e disponibilità per i <strong>filtri di ricerca</strong> si impostano in{' '}
                 <Link href="/profile/edit" className="text-pink-600 font-medium hover:underline">
                   Modifica profilo
                 </Link>
-                .
+                . Il telefono si inserisce nello <strong>step Informazioni base</strong>.
               </p>
             </div>
             

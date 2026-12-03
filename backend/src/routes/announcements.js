@@ -502,7 +502,12 @@ router.get('/:id', optionalAuth, async (req, res) => {
       avgRating: Math.round(avgRating * 10) / 10, // Arrotonda a 1 decimale
       user: {
         ...announcement.user,
-        phone: announcement.user.phone_visible && announcement.user.phone ? announcement.user.phone : null
+        phone:
+          announcement.phone_visible !== false &&
+          announcement.user.phone_visible !== false &&
+          announcement.user.phone
+            ? announcement.user.phone
+            : null
       },
       userLiked
     };
@@ -628,7 +633,12 @@ router.post('/:id/contact', authenticate, async (req, res) => {
       success: true,
       data: {
         conversation_id: conversationId,
-        phone: announcement.user.phone_visible ? announcement.user.phone : null
+        phone:
+          announcement.phone_visible !== false &&
+          announcement.user.phone_visible !== false &&
+          announcement.user.phone
+            ? announcement.user.phone
+            : null
       }
     });
   } catch (error) {

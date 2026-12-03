@@ -40,6 +40,7 @@ function isEmailVerificationRequired() {
 
 const { TERMS_VERSION } = require('../config/terms');
 const { createUserWithLegalConsent } = require('../services/userLegalConsent');
+const { authSensitiveLimiter, authGeneralLimiter } = require('../middleware/rateLimit');
 
 function readBodyBoolean(body, camelKey, snakeKey) {
   if (body && body[camelKey] !== undefined) return body[camelKey];
@@ -48,7 +49,7 @@ function readBodyBoolean(body, camelKey, snakeKey) {
 }
 
 // Registrazione (anonima, solo email e password)
-router.post('/register', async (req, res) => {
+router.post('/register', authSensitiveLimiter, async (req, res) => {
   try {
     const { email, password, nickname, role } = req.body;
     const acceptedAdultDeclaration = readBodyBoolean(
@@ -165,7 +166,7 @@ router.post('/register', async (req, res) => {
 });
 
 // Login
-router.post('/login', async (req, res) => {
+router.post('/login', authSensitiveLimiter, async (req, res) => {
   try {
     const { email, password } = req.body;
 
@@ -236,7 +237,7 @@ router.post('/login', async (req, res) => {
 });
 
 // Verifica codice Authenticator dopo login admin
-router.post('/2fa/verify', async (req, res) => {
+router.post('/2fa/verify', authSensitiveLimiter, async (req, res) => {
   try {
     const { challengeToken, code } = req.body;
 
@@ -276,7 +277,7 @@ router.post('/2fa/verify', async (req, res) => {
   }
 });
 
-router.post('/verify-email', async (req, res) => {
+router.post('/verify-email', authSensitiveLimiter, async (req, res) => {
   try {
     const { token } = req.body;
     const result = await consumeEmailToken(token, PURPOSE_VERIFY);
@@ -304,7 +305,7 @@ router.post('/verify-email', async (req, res) => {
   }
 });
 
-router.post('/resend-verification', async (req, res) => {
+router.post('/resend-verification', authSensitiveLimiter, async (req, res) => {
   try {
     const email = normalizeEmail(req.body?.email);
     if (!email) {
@@ -339,7 +340,7 @@ router.post('/resend-verification', async (req, res) => {
   }
 });
 
-router.post('/forgot-password', async (req, res) => {
+router.post('/forgot-password', authSensitiveLimiter, async (req, res) => {
   try {
     const email = normalizeEmail(req.body?.email);
     if (!email) {
@@ -373,7 +374,7 @@ router.post('/forgot-password', async (req, res) => {
   }
 });
 
-router.post('/reset-password', async (req, res) => {
+router.post('/reset-password', authSensitiveLimiter, async (req, res) => {
   try {
     const { token, password } = req.body;
     if (!password || String(password).length < 8) {
@@ -405,7 +406,7 @@ router.post('/reset-password', async (req, res) => {
 });
 
 // Refresh token
-router.post('/refresh', async (req, res) => {
+router.post('/refresh', authGeneralLimiter, async (req, res) => {
   try {
     const { refreshToken } = req.body;
 
@@ -436,7 +437,7 @@ router.post('/refresh', async (req, res) => {
 });
 
 // Logout
-router.post('/logout', async (req, res) => {
+router.post('/logout', authGeneralLimiter, async (req, res) => {
   try {
     const { refreshToken } = req.body;
     if (refreshToken) {

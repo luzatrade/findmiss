@@ -58,7 +58,7 @@ const allowedVideoTypes = new Set([
   'video/x-m4v',
   'video/3gpp',
 ]);
-const MAX_FILE_SIZE_MB = Number(process.env.UPLOAD_MAX_MB) || 80;
+const MAX_FILE_SIZE_MB = Number(process.env.UPLOAD_MAX_MB) || 50;
 const MAX_FILE_SIZE_BYTES = MAX_FILE_SIZE_MB * 1024 * 1024;
 
 function defaultExtension(mimetype, originalname) {

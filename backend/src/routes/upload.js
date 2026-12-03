@@ -19,14 +19,22 @@ function isReelsAutoPublishEnabled() {
   return process.env.REELS_AUTO_PUBLISH !== 'false';
 }
 
+/** Il feed /api/reels elenca solo annunci `active` con media `is_reel`. */
 async function publishReelToPublicFeed(announcementId) {
-  if (!isReelsAutoPublishEnabled()) return;
+  const ann = await prisma.announcement.findUnique({
+    where: { id: announcementId },
+    select: { status: true },
+  });
+  if (!ann) return;
+
+  const data = { has_video: true };
+  if (ann.status !== 'suspended' && ann.status !== 'removed') {
+    data.status = 'active';
+  }
+
   await prisma.announcement.update({
     where: { id: announcementId },
-    data: {
-      status: 'active',
-      has_video: true,
-    },
+    data,
   });
 }
 
@@ -342,7 +350,7 @@ async function persistAnnouncementMedia(req, res) {
     return res.json({
       success: true,
       data: createdMedia,
-      published_to_reels: Boolean(publishedReel && isReelsAutoPublishEnabled()),
+      published_to_reels: Boolean(publishedReel),
     });
   } catch (error) {
     console.error('Errore upload media annuncio:', error);
@@ -465,7 +473,7 @@ async function registerRemoteAnnouncementMedia(req, res) {
     return res.json({
       success: true,
       data: createdMedia,
-      published_to_reels: Boolean(publishedReel && isReelsAutoPublishEnabled()),
+      published_to_reels: Boolean(publishedReel),
     });
   } catch (error) {
     console.error('Errore registrazione media remoto:', error);

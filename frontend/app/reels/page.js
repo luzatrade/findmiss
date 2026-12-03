@@ -28,6 +28,7 @@ import {
 import { syncStoredUserFromProfile } from '../../lib/syncStoredUser'
 import { canPublishContent, PUBLISHER_DENIED_MESSAGE } from '../../lib/roles'
 import PublisherContentCheckbox from '../../components/PublisherContentCheckbox'
+import { buildPublisherTermsPayload } from '../../lib/listingReports'
 
 const API_URL = getApiUrl()
 
@@ -448,7 +449,8 @@ export default function ReelsPage() {
           category_id: uploadData.category_id,
           price_1hour: 100, // Default
           age: 25, // Default
-          has_video: true
+          has_video: true,
+          ...buildPublisherTermsPayload(),
         })
       })
 

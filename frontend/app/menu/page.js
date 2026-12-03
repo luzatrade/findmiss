@@ -13,6 +13,7 @@ import {
   ArrowLeft,
   Loader2,
   Briefcase,
+  Settings,
 } from 'lucide-react';
 import { useInboxAlerts } from '../../lib/useInboxAlerts';
 import MenuAlertsBanner from '../../components/MenuAlertsBanner';

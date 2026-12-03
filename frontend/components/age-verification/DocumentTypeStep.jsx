@@ -6,14 +6,15 @@ import { DOCUMENT_TYPES } from '../../lib/age-verification/steps'
 
 const ICONS = { id_card: CreditCard, passport: BookOpen }
 
-export default function DocumentTypeStep({ onSelect }) {
+export default function DocumentTypeStep({ onSelect, facialControlEnabled = false }) {
   return (
     <div className="space-y-4">
       <div>
         <h2 className="text-xl font-bold text-gray-900">Scegli il documento</h2>
         <p className="text-sm text-gray-600 mt-1">
-          Useremo il documento per confermare che hai almeno 18 anni e un selfie con controllo dal
-          vivo (nessun confronto automatico con la foto sulla carta).
+          {facialControlEnabled
+            ? 'Useremo il documento per confermare che hai almeno 18 anni e un selfie con controllo dal vivo.'
+            : 'Useremo solo il documento per confermare che hai almeno 18 anni (controllo facciale temporaneamente in pausa).'}
         </p>
       </div>
 

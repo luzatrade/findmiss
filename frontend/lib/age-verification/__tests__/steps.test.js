@@ -2,14 +2,24 @@ import { initialWizardState, resolveRetryStep, wizardReducer } from '../steps'
 
 const blob = (name) => ({ name })
 const selfiePayload = { selfie: blob('selfie'), frames: [blob('f1'), blob('f2'), blob('f3')] }
+const withFacial = { ...initialWizardState, facialControlEnabled: true }
 
 function run(actions, start = initialWizardState) {
   return actions.reduce(wizardReducer, start)
 }
 
 describe('wizardReducer — percorsi', () => {
-  test('carta d\'identità: fronte → retro → selfie → invio', () => {
+  test('senza controllo facciale: carta fronte → retro → invio', () => {
     let state = run([{ type: 'SELECT_TYPE', documentType: 'id_card' }])
+    state = wizardReducer(state, { type: 'CAPTURED', step: 'front', blob: blob('front') })
+    expect(state.currentStep).toBe('back')
+    state = wizardReducer(state, { type: 'CAPTURED', step: 'back', blob: blob('back') })
+    expect(state.phase).toBe('submitting')
+    expect(state.currentStep).toBeNull()
+  })
+
+  test('carta d\'identità: fronte → retro → selfie → invio', () => {
+    let state = run([{ type: 'SELECT_TYPE', documentType: 'id_card' }], withFacial)
     expect(state).toMatchObject({ phase: 'capture', currentStep: 'front' })
 
     state = wizardReducer(state, { type: 'CAPTURED', step: 'front', blob: blob('front') })
@@ -21,7 +31,7 @@ describe('wizardReducer — percorsi', () => {
   })
 
   test('passaporto: pagina dati → selfie (senza retro)', () => {
-    let state = run([{ type: 'SELECT_TYPE', documentType: 'passport' }])
+    let state = run([{ type: 'SELECT_TYPE', documentType: 'passport' }], withFacial)
     state = wizardReducer(state, { type: 'CAPTURED', step: 'front', blob: blob('front') })
     expect(state.currentStep).toBe('selfie')
     state = wizardReducer(state, { type: 'CAPTURED', step: 'selfie', ...selfiePayload })
@@ -36,11 +46,14 @@ describe('wizardReducer — percorsi', () => {
 describe('wizardReducer — errori mirati', () => {
   function submitted(type = 'id_card') {
     const steps = type === 'id_card' ? ['front', 'back'] : ['front']
-    return run([
-      { type: 'SELECT_TYPE', documentType: type },
-      ...steps.map((step) => ({ type: 'CAPTURED', step, blob: blob(step) })),
-      { type: 'CAPTURED', step: 'selfie', ...selfiePayload },
-    ])
+    return run(
+      [
+        { type: 'SELECT_TYPE', documentType: type },
+        ...steps.map((step) => ({ type: 'CAPTURED', step, blob: blob(step) })),
+        { type: 'CAPTURED', step: 'selfie', ...selfiePayload },
+      ],
+      withFacial
+    )
   }
 
   test('errore sul selfie: si ripete solo il selfie, documento conservato', () => {

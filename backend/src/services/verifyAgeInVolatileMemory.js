@@ -58,8 +58,7 @@ async function checkImage(buffer, label, step, minSide) {
 }
 
 /**
- * Verifica età in RAM: MRZ/OCR (Tesseract), selfie + liveness passiva (Human). Il confronto volto
- * sul documento ↔ selfie è opzionale (default disattivato: foto CIE spesso inaffidabile).
+ * Verifica età in RAM: MRZ/OCR (Tesseract). Selfie/liveness Human in pausa (AGE_FACIAL_CONTROL_ENABLED).
  * Nessun buffer o embedding viene persistito: tutto viene azzerato nel `finally`.
  */
 async function verifyAgeInVolatileMemory({
@@ -85,18 +84,22 @@ async function verifyAgeInVolatileMemory({
     const inputProblem =
       (await checkImage(frontBuffer, type === 'passport' ? 'Pagina dati del passaporto' : 'Fronte del documento', 'front', 400)) ||
       (type === 'id_card' &&
-        (await checkImage(backBuffer, 'Retro del documento', 'back', 400))) ||
-      (await checkImage(selfie, 'Selfie', 'selfie', 240));
+        (await checkImage(backBuffer, 'Retro del documento', 'back', 400)));
     if (inputProblem) return inputProblem;
 
-    if (!frames || frames.length < 2) {
-      return failure('LIVENESS_FRAMES', 'Servono almeno due frame per il controllo dal vivo', 'selfie');
-    }
-    frames = frames.slice(0, cfg.livenessMaxFrames);
-    for (const frame of frames) {
-      // eslint-disable-next-line no-await-in-loop
-      const frameProblem = await checkImage(frame, 'Frame liveness', 'selfie', 160);
-      if (frameProblem) return frameProblem;
+    if (cfg.facialControlEnabled) {
+      const selfieProblem = await checkImage(selfie, 'Selfie', 'selfie', 240);
+      if (selfieProblem) return selfieProblem;
+
+      if (!frames || frames.length < 2) {
+        return failure('LIVENESS_FRAMES', 'Servono almeno due frame per il controllo dal vivo', 'selfie');
+      }
+      frames = frames.slice(0, cfg.livenessMaxFrames);
+      for (const frame of frames) {
+        // eslint-disable-next-line no-await-in-loop
+        const frameProblem = await checkImage(frame, 'Frame liveness', 'selfie', 160);
+        if (frameProblem) return frameProblem;
+      }
     }
 
     const document = await analyzeDocument({
@@ -106,6 +109,20 @@ async function verifyAgeInVolatileMemory({
       declaredBirthDate: birthDate,
     });
     if (!document.ok) return failure(document.code, document.error, document.step);
+
+    if (!cfg.facialControlEnabled) {
+      const refHash = crypto
+        .createHash('sha256')
+        .update(`findmiss-age-v4-doc:${Date.now()}:${crypto.randomBytes(16).toString('hex')}`)
+        .digest('hex');
+      return {
+        success: true,
+        verifiedAt: new Date(),
+        ageVerificationRefHash: refHash,
+        documentType: type,
+        birthDateSource: document.source,
+      };
+    }
 
     let documentFaceSnapshot = null;
     if (cfg.documentFaceMatchEnabled) {

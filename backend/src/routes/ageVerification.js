@@ -13,7 +13,7 @@ const {
   consumeAttempt,
   clearAttempts,
 } = require('../services/ageVerificationRateLimit');
-const { isAgeVerificationRequired } = require('../config/ageVerification');
+const { isAgeVerificationRequired, getAgeVerificationConfig } = require('../config/ageVerification');
 
 const router = express.Router();
 const prisma = new PrismaClient();
@@ -71,12 +71,15 @@ router.get('/status', authenticate, async (req, res) => {
     if (!user) {
       return res.status(404).json({ success: false, error: 'Utente non trovato' });
     }
+    const ageCfg = getAgeVerificationConfig();
     res.json({
       success: true,
       data: {
         is_adult_verified: user.is_adult_verified,
         age_verified_at: user.age_verified_at,
         required: isAgeVerificationRequired() && user.role === 'advertiser',
+        facial_control_enabled: ageCfg.facialControlEnabled,
+        document_face_match_enabled: ageCfg.documentFaceMatchEnabled,
         engines: getEngineStatus(),
       },
     });

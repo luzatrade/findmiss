@@ -18,6 +18,7 @@ router.get('/profile', authenticate, async (req, res) => {
         email: true,
         nickname: true,
         phone: true,
+        phone_visible: true,
         role: true,
         avatar_url: true,
         bio: true,
@@ -49,7 +50,7 @@ router.get('/profile', authenticate, async (req, res) => {
 // PUT /api/users/profile - Update current user profile
 router.put('/profile', authenticate, async (req, res) => {
   try {
-    const { nickname, email, phone, bio, avatar_url, advertiser_search_profile } = req.body;
+    const { nickname, email, phone, phone_visible, bio, avatar_url, advertiser_search_profile } = req.body;
 
     // Check if email is taken
     if (email && email !== req.user.email) {
@@ -80,6 +81,7 @@ router.put('/profile', authenticate, async (req, res) => {
       ...(nickname !== undefined && { nickname }),
       ...(email && { email }),
       ...(phone !== undefined && { phone }),
+      ...(phone_visible !== undefined && { phone_visible: Boolean(phone_visible) }),
       ...(bio !== undefined && { bio }),
       ...(avatar_url !== undefined && { avatar_url: avatar_url || null }),
     };
@@ -99,6 +101,7 @@ router.put('/profile', authenticate, async (req, res) => {
         email: true,
         nickname: true,
         phone: true,
+        phone_visible: true,
         role: true,
         avatar_url: true,
         bio: true,

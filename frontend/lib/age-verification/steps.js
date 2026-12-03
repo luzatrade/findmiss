@@ -80,8 +80,8 @@ export const ERROR_STEP_BY_CODE = {
 }
 
 /** Sceglie lo step da ripetere in base a `step` del server, poi al codice, poi all'ultimo step disponibile. */
-export function resolveRetryStep({ code, step }, documentType) {
-  const available = DOCUMENT_TYPES[documentType]?.steps || []
+export function resolveRetryStep({ code, step }, documentType, facialControlEnabled = false) {
+  const available = wizardSteps(documentType, facialControlEnabled)
   const mapped = ERROR_STEP_BY_CODE[code]
   if (mapped === 'terminal' || step === 'age') {
     return code === 'UNDERAGE_DOCUMENT' ? 'terminal' : 'restart'
@@ -98,16 +98,23 @@ export const initialWizardState = {
   phase: 'choose',
   documentType: null,
   currentStep: null,
+  facialControlEnabled: false,
   parts: { front: null, back: null, selfie: null, frames: [] },
   error: null,
+}
+
+/** Step del wizard: senza selfie se il controllo facciale è in pausa lato server. */
+export function wizardSteps(documentType, facialControlEnabled = false) {
+  const all = DOCUMENT_TYPES[documentType]?.steps || []
+  return facialControlEnabled ? all : all.filter((step) => step !== 'selfie')
 }
 
 function emptyParts() {
   return { front: null, back: null, selfie: null, frames: [] }
 }
 
-function firstMissingStep(documentType, parts) {
-  const steps = DOCUMENT_TYPES[documentType].steps
+function firstMissingStep(documentType, parts, facialControlEnabled) {
+  const steps = wizardSteps(documentType, facialControlEnabled)
   return steps.find((step) => (step === 'selfie' ? !parts.selfie || parts.frames.length < 2 : !parts[step])) || null
 }
 
@@ -117,13 +124,17 @@ function firstMissingStep(documentType, parts) {
  */
 export function wizardReducer(state, action) {
   switch (action.type) {
+    case 'SET_POLICY':
+      return { ...state, facialControlEnabled: Boolean(action.facialControlEnabled) }
+
     case 'SELECT_TYPE':
       if (!DOCUMENT_TYPES[action.documentType]) return state
       return {
         ...initialWizardState,
+        facialControlEnabled: state.facialControlEnabled,
         phase: 'capture',
         documentType: action.documentType,
-        currentStep: DOCUMENT_TYPES[action.documentType].steps[0],
+        currentStep: wizardSteps(action.documentType, state.facialControlEnabled)[0],
       }
 
     case 'CAPTURED': {
@@ -134,13 +145,13 @@ export function wizardReducer(state, action) {
       } else {
         parts[action.step] = action.blob
       }
-      const next = firstMissingStep(state.documentType, parts)
+      const next = firstMissingStep(state.documentType, parts, state.facialControlEnabled)
       if (next) return { ...state, parts, currentStep: next, error: null }
       return { ...state, parts, currentStep: null, phase: 'submitting', error: null }
     }
 
     case 'FAILED': {
-      const decision = resolveRetryStep(action, state.documentType)
+      const decision = resolveRetryStep(action, state.documentType, state.facialControlEnabled)
       const base = { message: action.message, code: action.code, retryAfter: action.retryAfter, status: action.status }
 
       if (decision === 'terminal') {
@@ -178,7 +189,7 @@ export function wizardReducer(state, action) {
       return { ...initialWizardState }
 
     case 'GO_BACK_STEP': {
-      const steps = DOCUMENT_TYPES[state.documentType]?.steps || []
+      const steps = wizardSteps(state.documentType, state.facialControlEnabled)
       const index = steps.indexOf(state.currentStep)
       if (index <= 0) return { ...initialWizardState }
       return { ...state, currentStep: steps[index - 1], error: null }

@@ -26,11 +26,25 @@ function clearIdleTimer() {
   }
 }
 
+function warmEngineTasks() {
+  const { facialControlEnabled } = getAgeVerificationConfig();
+  const tasks = [warmUpOcr()];
+  if (facialControlEnabled) tasks.push(warmUpFace());
+  return tasks;
+}
+
+function shutdownEngineTasks() {
+  const { facialControlEnabled } = getAgeVerificationConfig();
+  const tasks = [shutdownOcr()];
+  if (facialControlEnabled || isFaceReady()) tasks.push(shutdownFace());
+  return tasks;
+}
+
 function ensureWarm() {
   if (state.phase === 'ready') return Promise.resolve();
   if (!state.warmPromise) {
     state.phase = 'warming';
-    state.warmPromise = Promise.all([warmUpFace(), warmUpOcr()])
+    state.warmPromise = Promise.all(warmEngineTasks())
       .then(() => {
         state.phase = 'ready';
         state.lastError = null;
@@ -38,7 +52,7 @@ function ensureWarm() {
       .catch(async (error) => {
         state.phase = 'cold';
         state.lastError = error.message;
-        await Promise.all([shutdownFace(), shutdownOcr()]);
+        await Promise.all(shutdownEngineTasks());
         throw error;
       })
       .finally(() => {
@@ -51,7 +65,7 @@ function ensureWarm() {
 async function releaseEngines() {
   if (state.active > 0 || state.waiters.length > 0 || state.phase === 'warming') return;
   state.releasing = (async () => {
-    await Promise.all([shutdownFace(), shutdownOcr()]);
+    await Promise.all(shutdownEngineTasks());
     state.phase = 'cold';
   })().finally(() => {
     state.releasing = null;
@@ -118,16 +132,18 @@ async function warmUpAgeVerificationEngines() {
 async function shutdownAgeVerificationEngines() {
   clearIdleTimer();
   state.waiters.length = 0;
-  await Promise.all([shutdownFace(), shutdownOcr()]);
+  await Promise.all(shutdownEngineTasks());
   state.phase = 'cold';
 }
 
 function getEngineStatus() {
+  const { facialControlEnabled } = getAgeVerificationConfig();
   return {
     state: state.phase,
     ready: state.phase === 'ready',
     ocr_loaded: isOcrReady(),
-    face_loaded: isFaceReady(),
+    face_loaded: facialControlEnabled ? isFaceReady() : false,
+    facial_control_enabled: facialControlEnabled,
     active: state.active,
     queued: state.waiters.length,
     last_error: state.lastError,

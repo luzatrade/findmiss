@@ -38,7 +38,12 @@ function getAgeVerificationConfig() {
     livenessMaxFrames: numberFromEnv('AGE_LIVENESS_MAX_FRAMES', 4),
     rejectExpiredDocument: boolFromEnv('AGE_REJECT_EXPIRED_DOCUMENT', true),
     allowFrontOcrFallback: boolFromEnv('AGE_ALLOW_FRONT_OCR_FALLBACK', true),
-    /** Confronto embedding foto CIE/passaporto ↔ selfie: spesso fallisce sulla CIE (foto piccola/ghost). Default off. */
+    /**
+     * Controllo facciale Human (selfie, liveness, eventuale match documento). In pausa di default:
+     * solo OCR/MRZ sul documento per confermare i 18+.
+     */
+    facialControlEnabled: boolFromEnv('AGE_FACIAL_CONTROL_ENABLED', false),
+    /** Confronto embedding foto CIE/passaporto ↔ selfie (solo se facialControlEnabled). Default off. */
     documentFaceMatchEnabled: boolFromEnv('AGE_DOCUMENT_FACE_MATCH_ENABLED', false),
     maxConcurrent: numberFromEnv('AGE_MAX_CONCURRENT', 1),
     maxQueue: numberFromEnv('AGE_MAX_QUEUE', 3),

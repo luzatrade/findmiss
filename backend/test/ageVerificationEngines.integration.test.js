@@ -104,23 +104,20 @@ describeIf('motori reali di verifica età', () => {
     face.releaseSnapshots([...a.faces, ...b.faces]);
   });
 
-  test('pipeline completa: passaporto sintetico + selfie + frame → verifica 18+', async () => {
-    const { verifyAgeInVolatileMemory } = require('../src/services/verifyAgeInVolatileMemory')
-    const sample = fs.readFileSync(path.join(__dirname, 'fixtures', 'face-sample.jpg'))
-    const variant = (brightness, shift) =>
-      sharp(sample).modulate({ brightness }).extend({ left: shift, background: '#888' }).jpeg().toBuffer()
-
+  test('pipeline: solo passaporto (MRZ) → verifica 18+ senza selfie', async () => {
+    const { verifyAgeInVolatileMemory } = require('../src/services/verifyAgeInVolatileMemory');
+    const page = await renderPassportPage({ withPortrait: false });
     const input = {
       documentType: 'passport',
-      documentFront: await renderPassportPage({ withPortrait: true }),
-      selfieBuffer: Buffer.from(sample),
-      livenessFrames: [await variant(1.0, 0), await variant(1.06, 6), await variant(0.95, 12), await variant(1.03, 3)],
-    }
-    const refs = [input.documentFront, input.selfieBuffer, ...input.livenessFrames]
+      documentFront: page,
+      selfieBuffer: null,
+      livenessFrames: [],
+    };
+    const refs = [input.documentFront];
 
-    const result = await engines.runExclusive(() => verifyAgeInVolatileMemory(input))
+    const result = await engines.runExclusive(() => verifyAgeInVolatileMemory(input));
 
-    expect(result).toMatchObject({ success: true, documentType: 'passport', birthDateSource: 'mrz' })
-    for (const buffer of refs) expect(buffer.every((byte) => byte === 0)).toBe(true)
-  })
+    expect(result).toMatchObject({ success: true, documentType: 'passport', birthDateSource: 'mrz' });
+    for (const buffer of refs) expect(buffer.every((byte) => byte === 0)).toBe(true);
+  });
 });

@@ -30,12 +30,28 @@ function deferred() {
 }
 
 describe('ageVerificationEngines', () => {
+  const facialEnv = process.env.AGE_FACIAL_CONTROL_ENABLED;
+
+  afterAll(() => {
+    if (facialEnv === undefined) delete process.env.AGE_FACIAL_CONTROL_ENABLED;
+    else process.env.AGE_FACIAL_CONTROL_ENABLED = facialEnv;
+  });
+
   beforeEach(async () => {
     await shutdownAgeVerificationEngines();
     jest.clearAllMocks();
+    delete process.env.AGE_FACIAL_CONTROL_ENABLED;
   });
 
-  test('warm-up carica OCR e Human una sola volta, anche con chiamate concorrenti', async () => {
+  test('warm-up senza controllo facciale: solo OCR', async () => {
+    await warmUpAgeVerificationEngines();
+    expect(ocr.warmUpOcr).toHaveBeenCalledTimes(1);
+    expect(face.warmUpFace).not.toHaveBeenCalled();
+    expect(getEngineStatus()).toMatchObject({ facial_control_enabled: false, face_loaded: false });
+  });
+
+  test('warm-up con controllo facciale: OCR e Human una sola volta', async () => {
+    process.env.AGE_FACIAL_CONTROL_ENABLED = 'true';
     await Promise.all([warmUpAgeVerificationEngines(), warmUpAgeVerificationEngines()]);
     expect(face.warmUpFace).toHaveBeenCalledTimes(1);
     expect(ocr.warmUpOcr).toHaveBeenCalledTimes(1);
@@ -93,6 +109,7 @@ describe('ageVerificationEngines', () => {
   });
 
   test('warm-up fallito: stato cold, errore riportato e nuovo tentativo possibile', async () => {
+    process.env.AGE_FACIAL_CONTROL_ENABLED = 'true';
     face.warmUpFace.mockRejectedValueOnce(new Error('modelli mancanti'));
     await expect(warmUpAgeVerificationEngines()).rejects.toThrow('modelli mancanti');
     expect(getEngineStatus()).toMatchObject({ state: 'cold', last_error: 'modelli mancanti' });

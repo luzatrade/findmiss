@@ -58,6 +58,10 @@ export default function VerifyAgeClient() {
     fetchAgeVerificationStatus(token)
       .then((status) => {
         if (status.is_adult_verified) setAlreadyVerified(true)
+        dispatch({
+          type: 'SET_POLICY',
+          facialControlEnabled: Boolean(status.facial_control_enabled),
+        })
       })
       .catch(() => {})
       .finally(() => setLoading(false))
@@ -171,7 +175,10 @@ export default function VerifyAgeClient() {
       <main className="max-w-lg mx-auto px-4 py-6 space-y-5">
         {phase === 'choose' && (
           <>
-            <DocumentTypeStep onSelect={(type) => dispatch({ type: 'SELECT_TYPE', documentType: type })} />
+            <DocumentTypeStep
+              facialControlEnabled={state.facialControlEnabled}
+              onSelect={(type) => dispatch({ type: 'SELECT_TYPE', documentType: type })}
+            />
             <section className="bg-blue-50 border border-blue-100 rounded-2xl p-4 text-sm text-blue-900 space-y-2">
               <p className="font-semibold flex items-center gap-2">
                 <ShieldCheck size={18} />
@@ -212,7 +219,9 @@ export default function VerifyAgeClient() {
           />
         )}
 
-        {phase === 'submitting' && <ProcessingStep />}
+        {phase === 'submitting' && (
+          <ProcessingStep facialControlEnabled={state.facialControlEnabled} />
+        )}
 
         {phase === 'success' && (
           <SuccessStep

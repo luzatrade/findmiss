@@ -117,14 +117,20 @@ describe('ageVerificationDates', () => {
 });
 
 describe('verifyAgeInVolatileMemory', () => {
-  const envSnapshot = process.env.AGE_DOCUMENT_FACE_MATCH_ENABLED;
+  const envSnapshot = {
+    facial: process.env.AGE_FACIAL_CONTROL_ENABLED,
+    docMatch: process.env.AGE_DOCUMENT_FACE_MATCH_ENABLED,
+  };
 
   afterAll(() => {
-    if (envSnapshot === undefined) delete process.env.AGE_DOCUMENT_FACE_MATCH_ENABLED;
-    else process.env.AGE_DOCUMENT_FACE_MATCH_ENABLED = envSnapshot;
+    for (const [key, val] of Object.entries({ AGE_FACIAL_CONTROL_ENABLED: envSnapshot.facial, AGE_DOCUMENT_FACE_MATCH_ENABLED: envSnapshot.docMatch })) {
+      if (val === undefined) delete process.env[key];
+      else process.env[key] = val;
+    }
   });
 
   beforeEach(() => {
+    delete process.env.AGE_FACIAL_CONTROL_ENABLED;
     delete process.env.AGE_DOCUMENT_FACE_MATCH_ENABLED;
     jest.resetAllMocks();
     readMrz.mockResolvedValue(mrzResult());
@@ -142,15 +148,8 @@ describe('verifyAgeInVolatileMemory', () => {
     }));
   });
 
-  test('carta d\'identità: successo, MRZ dal retro, buffer ed embedding azzerati', async () => {
+  test('carta d\'identità: successo solo documento, buffer azzerati, Human non usato', async () => {
     const { input, refs } = await buildInput();
-    const snapshots = [];
-    detectFaces.mockImplementation(async () => {
-      const faces = [snapshot()];
-      snapshots.push(...faces);
-      return { faces, width: 640, height: 640 };
-    });
-
     const result = await verifyAgeInVolatileMemory(input);
 
     expect(result.success).toBe(true);
@@ -158,9 +157,8 @@ describe('verifyAgeInVolatileMemory', () => {
     expect(result.documentType).toBe('id_card');
     expect(result.birthDateSource).toBe('mrz');
     expect(readMrz).toHaveBeenCalledTimes(1);
+    expect(detectFaces).not.toHaveBeenCalled();
     expectAllZeroed(refs);
-    expect(snapshots.length).toBeGreaterThan(0);
-    for (const item of snapshots) expect(item.embedding.every((value) => value === 0)).toBe(true);
   });
 
   test('passaporto: MRZ letta dalla pagina dati, retro non richiesto', async () => {
@@ -228,15 +226,28 @@ describe('verifyAgeInVolatileMemory', () => {
     expect(result).toMatchObject({ success: false, code: 'DOCUMENT_EXPIRED', step: 'front' });
   });
 
-  test('senza match documento: non legge il volto sul fronte', async () => {
-    const { input, refs } = await buildInput();
-    const result = await verifyAgeInVolatileMemory(input);
-    expect(result.success).toBe(true);
-    expect(detectFaces.mock.calls[0][0]).toBe(refs[2]);
-    expect(detectFaces.mock.calls.every(([buffer]) => buffer !== refs[0])).toBe(true);
-  });
+  describe('con AGE_FACIAL_CONTROL_ENABLED=true', () => {
+    beforeEach(() => {
+      process.env.AGE_FACIAL_CONTROL_ENABLED = 'true';
+    });
 
-  test('nessun volto o più volti nel selfie: rifiuto sullo step selfie', async () => {
+    test('carta d\'identità: embedding azzerati dopo Human', async () => {
+      const { input, refs } = await buildInput();
+      const snapshots = [];
+      detectFaces.mockImplementation(async () => {
+        const faces = [snapshot()];
+        snapshots.push(...faces);
+        return { faces, width: 640, height: 640 };
+      });
+
+      const result = await verifyAgeInVolatileMemory(input);
+      expect(result.success).toBe(true);
+      expectAllZeroed(refs);
+      expect(snapshots.length).toBeGreaterThan(0);
+      for (const item of snapshots) expect(item.embedding.every((value) => value === 0)).toBe(true);
+    });
+
+    test('nessun volto o più volti nel selfie: rifiuto sullo step selfie', async () => {
     detectFaces.mockResolvedValueOnce({ faces: [], width: 480, height: 480 });
     const noFace = await runVerification();
     expect(noFace).toMatchObject({ success: false, code: 'NO_FACE', step: 'selfie' });
@@ -244,9 +255,9 @@ describe('verifyAgeInVolatileMemory', () => {
     detectFaces.mockResolvedValueOnce({ faces: [snapshot(), snapshot()], width: 480, height: 480 });
     const many = await runVerification();
     expect(many).toMatchObject({ success: false, code: 'MULTIPLE_FACES', step: 'selfie' });
-  });
+    });
 
-  test('selfie diverso nei frame liveness: rifiuto', async () => {
+    test('selfie diverso nei frame liveness: rifiuto', async () => {
     verifyFacePair.mockReturnValueOnce({ ok: true, similarity: 0.9 }).mockReturnValueOnce({
       ok: false,
       code: 'LIVENESS_FACE_MISMATCH',
@@ -255,9 +266,38 @@ describe('verifyAgeInVolatileMemory', () => {
     const result = await runVerification();
     expect(result).toMatchObject({ success: false, code: 'LIVENESS_FACE_MISMATCH', step: 'selfie' });
     expectAllZeroed(result.refs);
-  });
+    });
 
-  describe('con AGE_DOCUMENT_FACE_MATCH_ENABLED=true', () => {
+    test('frame statici identici: rifiuto prima di analizzare i volti dei frame', async () => {
+      frameThumb.mockImplementation(async () => Buffer.alloc(1024, 77));
+
+      const result = await runVerification();
+
+      expect(result).toMatchObject({ success: false, code: 'LIVENESS_STATIC_FRAME', step: 'selfie' });
+      expect(detectFaces).toHaveBeenCalledTimes(1);
+      expectAllZeroed(result.refs);
+    });
+
+    test('antispoof basso sui frame dal vivo: rifiuto liveness', async () => {
+      detectFaces.mockImplementation(async (_buffer, options = {}) => ({
+        faces: [snapshot(options.antispoof ? { real: 0.1, live: 0.2 } : {})],
+        width: 640,
+        height: 640,
+      }));
+      const result = await runVerification();
+      expect(result).toMatchObject({ success: false, code: 'LIVENESS_FAILED', step: 'selfie' });
+    });
+
+    test('buffer azzerati anche se Human va in errore', async () => {
+      detectFaces.mockRejectedValue(new Error('engine crash'));
+      const { input, refs } = await buildInput();
+
+      await expect(verifyAgeInVolatileMemory(input)).rejects.toThrow('engine crash');
+
+      expectAllZeroed(refs);
+    });
+
+    describe('con AGE_DOCUMENT_FACE_MATCH_ENABLED=true', () => {
     beforeEach(() => {
       process.env.AGE_DOCUMENT_FACE_MATCH_ENABLED = 'true';
     });
@@ -296,34 +336,6 @@ describe('verifyAgeInVolatileMemory', () => {
       expect(result).toMatchObject({ success: false, code: 'FACE_MISMATCH', step: 'selfie' });
       expectAllZeroed(result.refs);
     });
-  });
-
-  test('frame statici identici: rifiuto prima di analizzare i volti dei frame', async () => {
-    frameThumb.mockImplementation(async () => Buffer.alloc(1024, 77));
-
-    const result = await runVerification();
-
-    expect(result).toMatchObject({ success: false, code: 'LIVENESS_STATIC_FRAME', step: 'selfie' });
-    expect(detectFaces).toHaveBeenCalledTimes(1);
-    expectAllZeroed(result.refs);
-  });
-
-  test('antispoof basso sui frame dal vivo: rifiuto liveness', async () => {
-    detectFaces.mockImplementation(async (_buffer, options = {}) => ({
-      faces: [snapshot(options.antispoof ? { real: 0.1, live: 0.2 } : {})],
-      width: 640,
-      height: 640,
-    }));
-    const result = await runVerification();
-    expect(result).toMatchObject({ success: false, code: 'LIVENESS_FAILED', step: 'selfie' });
-  });
-
-  test('buffer azzerati anche se un motore va in errore', async () => {
-    detectFaces.mockRejectedValue(new Error('engine crash'));
-    const { input, refs } = await buildInput();
-
-    await expect(verifyAgeInVolatileMemory(input)).rejects.toThrow('engine crash');
-
-    expectAllZeroed(refs);
+    });
   });
 });

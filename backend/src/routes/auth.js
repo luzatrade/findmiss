@@ -51,6 +51,11 @@ function readBodyBoolean(body, camelKey, snakeKey) {
 router.post('/register', async (req, res) => {
   try {
     const { email, password, nickname, role } = req.body;
+    const acceptedAdultDeclaration = readBodyBoolean(
+      req.body,
+      'acceptedAdultDeclaration',
+      'accepted_adult_declaration'
+    );
     const acceptedTerms = readBodyBoolean(req.body, 'acceptedTerms', 'accepted_terms');
     const acceptedVexatiousClauses = readBodyBoolean(
       req.body,
@@ -80,6 +85,12 @@ router.post('/register', async (req, res) => {
       });
     }
 
+    if (acceptedAdultDeclaration !== true) {
+      return res.status(400).json({
+        success: false,
+        error: 'Devi dichiarare di avere almeno 18 anni per registrarti',
+      });
+    }
     if (acceptedTerms !== true) {
       return res.status(400).json({
         success: false,
@@ -114,6 +125,7 @@ router.post('/register', async (req, res) => {
         is_verified: false,
       },
       termsVersion: String(termsVersion),
+      adultDeclarationAt: new Date().toISOString(),
     });
 
     if (isEmailVerificationRequired()) {

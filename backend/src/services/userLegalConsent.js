@@ -24,10 +24,11 @@ function getConsentRequestMetadata(req) {
 /**
  * Crea l'utente e il record UserLegalConsent in una singola transazione atomica.
  */
-async function createUserWithLegalConsent(prisma, req, { userData, termsVersion }) {
+async function createUserWithLegalConsent(prisma, req, { userData, termsVersion, adultDeclarationAt }) {
   const version = termsVersion || TERMS_VERSION;
   const now = new Date();
   const { ipAddress, userAgent } = getConsentRequestMetadata(req);
+  const adultAt = adultDeclarationAt ? new Date(adultDeclarationAt) : now;
 
   return prisma.$transaction(async (tx) => {
     const user = await tx.user.create({
@@ -39,6 +40,7 @@ async function createUserWithLegalConsent(prisma, req, { userData, termsVersion 
       data: {
         user_id: user.id,
         terms_version: version,
+        accepted_adult_declaration_at: adultAt,
         accepted_terms_at: now,
         accepted_vexatious_clauses_at: now,
         ip_address: ipAddress,

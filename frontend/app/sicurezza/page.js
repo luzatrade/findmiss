@@ -1,5 +1,5 @@
 import Link from 'next/link'
-import { LEGAL_CONTACT_EMAIL } from '../../lib/legal'
+import { LEGAL_CONTACT_EMAIL, LEGAL_PAGES } from '../../lib/legal'
 import { HOSTING_ROLE_SHORT } from '../../lib/hostingCopy'
 
 export default function SicurezzaPage() {
@@ -25,7 +25,11 @@ export default function SicurezzaPage() {
           <h2 className="text-base font-semibold text-gray-900 mb-2">Contenuti e responsabilità</h2>
           <p>
             Gli inserzionisti sono responsabili di quanto pubblicano. Sono vietati contenuti illegali, nudità esplicita,
-            materiale pornografico, atti sessuali e contenuti che violano diritti di terzi. {HOSTING_ROLE_SHORT}
+            materiale pornografico, atti sessuali e contenuti che violano diritti di terzi. {HOSTING_ROLE_SHORT}{' '}
+            <Link href={LEGAL_PAGES.contentCompliance} className="text-pink-600 underline">
+              Dettaglio conformità contenuti
+            </Link>
+            .
           </p>
         </section>
         <section className="bg-white rounded-2xl border border-gray-200 p-5 shadow-sm">

@@ -36,6 +36,19 @@ export default function PolicyPage() {
               — divieto di nudità esplicita e materiale pornografico, hosting, segnalazioni.
             </li>
             <li>
+              <Link href={LEGAL_PAGES.cookies} className="text-pink-600 font-semibold hover:underline inline-flex items-center gap-1">
+                Cookie Policy <ExternalLink size={14} />
+              </Link>
+            </li>
+            <li>
+              <Link
+                href={LEGAL_PAGES.contentCompliance}
+                className="text-pink-600 font-semibold hover:underline inline-flex items-center gap-1"
+              >
+                Conformità contenuti e tutela minori <ExternalLink size={14} />
+              </Link>
+            </li>
+            <li>
               <Link href="/sicurezza" className="text-pink-600 font-semibold hover:underline">
                 Sicurezza e tutela 18+
               </Link>

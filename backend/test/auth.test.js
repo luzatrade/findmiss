@@ -41,10 +41,21 @@ describe('Auth Routes', () => {
     email: 'consent-test@example.com',
     password: 'validpassword123',
     nickname: 'testnick',
+    acceptedAdultDeclaration: true,
     acceptedTerms: true,
     acceptedVexatiousClauses: true,
     termsVersion: '1.0',
   };
+
+  test('POST /auth/register requires acceptedAdultDeclaration', async () => {
+    const response = await request(app)
+      .post('/auth/register')
+      .send({ ...validRegisterBase, acceptedAdultDeclaration: false });
+
+    expect(response.status).toBe(400);
+    expect(response.body.success).toBe(false);
+    expect(response.body.error).toMatch(/18 anni/i);
+  });
 
   test('POST /auth/register requires acceptedTerms', async () => {
     const response = await request(app)

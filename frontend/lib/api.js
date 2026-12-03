@@ -66,7 +66,12 @@ export async function register(
   password,
   nickname,
   role = 'user',
-  { acceptedTerms, acceptedVexatiousClauses, termsVersion = '1.0' } = {}
+  {
+    acceptedAdultDeclaration,
+    acceptedTerms,
+    acceptedVexatiousClauses,
+    termsVersion = '1.0',
+  } = {}
 ) {
   const response = await fetch(`${API_URL}/auth/register`, {
     method: 'POST',
@@ -76,6 +81,7 @@ export async function register(
       password,
       nickname,
       role,
+      acceptedAdultDeclaration: acceptedAdultDeclaration === true,
       acceptedTerms: acceptedTerms === true,
       acceptedVexatiousClauses: acceptedVexatiousClauses === true,
       termsVersion,

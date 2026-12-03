@@ -459,6 +459,7 @@ model UserLegalConsent {
   id                           String   @id @default(uuid())
   user_id                      String
   terms_version                String   @default("1.0")
+  accepted_adult_declaration_at DateTime?
   accepted_terms_at            DateTime
   accepted_vexatious_clauses_at DateTime
   ip_address                   String?

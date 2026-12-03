@@ -29,6 +29,10 @@ yarn-error.log*
 findmiss-*.json
 **/google-indexing*.json
 
+# Railway / deploy notes with real credentials (use RAILWAY_VARIABLES.example.txt)
+RAILWAY_VARIABLES.txt
+**/RAILWAY_VARIABLES.txt
+
 # Local env files
 .env
 .env.local

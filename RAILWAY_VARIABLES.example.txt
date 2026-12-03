@@ -1,0 +1,9 @@
+# Copia questi nomi in Railway → servizio backend → Variables.
+# NON committare valori reali. Usa password/secret generati e ruotali periodicamente.
+
+DATABASE_URL=postgresql://USER:PASSWORD@HOST:PORT/railway
+JWT_SECRET=
+JWT_REFRESH_SECRET=
+NODE_ENV=production
+PORT=3001
+CORS_ORIGIN=https://findmiss.it,https://www.findmiss.it,https://findmiss.vercel.app

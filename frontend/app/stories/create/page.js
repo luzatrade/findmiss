@@ -2,7 +2,7 @@
 import { useState, useRef, useEffect } from 'react'
 import { useRouter } from 'next/navigation'
 import Link from 'next/link'
-import { ArrowLeft, Camera, Image, X, Loader2, Upload, Type, Palette } from 'lucide-react'
+import { ArrowLeft, Camera, Image, Loader2, Type, Palette } from 'lucide-react'
 
 import { getApiUrl } from '../../../lib/runtime-api'
 import { buildAuthHref } from '../../../lib/authRedirect'
@@ -111,11 +111,11 @@ export default function CreateStoryPage() {
     } catch (err) {
       const name = err?.name || ''
       if (name === 'NotAllowedError' || name === 'PermissionDeniedError') {
-        setError('Permesso fotocamera negato. Consenti l’accesso nelle impostazioni del browser o usa “Galleria / fotocamera”.')
+        setError('Permesso fotocamera negato. Consenti l’accesso nelle impostazioni del browser o usa Galleria.')
       } else if (name === 'NotFoundError') {
-        setError('Nessuna fotocamera trovata. Usa “Carica dalla galleria”.')
+        setError('Nessuna fotocamera trovata. Usa Galleria per caricare un file.')
       } else {
-        setError('Impossibile aprire la fotocamera. Prova “Galleria / fotocamera” sotto.')
+        setError('Impossibile aprire la fotocamera. Usa Galleria o riprova.')
       }
       cameraCaptureInputRef.current?.click()
     }
@@ -294,22 +294,10 @@ export default function CreateStoryPage() {
                 <Camera size={24} className="text-pink-500" />
               </div>
               <div className="text-left">
-                <p className="font-bold">Scatta una foto</p>
-                <p className="text-sm text-gray-400">Fotocamera live (consigliato su PC)</p>
-              </div>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => cameraCaptureInputRef.current?.click()}
-              className="w-full p-5 bg-gray-900 rounded-2xl flex items-center gap-4 hover:bg-gray-800 transition"
-            >
-              <div className="w-14 h-14 bg-rose-500/20 rounded-full flex items-center justify-center">
-                <Camera size={24} className="text-rose-400" />
-              </div>
-              <div className="text-left">
-                <p className="font-bold">Galleria / fotocamera</p>
-                <p className="text-sm text-gray-400">Migliore su iPhone e Android</p>
+                <p className="font-bold">Fotocamera</p>
+                <p className="text-sm text-gray-400">
+                  Scatta una foto (anteprima live su PC, app fotocamera su telefono)
+                </p>
               </div>
             </button>
 
@@ -322,8 +310,8 @@ export default function CreateStoryPage() {
                 <Image size={24} className="text-purple-500" />
               </div>
               <div className="text-left">
-                <p className="font-bold">Carica dalla galleria</p>
-                <p className="text-sm text-gray-400">Foto o video</p>
+                <p className="font-bold">Galleria</p>
+                <p className="text-sm text-gray-400">Scegli foto o video dal dispositivo</p>
               </div>
             </button>
             

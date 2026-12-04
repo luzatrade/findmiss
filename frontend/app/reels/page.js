@@ -29,6 +29,9 @@ import { syncStoredUserFromProfile } from '../../lib/syncStoredUser'
 import { canPublishContent, PUBLISHER_DENIED_MESSAGE } from '../../lib/roles'
 import PublisherContentCheckbox from '../../components/PublisherContentCheckbox'
 import { buildPublisherTermsPayload } from '../../lib/listingReports'
+import { VideoTrimRequiredError } from '../../lib/mediaUpload'
+import VideoTrimModal from '../../components/VideoTrimModal'
+import { MAX_VIDEO_INPUT_MB } from '../../lib/mediaLimits'
 
 const API_URL = getApiUrl()
 
@@ -67,6 +70,7 @@ export default function ReelsPage() {
   const [uploadPhase, setUploadPhase] = useState('')
   const [uploadError, setUploadError] = useState('')
   const [contentDeclarationAccepted, setContentDeclarationAccepted] = useState(false)
+  const [videoTrimRequest, setVideoTrimRequest] = useState(null)
 
   const containerRef = useRef(null)
   const videoRefs = useRef({})
@@ -376,13 +380,120 @@ export default function ReelsPage() {
     }
   }
 
-  const handleUploadReel = async () => {
+  const executeReelUpload = async (videoTrimStartSec) => {
     const token = localStorage.getItem('token')
     if (!token) {
       router.push('/auth')
       return
     }
 
+    const onUploadProgress = ({ percentage, phase }) => {
+      if (typeof percentage === 'number') setUploadProgress(percentage)
+      if (phase) setUploadPhase(phase)
+    }
+
+    const uploadOpts = { onUploadProgress, videoTrimStartSec }
+
+    if (uploadData.announcement_id) {
+      const result = await uploadReelToAnnouncement(
+        token,
+        uploadData.announcement_id,
+        uploadData.video,
+        uploadOpts
+      )
+      setShowUploadModal(false)
+      setUploadData({
+        video: null,
+        title: '',
+        description: '',
+        city_id: '',
+        category_id: '',
+        announcement_id: '',
+      })
+      void loadReels()
+      showToast({
+        type: 'success',
+        message: buildMediaUploadSuccessMessage({
+          kind: 'reel',
+          count: 1,
+          publishedToReels: Boolean(result?.publishedToReels),
+        }),
+        duration: 6000,
+      })
+      return
+    }
+
+    if (!uploadData.title.trim()) {
+      setUploadError('Inserisci un titolo')
+      return
+    }
+    if (!uploadData.city_id) {
+      setUploadError('Seleziona una città')
+      return
+    }
+    if (!uploadData.category_id) {
+      setUploadError('Seleziona una categoria')
+      return
+    }
+
+    const announcementRes = await fetch(`${API_URL}/announcements`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${token}`,
+      },
+      body: JSON.stringify({
+        title: uploadData.title,
+        stage_name: uploadData.title,
+        description: uploadData.description || uploadData.title,
+        city_id: uploadData.city_id,
+        category_id: uploadData.category_id,
+        price_1hour: 100,
+        age: 25,
+        has_video: true,
+        ...buildPublisherTermsPayload(),
+      }),
+    })
+
+    const announcementData = await announcementRes.json()
+
+    if (announcementData.success && announcementData.data?.id) {
+      const result = await uploadReelToAnnouncement(
+        token,
+        announcementData.data.id,
+        uploadData.video,
+        uploadOpts
+      )
+
+      setShowUploadModal(false)
+      setUploadData({
+        video: null,
+        title: '',
+        description: '',
+        city_id: '',
+        category_id: '',
+        announcement_id: '',
+      })
+
+      void loadReels()
+      showToast({
+        type: 'success',
+        message: buildMediaUploadSuccessMessage({
+          kind: 'reel',
+          count: 1,
+          announcementStatus: announcementData.data?.status,
+          publishedToReels: Boolean(result?.publishedToReels),
+        }),
+        duration: 6000,
+      })
+    } else {
+      const message = announcementData.error || 'Errore nella pubblicazione'
+      setUploadError(message)
+      showToast({ type: 'error', message, duration: 6000 })
+    }
+  }
+
+  const handleUploadReel = async () => {
     if (!uploadData.video) {
       setUploadError('Seleziona un video')
       return
@@ -393,115 +504,39 @@ export default function ReelsPage() {
     }
     setIsUploading(true)
     setUploadProgress(0)
-    setUploadPhase('upload')
+    setUploadPhase('optimize')
     setUploadError('')
 
-    const onUploadProgress = ({ percentage, phase }) => {
-      if (typeof percentage === 'number') setUploadProgress(percentage)
-      if (phase) setUploadPhase(phase)
-    }
-
     try {
-      if (uploadData.announcement_id) {
-        const result = await uploadReelToAnnouncement(
-          token,
-          uploadData.announcement_id,
-          uploadData.video,
-          { onUploadProgress }
-        )
-        setShowUploadModal(false)
-        setUploadData({
-          video: null,
-          title: '',
-          description: '',
-          city_id: '',
-          category_id: '',
-          announcement_id: '',
-        })
-        void loadReels()
-        showToast({
-          type: 'success',
-          message: buildMediaUploadSuccessMessage({
-            kind: 'reel',
-            count: 1,
-            publishedToReels: Boolean(result?.publishedToReels),
-          }),
-          duration: 6000,
-        })
-        return
-      }
-
-      if (!uploadData.title.trim()) {
-        setUploadError('Inserisci un titolo')
-        return
-      }
-      if (!uploadData.city_id) {
-        setUploadError('Seleziona una città')
-        return
-      }
-      if (!uploadData.category_id) {
-        setUploadError('Seleziona una categoria')
-        return
-      }
-
-      // 1. Crea annuncio
-      const announcementRes = await fetch(`${API_URL}/announcements`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${token}`
-        },
-        body: JSON.stringify({
-          title: uploadData.title,
-          stage_name: uploadData.title,
-          description: uploadData.description || uploadData.title,
-          city_id: uploadData.city_id,
-          category_id: uploadData.category_id,
-          price_1hour: 100, // Default
-          age: 25, // Default
-          has_video: true,
-          ...buildPublisherTermsPayload(),
-        })
-      })
-
-      const announcementData = await announcementRes.json()
-
-      if (announcementData.success && announcementData.data?.id) {
-        const result = await uploadReelToAnnouncement(
-          token,
-          announcementData.data.id,
-          uploadData.video,
-          { onUploadProgress }
-        )
-
-        setShowUploadModal(false)
-        setUploadData({
-          video: null,
-          title: '',
-          description: '',
-          city_id: '',
-          category_id: '',
-          announcement_id: '',
-        })
-
-        void loadReels()
-        showToast({
-          type: 'success',
-          message: buildMediaUploadSuccessMessage({
-            kind: 'reel',
-            count: 1,
-            announcementStatus: announcementData.data?.status,
-            publishedToReels: Boolean(result?.publishedToReels),
-          }),
-          duration: 6000,
-        })
-      } else {
-        const message = announcementData.error || 'Errore nella pubblicazione'
-        setUploadError(message)
-        showToast({ type: 'error', message, duration: 6000 })
-      }
+      await executeReelUpload(undefined)
     } catch (error) {
+      if (error instanceof VideoTrimRequiredError) {
+        setVideoTrimRequest({ file: error.file, durationSec: error.durationSec })
+        return
+      }
       console.error('Errore upload:', error)
+      const message = formatMediaUploadError(error)
+      setUploadError(message)
+      showToast({ type: 'error', message, duration: 7000 })
+    } finally {
+      setIsUploading(false)
+      setUploadProgress(0)
+      setUploadPhase('')
+    }
+  }
+
+  const handleVideoTrimConfirm = async (startSec) => {
+    setIsUploading(true)
+    setUploadProgress(0)
+  setUploadPhase('optimize')
+    try {
+      await executeReelUpload(startSec)
+      setVideoTrimRequest(null)
+    } catch (error) {
+      if (error instanceof VideoTrimRequiredError) {
+        setVideoTrimRequest({ file: error.file, durationSec: error.durationSec })
+        return
+      }
       const message = formatMediaUploadError(error)
       setUploadError(message)
       showToast({ type: 'error', message, duration: 7000 })
@@ -1005,8 +1040,8 @@ export default function ReelsPage() {
                   </span>
                 </button>
                 <p className="text-xs text-gray-500 mt-2">
-                  Per caricare più in fretta usa MP4 corti (idealmente sotto 25MB). Oltre 8MB
-                  l&apos;upload usa più parti in parallelo.
+                  Max {MAX_VIDEO_INPUT_MB} MB in ingresso, max 15 secondi (selezioni il clip se il video
+                  è più lungo). Verrà compresso automaticamente prima del caricamento.
                 </p>
               </div>
 
@@ -1110,9 +1145,11 @@ export default function ReelsPage() {
                   <p className="text-xs text-gray-400 text-center">
                     {uploadPhase === 'save'
                       ? 'Salvataggio sul profilo…'
-                      : uploadProgress > 0
-                        ? `Upload video ${uploadProgress}%`
-                        : 'Preparazione upload…'}
+                      : uploadPhase === 'optimize' || uploadPhase === 'video' || uploadPhase === 'image'
+                        ? 'Ottimizzazione media…'
+                        : uploadProgress > 0
+                          ? `Upload ${uploadProgress}%`
+                          : 'Preparazione…'}
                   </p>
                 </div>
               )}
@@ -1136,6 +1173,15 @@ export default function ReelsPage() {
           </div>
         </div>
       )}
+
+      <VideoTrimModal
+        open={Boolean(videoTrimRequest)}
+        file={videoTrimRequest?.file}
+        durationSec={videoTrimRequest?.durationSec || 0}
+        busy={isUploading}
+        onCancel={() => setVideoTrimRequest(null)}
+        onConfirm={handleVideoTrimConfirm}
+      />
     </div>
   )
 }

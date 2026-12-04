@@ -1,9 +1,9 @@
 import {
   validateMediaFile,
   prepareMediaFileForUpload,
-  REEL_MAX_VIDEO_MB,
   DEFAULT_MAX_VIDEO_MB,
 } from '../media'
+import { MAX_IMAGE_INPUT_MB } from '../mediaLimits'
 
 describe('validateMediaFile', () => {
   test('accepts video with empty MIME but .mp4 extension', () => {
@@ -28,14 +28,11 @@ describe('validateMediaFile', () => {
     expect(validateMediaFile(file)).toMatch(new RegExp(`max ${DEFAULT_MAX_VIDEO_MB}MB`))
   })
 
-  test('reel limit is stricter than default video limit', () => {
-    const bytes = (REEL_MAX_VIDEO_MB + 2) * 1024 * 1024
-    const file = new File([new Uint8Array(8)], 'reel.mp4', { type: 'video/mp4' })
+  test('rejects image above ingress limit', () => {
+    const bytes = (MAX_IMAGE_INPUT_MB + 1) * 1024 * 1024
+    const file = new File([new Uint8Array(8)], 'big.jpg', { type: 'image/jpeg' })
     Object.defineProperty(file, 'size', { value: bytes })
-    expect(validateMediaFile(file, { maxVideoMb: REEL_MAX_VIDEO_MB })).toMatch(
-      new RegExp(`max ${REEL_MAX_VIDEO_MB}MB`)
-    )
-    expect(validateMediaFile(file)).toBeNull()
+    expect(validateMediaFile(file)).toMatch(new RegExp(`max ${MAX_IMAGE_INPUT_MB}MB`))
   })
 })
 

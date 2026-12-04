@@ -1,5 +1,10 @@
 import { getApiOrigin, toAbsoluteMediaUrl } from './runtime-api'
 import { inferUploadContentType, withInferredContentType } from './normalizeUploadFile'
+import {
+  MAX_IMAGE_INPUT_MB,
+  MAX_VIDEO_INPUT_MB,
+  REEL_MAX_VIDEO_MB,
+} from './mediaLimits'
 
 export const MEDIA_SIZES = {
   card: '(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 280px',
@@ -7,10 +12,8 @@ export const MEDIA_SIZES = {
   hero: '100vw',
 }
 
-/** Limite video annunci/foto (compromesso tra qualità e tempi di upload). */
-export const DEFAULT_MAX_VIDEO_MB = 50
-/** Reel: leggermente sotto il massimo generale per feed più veloce. */
-export const REEL_MAX_VIDEO_MB = 45
+export { MAX_IMAGE_INPUT_MB, MAX_VIDEO_INPUT_MB, REEL_MAX_VIDEO_MB } from './mediaLimits'
+export const DEFAULT_MAX_VIDEO_MB = MAX_VIDEO_INPUT_MB
 
 export function pickMediaUrl(media, variant = 'auto', apiOrigin = getApiOrigin()) {
   if (!media) return null
@@ -51,7 +54,10 @@ export function getPrimaryMedia(announcement) {
  */
 export function validateMediaFile(
   file,
-  { maxImageMb = 12, maxVideoMb = DEFAULT_MAX_VIDEO_MB } = {}
+  {
+    maxImageMb = MAX_IMAGE_INPUT_MB,
+    maxVideoMb = MAX_VIDEO_INPUT_MB,
+  } = {}
 ) {
   if (!file) return 'Seleziona un file'
 

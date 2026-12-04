@@ -7,7 +7,9 @@ import { ArrowLeft, Camera, Image, Loader2 } from 'lucide-react'
 import { getApiUrl } from '../../../lib/runtime-api'
 import { buildAuthHref } from '../../../lib/authRedirect'
 import { syncStoredUserFromProfile } from '../../../lib/syncStoredUser'
-import { uploadPublicMediaFile } from '../../../lib/mediaUpload'
+import { uploadPublicMediaFile, VideoTrimRequiredError } from '../../../lib/mediaUpload'
+import VideoTrimModal from '../../../components/VideoTrimModal'
+import { MAX_VIDEO_DURATION_SEC } from '../../../lib/mediaLimits'
 import { inferUploadContentType } from '../../../lib/normalizeUploadFile'
 import { useToast } from '../../../components/ToastProvider'
 import {
@@ -36,6 +38,7 @@ export default function CreateStoryPage() {
   const [cameraStream, setCameraStream] = useState(null)
   
   const [contentDeclarationAccepted, setContentDeclarationAccepted] = useState(false)
+  const [videoTrimRequest, setVideoTrimRequest] = useState(null)
 
   useEffect(() => {
     const token = localStorage.getItem('token')
@@ -156,6 +159,55 @@ export default function CreateStoryPage() {
     setStep('edit')
   }
 
+  const publishStory = async (videoTrimStartSec) => {
+    const token = localStorage.getItem('token')
+
+    const uploaded = await uploadPublicMediaFile(token, mediaFile, { videoTrimStartSec })
+    const mediaUrl = uploaded.url
+    const thumbUrl = uploaded.thumbnail_url || uploaded.url
+    const duration =
+      uploaded.duration_seconds ||
+      (mediaType === 'video' ? MAX_VIDEO_DURATION_SEC : 5)
+
+    const storyRes = await fetch(`${API_URL}/stories`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${token}`,
+      },
+      body: JSON.stringify({
+        type: mediaType,
+        media_url: mediaUrl,
+        thumbnail_url: thumbUrl,
+        duration,
+        ...buildPublisherTermsPayload(),
+      }),
+    })
+
+    const storyData = await storyRes.json()
+
+    if (storyData.success) {
+      showToast({
+        type: 'success',
+        message: buildMediaUploadSuccessMessage({ kind: 'story', count: 1 }),
+        duration: 5000,
+      })
+      let userId = null
+      try {
+        userId = JSON.parse(localStorage.getItem('user') || '{}').id
+      } catch {
+        userId = null
+      }
+      if (userId) {
+        router.push(`/stories?user=${userId}`)
+      } else {
+        router.push('/')
+      }
+    } else {
+      throw new Error(storyData.error || 'Errore creazione storia')
+    }
+  }
+
   const uploadStory = async () => {
     if (!mediaFile) return
     if (!contentDeclarationAccepted) {
@@ -165,52 +217,33 @@ export default function CreateStoryPage() {
 
     setIsUploading(true)
     setError(null)
-    
-    try {
-      const token = localStorage.getItem('token')
-      
-      const uploaded = await uploadPublicMediaFile(token, mediaFile)
-      const mediaUrl = uploaded.url
-      const thumbUrl = uploaded.thumbnail_url || uploaded.url
 
-      // Create story
-      const storyRes = await fetch(`${API_URL}/stories`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${token}`
-        },
-        body: JSON.stringify({
-          type: mediaType,
-          media_url: mediaUrl,
-          thumbnail_url: thumbUrl,
-          ...buildPublisherTermsPayload(),
-        })
-      })
-      
-      const storyData = await storyRes.json()
-      
-      if (storyData.success) {
-        showToast({
-          type: 'success',
-          message: buildMediaUploadSuccessMessage({ kind: 'story', count: 1 }),
-          duration: 5000,
-        })
-        let userId = null
-        try {
-          userId = JSON.parse(localStorage.getItem('user') || '{}').id
-        } catch {
-          userId = null
-        }
-        if (userId) {
-          router.push(`/stories?user=${userId}`)
-        } else {
-          router.push('/')
-        }
-      } else {
-        throw new Error(storyData.error || 'Errore creazione storia')
-      }
+    try {
+      await publishStory(undefined)
     } catch (err) {
+      if (err instanceof VideoTrimRequiredError) {
+        setVideoTrimRequest({ file: err.file, durationSec: err.durationSec })
+        return
+      }
+      const message = formatMediaUploadError(err)
+      setError(message)
+      showToast({ type: 'error', message, duration: 7000 })
+    } finally {
+      setIsUploading(false)
+    }
+  }
+
+  const handleVideoTrimConfirm = async (startSec) => {
+    setIsUploading(true)
+    setError(null)
+    try {
+      await publishStory(startSec)
+      setVideoTrimRequest(null)
+    } catch (err) {
+      if (err instanceof VideoTrimRequiredError) {
+        setVideoTrimRequest({ file: err.file, durationSec: err.durationSec })
+        return
+      }
       const message = formatMediaUploadError(err)
       setError(message)
       showToast({ type: 'error', message, duration: 7000 })
@@ -382,6 +415,14 @@ export default function CreateStoryPage() {
           </div>
         </div>
       )}
+      <VideoTrimModal
+        open={Boolean(videoTrimRequest)}
+        file={videoTrimRequest?.file}
+        durationSec={videoTrimRequest?.durationSec || 0}
+        busy={isUploading}
+        onCancel={() => setVideoTrimRequest(null)}
+        onConfirm={handleVideoTrimConfirm}
+      />
     </div>
   )
 }

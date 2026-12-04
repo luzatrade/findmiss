@@ -8,10 +8,15 @@ import {
 import { formatMediaUploadError } from './mediaUploadFeedback'
 import { buildPublisherTermsPayload } from './listingReports'
 import { assertCanPublishFromStorage } from './roles'
+import {
+  optimizeMediaForStorage,
+  VideoTrimRequiredError,
+} from './optimizeMediaForStorage'
+
+export { VideoTrimRequiredError }
 
 const API_URL = getApiUrl()
 
-/** Oltre questa soglia l’upload Blob usa parti parallele (più stabile su mobile). */
 const MULTIPART_MIN_BYTES = 8 * 1024 * 1024
 
 const PERSISTENT_MEDIA_ERROR =
@@ -39,6 +44,12 @@ export function shouldUseVercelBlob() {
 function assertProductionUsesPersistentStorage() {
   if (isFindMissProduction() && !shouldUseVercelBlob()) {
     throw new Error(PERSISTENT_MEDIA_ERROR)
+  }
+}
+
+function assertBrowserOptimization() {
+  if (typeof window === 'undefined') {
+    throw new Error('Ottimizzazione media disponibile solo dal browser')
   }
 }
 
@@ -84,9 +95,9 @@ function shouldUseMultipartUpload(file) {
   return Number(file?.size) >= MULTIPART_MIN_BYTES
 }
 
-function scaleBlobUploadProgress(onUploadProgress, fileIndex, fileCount) {
+function scaleBlobUploadProgress(onUploadProgress, fileIndex, fileCount, phaseWeight = 0.45) {
   if (!onUploadProgress) return undefined
-  const fileShare = 92 / Math.max(fileCount, 1)
+  const fileShare = (92 * phaseWeight) / Math.max(fileCount, 1)
   const base = fileIndex * fileShare
   return (event) => {
     const slicePct = (event?.percentage ?? 0) * (fileShare / 100)
@@ -107,7 +118,7 @@ async function uploadFileToVercelBlob(token, file, uploadOptions = {}) {
   const uploadable = withInferredContentType(file)
   const contentType = inferUploadContentType(uploadable)
   const userId = await resolveUserIdForUpload(token)
-  const folder = contentType.startsWith('video/') ? 'videos' : 'images'
+  const folder = uploadOptions.pathFolder || (contentType.startsWith('video/') ? 'videos' : 'images')
   const pathname = `findmiss/${userId}/${folder}/${Date.now()}-${safeFilename(uploadable.name)}`
   const multipart = shouldUseMultipartUpload(uploadable)
 
@@ -134,18 +145,6 @@ async function uploadFileToVercelBlob(token, file, uploadOptions = {}) {
   }
 }
 
-function fileToMediaItem(file, blob, { isReel = false } = {}) {
-  const contentType = inferUploadContentType(file)
-  const isVideo =
-    contentType.startsWith('video/') || /\.(mp4|mov|webm|m4v|3gp)$/i.test(file.name || '')
-  return {
-    url: blob.url,
-    thumbnail_url: isVideo ? null : blob.url,
-    type: isVideo ? 'video' : 'image',
-    is_reel: Boolean(isReel && isVideo),
-  }
-}
-
 async function registerAnnouncementMedia(token, announcementId, items, { isReel = false } = {}) {
   const res = await fetch(`${API_URL}/upload/media/register`, {
     method: 'POST',
@@ -157,10 +156,11 @@ async function registerAnnouncementMedia(token, announcementId, items, { isReel 
       announcement_id: announcementId,
       is_reel: isReel,
       ...buildPublisherTermsPayload(),
-      items: items.map(({ url, thumbnail_url, type }) => ({
+      items: items.map(({ url, thumbnail_url, type, duration_seconds }) => ({
         url,
         thumbnail_url,
         type,
+        duration_seconds,
       })),
     }),
   })
@@ -176,9 +176,50 @@ async function registerAnnouncementMedia(token, announcementId, items, { isReel 
   }
 }
 
-async function uploadViaRailwayMultipart(token, announcementId, files, { isReel = false } = {}) {
+async function optimizeUploadAndBuildItem(token, file, options, progressCtx) {
+  const onOptimizeProgress = (event) => {
+    progressCtx?.onUploadProgress?.({
+      phase: event.phase || 'optimize',
+      percentage: Math.round((event.percentage || 0) * 0.5),
+    })
+  }
+
+  const optimized = await optimizeMediaForStorage(file, {
+    videoTrimStartSec: options.videoTrimStartSec,
+    onProgress: onOptimizeProgress,
+  })
+
+  progressCtx?.onUploadProgress?.({ phase: 'upload', percentage: 50 })
+
+  const mainBlob = await uploadFileToVercelBlob(token, optimized.main, {
+    onUploadProgress: scaleBlobUploadProgress(
+      progressCtx?.onUploadProgress,
+      progressCtx?.index ?? 0,
+      progressCtx?.total ?? 1,
+      0.4
+    ),
+    pathFolder: optimized.type === 'video' ? 'videos' : 'images',
+  })
+
+  const thumbBlob = await uploadFileToVercelBlob(token, optimized.thumb, {
+    pathFolder: 'thumbs',
+  })
+
+  return {
+    url: mainBlob.url,
+    thumbnail_url: thumbBlob.url,
+    type: optimized.type,
+    duration_seconds: optimized.durationSec,
+    is_reel: Boolean(options.isReel && optimized.type === 'video'),
+  }
+}
+
+async function uploadViaRailwayMultipart(token, announcementId, files, { isReel = false, videoTrimStartSec } = {}) {
   const uploadFormData = new FormData()
-  files.forEach((file) => uploadFormData.append('files', file))
+  for (const file of files) {
+    const optimized = await optimizeMediaForStorage(file, { videoTrimStartSec })
+    uploadFormData.append('files', optimized.main, optimized.main.name)
+  }
   uploadFormData.append('announcement_id', announcementId)
   const terms = buildPublisherTermsPayload()
   uploadFormData.append('terms_accepted', 'true')
@@ -202,6 +243,7 @@ async function uploadViaRailwayMultipart(token, announcementId, files, { isReel 
 
 export async function uploadAnnouncementMediaFiles(token, announcementId, files, options = {}) {
   assertCanPublishFromStorage()
+  assertBrowserOptimization()
   if (!files?.length) {
     throw new Error('Nessun file selezionato')
   }
@@ -213,15 +255,20 @@ export async function uploadAnnouncementMediaFiles(token, announcementId, files,
   if (shouldUseVercelBlob()) {
     const items = []
     const totalFiles = files.length
-    onUploadProgress?.({ phase: 'upload', percentage: 0 })
+    onUploadProgress?.({ phase: 'optimize', percentage: 0 })
     for (let index = 0; index < files.length; index += 1) {
       const file = files[index]
       try {
-        const blob = await uploadFileToVercelBlob(token, file, {
-          onUploadProgress: scaleBlobUploadProgress(onUploadProgress, index, totalFiles),
+        const item = await optimizeUploadAndBuildItem(token, file, options, {
+          index,
+          total: totalFiles,
+          onUploadProgress,
         })
-        items.push(fileToMediaItem(file, blob, options))
+        items.push(item)
       } catch (error) {
+        if (error instanceof VideoTrimRequiredError) {
+          throw error
+        }
         throw new Error(
           formatMediaUploadError(error, {
             fileName: file?.name,
@@ -244,8 +291,9 @@ export async function uploadAnnouncementMediaFiles(token, announcementId, files,
   return uploadViaRailwayMultipart(token, announcementId, files, options)
 }
 
-export async function uploadPublicMediaFile(token, file) {
+export async function uploadPublicMediaFile(token, file, options = {}) {
   assertCanPublishFromStorage()
+  assertBrowserOptimization()
   const uploadable = normalizeUploadFile(file, { fallbackBase: 'story' })
   if (!uploadable) {
     throw new Error('File non valido')
@@ -254,12 +302,16 @@ export async function uploadPublicMediaFile(token, file) {
   assertProductionUsesPersistentStorage()
 
   if (shouldUseVercelBlob()) {
-    const blob = await uploadFileToVercelBlob(token, uploadable)
-    const item = fileToMediaItem(uploadable, blob)
+    const item = await optimizeUploadAndBuildItem(token, uploadable, options, {
+      index: 0,
+      total: 1,
+      onUploadProgress: options.onUploadProgress,
+    })
     return {
       url: item.url,
       thumbnail_url: item.thumbnail_url,
       type: item.type,
+      duration_seconds: item.duration_seconds,
     }
   }
 
@@ -267,8 +319,11 @@ export async function uploadPublicMediaFile(token, file) {
     throw new Error(PERSISTENT_MEDIA_ERROR)
   }
 
+  const optimized = await optimizeMediaForStorage(uploadable, {
+    videoTrimStartSec: options.videoTrimStartSec,
+  })
   const formData = new FormData()
-  formData.append('file', uploadable, uploadable.name)
+  formData.append('file', optimized.main, optimized.main.name)
 
   const uploadRes = await fetch(`${API_URL}/upload`, {
     method: 'POST',
@@ -279,7 +334,10 @@ export async function uploadPublicMediaFile(token, file) {
   if (!uploadData.success) {
     throw new Error(uploadData.error || 'Errore upload')
   }
-  return uploadData.data
+  return {
+    ...uploadData.data,
+    thumbnail_url: uploadData.data?.thumbnail_url || null,
+  }
 }
 
 export async function purgeRemoteBlobIfNeeded(token, url) {

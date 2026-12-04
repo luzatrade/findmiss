@@ -2,7 +2,7 @@
 import { useState, useRef, useEffect } from 'react'
 import { useRouter } from 'next/navigation'
 import Link from 'next/link'
-import { ArrowLeft, Camera, Image, Loader2, Type, Palette } from 'lucide-react'
+import { ArrowLeft, Camera, Image, Loader2 } from 'lucide-react'
 
 import { getApiUrl } from '../../../lib/runtime-api'
 import { buildAuthHref } from '../../../lib/authRedirect'
@@ -27,7 +27,7 @@ export default function CreateStoryPage() {
   const videoRef = useRef(null)
   
   const [user, setUser] = useState(null)
-  const [step, setStep] = useState('select') // select, preview, edit
+  const [step, setStep] = useState('select') // select, camera, edit
   const [mediaType, setMediaType] = useState(null) // image, video, camera
   const [mediaFile, setMediaFile] = useState(null)
   const [mediaPreview, setMediaPreview] = useState(null)
@@ -35,10 +35,6 @@ export default function CreateStoryPage() {
   const [error, setError] = useState(null)
   const [cameraStream, setCameraStream] = useState(null)
   
-  // Text overlay
-  const [text, setText] = useState('')
-  const [textColor, setTextColor] = useState('#ffffff')
-  const [bgColor, setBgColor] = useState('transparent')
   const [contentDeclarationAccepted, setContentDeclarationAccepted] = useState(false)
 
   useEffect(() => {
@@ -188,9 +184,6 @@ export default function CreateStoryPage() {
           type: mediaType,
           media_url: mediaUrl,
           thumbnail_url: thumbUrl,
-          text_overlay: text || null,
-          text_color: textColor,
-          bg_color: bgColor,
           ...buildPublisherTermsPayload(),
         })
       })
@@ -378,52 +371,9 @@ export default function CreateStoryPage() {
                 className="max-h-full max-w-full object-contain"
               />
             )}
-            
-            {/* Text overlay */}
-            {text && (
-              <div
-                className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 px-4 py-2 rounded-lg text-xl font-bold text-center"
-                style={{ color: textColor, backgroundColor: bgColor }}
-              >
-                {text}
-              </div>
-            )}
           </div>
 
-          {/* Edit tools */}
-          <div className="absolute bottom-0 left-0 right-0 bg-gradient-to-t from-black via-black/80 to-transparent p-4 space-y-4">
-            <div className="flex items-center gap-2">
-              <Type size={20} className="text-gray-400" />
-              <input
-                type="text"
-                value={text}
-                onChange={(e) => setText(e.target.value)}
-                placeholder="Aggiungi testo..."
-                className="flex-1 bg-white/10 rounded-full px-4 py-2 text-sm placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-pink-500"
-              />
-            </div>
-            
-            <div className="flex items-center gap-4">
-              <div className="flex items-center gap-2">
-                <Palette size={16} className="text-gray-400" />
-                <input
-                  type="color"
-                  value={textColor}
-                  onChange={(e) => setTextColor(e.target.value)}
-                  className="w-8 h-8 rounded-full border-2 border-white cursor-pointer"
-                />
-              </div>
-              <div className="flex gap-2">
-                {['transparent', 'rgba(0,0,0,0.7)', 'rgba(255,255,255,0.9)'].map(color => (
-                  <button
-                    key={color}
-                    onClick={() => setBgColor(color)}
-                    className={`w-8 h-8 rounded-full border-2 ${bgColor === color ? 'border-pink-500' : 'border-gray-600'}`}
-                    style={{ backgroundColor: color === 'transparent' ? 'transparent' : color }}
-                  />
-                ))}
-              </div>
-            </div>
+          <div className="absolute bottom-0 left-0 right-0 bg-gradient-to-t from-black via-black/80 to-transparent p-4">
             <PublisherContentCheckbox
               checked={contentDeclarationAccepted}
               onChange={setContentDeclarationAccepted}

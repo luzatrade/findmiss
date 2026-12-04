@@ -8,6 +8,7 @@ const { rejectIfPublisherTermsMissing } = require('../utils/publisherTerms');
 const { recordListingSecurityLog } = require('../services/listingSecurityLog');
 const { processImage } = require('../services/imageCompression');
 const { isAllowedRemoteMediaUrl } = require('../utils/remoteMediaUrl');
+const { validateStoredMediaUrl } = require('../utils/validateStoredMediaUrl');
 
 const router = express.Router();
 const prisma = new PrismaClient();
@@ -50,6 +51,7 @@ const allowedImageTypes = new Set([
   'image/gif',
   'image/heic',
   'image/heif',
+  'image/avif',
 ]);
 const allowedVideoTypes = new Set([
   'video/mp4',
@@ -58,8 +60,9 @@ const allowedVideoTypes = new Set([
   'video/x-m4v',
   'video/3gpp',
 ]);
-const MAX_FILE_SIZE_MB = Number(process.env.UPLOAD_MAX_MB) || 80;
+const MAX_FILE_SIZE_MB = Number(process.env.UPLOAD_MAX_MB) || 100;
 const MAX_FILE_SIZE_BYTES = MAX_FILE_SIZE_MB * 1024 * 1024;
+const MAX_IMAGE_UPLOAD_BYTES = Number(process.env.UPLOAD_MAX_IMAGE_BYTES) || 5 * 1024 * 1024;
 
 function defaultExtension(mimetype, originalname) {
   const fromName = path.extname(originalname || '');
@@ -109,6 +112,10 @@ function ensureUploadedFileOnDisk(file) {
 
   const mimetype = (file.mimetype || '').toLowerCase();
   file.mimetype = mimetype || file.mimetype;
+
+  if (mimetype.startsWith('image') && file.size > MAX_IMAGE_UPLOAD_BYTES) {
+    throw new Error(`Immagine troppo grande (max ${MAX_IMAGE_UPLOAD_BYTES / (1024 * 1024)} MB)`);
+  }
 
   if (file.path) {
     try {
@@ -423,6 +430,28 @@ async function registerRemoteAnnouncementMedia(req, res) {
       }
       if (thumbnailUrl && !isAllowedRemoteMediaUrl(thumbnailUrl)) {
         return res.status(400).json({ success: false, error: 'URL thumbnail non consentito' });
+      }
+
+      const urlValidation = await validateStoredMediaUrl(url, {
+        type,
+        durationSeconds: item.duration_seconds,
+      });
+      if (!urlValidation.ok) {
+        return res.status(400).json({ success: false, error: urlValidation.error });
+      }
+
+      if (thumbnailUrl) {
+        const thumbValidation = await validateStoredMediaUrl(thumbnailUrl, { type: 'image' });
+        if (!thumbValidation.ok) {
+          return res.status(400).json({ success: false, error: thumbValidation.error });
+        }
+      }
+
+      if (type === 'video' && item.duration_seconds == null) {
+        return res.status(400).json({
+          success: false,
+          error: 'duration_seconds richiesto per i video',
+        });
       }
 
       const isVideo = type === 'video';

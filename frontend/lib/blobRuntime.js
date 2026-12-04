@@ -8,6 +8,7 @@ export const BLOB_ALLOWED_CONTENT_TYPES = [
   'image/jpg',
   'image/png',
   'image/webp',
+  'image/avif',
   'image/gif',
   'image/heic',
   'image/heif',
@@ -19,4 +20,5 @@ export const BLOB_ALLOWED_CONTENT_TYPES = [
   'application/octet-stream',
 ]
 
-export const BLOB_MAX_SIZE_BYTES = 80 * 1024 * 1024
+/** File già ottimizzati lato client; margine per video fino ~12 MB */
+export const BLOB_MAX_SIZE_BYTES = 15 * 1024 * 1024

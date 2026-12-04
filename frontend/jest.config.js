@@ -9,6 +9,8 @@ const customJestConfig = {
   moduleNameMapper: {
     '^@/components/(.*)$': '<rootDir>/components/$1',
     '^@/app/(.*)$': '<rootDir>/app/$1',
+    '^@ffmpeg/ffmpeg$': '<rootDir>/lib/__mocks__/@ffmpeg/ffmpeg.js',
+    '^@ffmpeg/util$': '<rootDir>/lib/__mocks__/@ffmpeg/util.js',
   },
   testEnvironment: 'jest-environment-jsdom',
 }

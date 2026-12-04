@@ -1,11 +1,13 @@
 'use client'
 import { useState, useEffect, useCallback } from 'react'
 import Link from 'next/link'
-import { Plus, Loader2 } from 'lucide-react'
+import { Plus } from 'lucide-react'
 
 import { getApiUrl } from '../../lib/runtime-api'
 import { buildAuthHref } from '../../lib/authRedirect'
 import { syncStoredUserFromProfile } from '../../lib/syncStoredUser'
+import { pickStoryGroupRingPreview, pickStoryRingPreviewSource } from '../../lib/storyPreview'
+import StoryRingAvatar from './StoryRingAvatar'
 
 const API_URL = getApiUrl()
 
@@ -14,6 +16,7 @@ export default function StoriesBar() {
   const [loading, setLoading] = useState(true)
   const [user, setUser] = useState(null)
   const [myStoryCount, setMyStoryCount] = useState(0)
+  const [myStoryPreview, setMyStoryPreview] = useState(null)
 
   const loadStories = useCallback(async () => {
     try {
@@ -36,6 +39,7 @@ export default function StoriesBar() {
   const loadMyStories = useCallback(async (token) => {
     if (!token) {
       setMyStoryCount(0)
+      setMyStoryPreview(null)
       return
     }
     try {
@@ -44,10 +48,13 @@ export default function StoriesBar() {
       })
       const data = await res.json()
       if (data.success) {
-        setMyStoryCount((data.data || []).length)
+        const mine = data.data || []
+        setMyStoryCount(mine.length)
+        setMyStoryPreview(mine[0] ? pickStoryRingPreviewSource(mine[0]) : null)
       }
     } catch {
       setMyStoryCount(0)
+      setMyStoryPreview(null)
     }
   }, [])
 
@@ -125,10 +132,12 @@ export default function StoriesBar() {
               >
                 <div className="relative w-16 h-16">
                   <div className="w-full h-full rounded-full bg-gradient-to-br from-pink-500 via-purple-500 to-pink-500 p-0.5">
-                    <div className="w-full h-full rounded-full bg-white p-0.5">
-                      <div className="w-full h-full rounded-full bg-gradient-to-br from-pink-400 to-purple-500 flex items-center justify-center text-white font-bold">
-                        {user?.nickname?.[0]?.toUpperCase() || 'Tu'}
-                      </div>
+                    <div className="w-full h-full rounded-full bg-white p-0.5 overflow-hidden">
+                      <StoryRingAvatar
+                        preview={myStoryPreview}
+                        avatarUrl={user?.avatar_url}
+                        nickname={user?.nickname || 'Tu'}
+                      />
                     </div>
                   </div>
                   <span className="absolute -bottom-0.5 -right-0.5 bg-purple-600 text-white text-[9px] min-w-[1rem] h-4 px-1 rounded-full flex items-center justify-center font-bold border-2 border-white">
@@ -153,6 +162,7 @@ export default function StoriesBar() {
 
         {othersStories.map((storyGroup) => {
           const uid = storyGroup.user_id || storyGroup.user?.id
+          const ringPreview = pickStoryGroupRingPreview(storyGroup)
           return (
             <Link
               key={uid}
@@ -161,18 +171,12 @@ export default function StoriesBar() {
             >
               <div className="relative w-16 h-16">
                 <div className="w-full h-full rounded-full bg-gradient-to-br from-pink-500 via-purple-500 to-pink-500 p-0.5">
-                  <div className="w-full h-full rounded-full bg-white p-0.5">
-                    {storyGroup.user?.avatar_url ? (
-                      <img
-                        src={storyGroup.user.avatar_url}
-                        alt={storyGroup.user.nickname}
-                        className="w-full h-full rounded-full object-cover"
-                      />
-                    ) : (
-                      <div className="w-full h-full rounded-full bg-gradient-to-br from-pink-400 to-purple-500 flex items-center justify-center text-white font-bold">
-                        {storyGroup.user?.nickname?.[0]?.toUpperCase() || '?'}
-                      </div>
-                    )}
+                  <div className="w-full h-full rounded-full bg-white p-0.5 overflow-hidden">
+                    <StoryRingAvatar
+                      preview={ringPreview}
+                      avatarUrl={storyGroup.user?.avatar_url}
+                      nickname={storyGroup.user?.nickname}
+                    />
                   </div>
                 </div>
                 {storyGroup.stories?.length > 1 && (

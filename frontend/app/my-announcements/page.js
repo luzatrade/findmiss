@@ -12,6 +12,8 @@ import { getApiUrl, getApiOrigin, toAbsoluteMediaUrl } from '../../lib/runtime-a
 import OptimizedImage from '../../components/OptimizedImage'
 import { MEDIA_SIZES, prepareMediaFileForUpload, validateMediaFile } from '../../lib/media'
 import { deleteReelMedia, uploadReelToAnnouncement } from '../../lib/reelMedia'
+import { VideoTrimRequiredError } from '../../lib/mediaUpload'
+import VideoTrimModal from '../../components/VideoTrimModal'
 import { isAdvertiserSearchProfileIncomplete } from '../../lib/announcementFilterProfile'
 import { buildAuthHref } from '../../lib/authRedirect'
 import { syncStoredUserFromProfile } from '../../lib/syncStoredUser'
@@ -35,6 +37,7 @@ export default function MyAnnouncementsPage() {
   const [stats, setStats] = useState({ total: 0, active: 0, views: 0, contacts: 0 })
   const [reelUploadTarget, setReelUploadTarget] = useState(null)
   const [reelBusyId, setReelBusyId] = useState(null)
+  const [reelTrimPending, setReelTrimPending] = useState(null)
   const reelFileInputRef = useRef(null)
   const [searchProfileIncomplete, setSearchProfileIncomplete] = useState(false)
 
@@ -186,10 +189,16 @@ export default function MyAnnouncementsPage() {
       return
     }
 
+    await uploadReelForAnnouncement(token, announcementId, uploadable)
+  }
+
+  const uploadReelForAnnouncement = async (token, announcementId, uploadable, videoTrimStartSec) => {
     setReelBusyId(announcementId)
     try {
       const target = announcements.find((a) => a.id === announcementId)
-      const result = await uploadReelToAnnouncement(token, announcementId, uploadable)
+      const result = await uploadReelToAnnouncement(token, announcementId, uploadable, {
+        videoTrimStartSec,
+      })
       await fetchMyAnnouncements()
       showToast({
         type: 'success',
@@ -201,7 +210,17 @@ export default function MyAnnouncementsPage() {
         }),
         duration: 6000,
       })
+      setReelTrimPending(null)
     } catch (err) {
+      if (err instanceof VideoTrimRequiredError) {
+        setReelTrimPending({
+          announcementId,
+          file: err.file,
+          durationSec: err.durationSec,
+          uploadable,
+        })
+        return
+      }
       showToast({
         type: 'error',
         message: err.message || 'Reel non caricato. Riprova.',
@@ -210,6 +229,18 @@ export default function MyAnnouncementsPage() {
     } finally {
       setReelBusyId(null)
     }
+  }
+
+  const handleReelTrimConfirm = async (startSec) => {
+    if (!reelTrimPending) return
+    const token = localStorage.getItem('token')
+    if (!token) return
+    await uploadReelForAnnouncement(
+      token,
+      reelTrimPending.announcementId,
+      reelTrimPending.uploadable,
+      startSec
+    )
   }
 
   const handleDeleteReel = async (announcement) => {
@@ -684,6 +715,15 @@ export default function MyAnnouncementsPage() {
           </div>
         </div>
       )}
+
+      <VideoTrimModal
+        open={Boolean(reelTrimPending)}
+        file={reelTrimPending?.file}
+        durationSec={reelTrimPending?.durationSec || 0}
+        busy={Boolean(reelBusyId)}
+        onCancel={() => setReelTrimPending(null)}
+        onConfirm={handleReelTrimConfirm}
+      />
     </div>
   )
 }

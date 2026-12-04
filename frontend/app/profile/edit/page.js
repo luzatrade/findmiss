@@ -215,7 +215,7 @@ export default function EditProfilePage() {
     if (!file) return
 
     const uploadable = prepareMediaFileForUpload(file)
-    const validationError = validateMediaFile(uploadable, { maxImageMb: 8, maxVideoMb: 1 })
+    const validationError = validateMediaFile(uploadable, { maxVideoMb: 1 })
     if (validationError || uploadable?.type?.startsWith('video/')) {
       const message = validationError || 'Usa una foto (JPG, PNG, WebP), non un video.'
       setError(message)

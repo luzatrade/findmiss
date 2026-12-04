@@ -1,4 +1,10 @@
-import { LEGAL_BRAND_NAME, LEGAL_CONTACT_EMAIL } from './legal'
+import {
+  LEGAL_BRAND_NAME,
+  LEGAL_CONTACT_EMAIL,
+  LEGAL_OPERATOR_NAME,
+  LEGAL_VAT_ID,
+  formatLegalOperatorAddress,
+} from './legal'
 
 /** Contenuti §1–§3 Regolamento annunci / Termini (DSA & GDPR). */
 export const PROHIBITED_CONTENT_ITEMS = [
@@ -16,8 +22,9 @@ export const ARTS_1341_APPROVED_CLAUSES =
 export function titolareIntroParagraph() {
   return (
     <>
-      Il Gestore della piattaforma è <strong>{LEGAL_BRAND_NAME}</strong> (di seguito, &quot;
-      {LEGAL_BRAND_NAME}&quot; o il &quot;Gestore&quot;).
+      Il servizio <strong>{LEGAL_BRAND_NAME}</strong> è gestito da <strong>{LEGAL_OPERATOR_NAME}</strong>,
+      con sede legale in {formatLegalOperatorAddress()}, Partita IVA {LEGAL_VAT_ID} (di seguito, il
+      &quot;Gestore&quot;).
     </>
   )
 }

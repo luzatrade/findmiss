@@ -3,7 +3,7 @@ export const SITE_FAQ = [
   {
     question: 'Chi può usare Find Miss?',
     answer:
-      'Find Miss è riservata a utenti maggiorenni (18+). L’accesso richiede la conferma dell’età e, per pubblicare annunci, la registrazione come inserzionista.',
+      'Find Miss è riservata ai maggiorenni (18+). L’accesso richiede la conferma dell’età al gate. Per pubblicare annunci, storie o reel serve registrarsi come inserzionista e completare la verifica con documento (senza riconoscimento facciale nella configurazione standard).',
   },
   {
     question: 'Come cerco annunci per città?',

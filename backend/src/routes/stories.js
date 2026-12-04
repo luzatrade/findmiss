@@ -1,6 +1,7 @@
 const express = require('express');
 const { PrismaClient } = require('@prisma/client');
 const { authenticate, optionalAuth, requireAdvertiser } = require('../middleware/auth');
+const { requireAdultVerified } = require('../middleware/requireAdultVerified');
 const { rejectIfPublisherTermsMissing } = require('../utils/publisherTerms');
 const { recordListingSecurityLog } = require('../services/listingSecurityLog');
 const { TERMS_VERSION } = require('../config/terms');
@@ -126,7 +127,7 @@ router.get('/me', authenticate, async (req, res) => {
 });
 
 // POST /api/stories - Crea storia
-router.post('/', authenticate, requireAdvertiser, async (req, res) => {
+router.post('/', authenticate, requireAdvertiser, requireAdultVerified, async (req, res) => {
   try {
     const userId = req.user.id;
     const { type, media_url, thumbnail_url, duration, announcement_id } = req.body;

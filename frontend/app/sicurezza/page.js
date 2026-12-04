@@ -17,8 +17,9 @@ export default function SicurezzaPage() {
         <section className="bg-amber-50 border border-amber-200 rounded-2xl p-5">
           <h2 className="text-base font-semibold text-amber-900 mb-2">Accesso solo 18+</h2>
           <p className="text-amber-900">
-            L&apos;ingresso al sito richiede la conferma di aver compiuto 18 anni. Senza questa conferma non si accede ai
-            contenuti. Il meccanismo di verifica età in overlay non viene modificato dalla presente pagina informativa.
+            I visitatori devono confermare di aver compiuto 18 anni per accedere ai contenuti (gate in overlay).
+            Gli inserzionisti devono completare la verifica con documento d&apos;identità prima di pubblicare
+            annunci o caricare media, senza riconoscimento facciale nella configurazione standard del servizio.
           </p>
         </section>
         <section className="bg-white rounded-2xl border border-gray-200 p-5 shadow-sm">

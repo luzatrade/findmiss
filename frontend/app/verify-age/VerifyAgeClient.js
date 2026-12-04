@@ -185,8 +185,9 @@ export default function VerifyAgeClient() {
                 Elaborazione solo in RAM (Zero Storage)
               </p>
               <p>
-                Documento e selfie vengono inviati al server <strong>solo per la verifica</strong>: non
-                vengono salvati su disco, database o cloud e sono cancellati subito dopo il controllo.
+                {state.facialControlEnabled
+                  ? 'Documento e selfie vengono inviati al server solo per la verifica: non vengono salvati su disco, database o cloud e sono cancellati subito dopo il controllo.'
+                  : 'Le immagini del documento vengono inviate al server solo per la verifica (lettura della data di nascita): non vengono salvate su disco, database o cloud e sono cancellate subito dopo il controllo. Non usiamo il riconoscimento facciale in questa configurazione.'}
               </p>
               <p>
                 <Link href="/privacy-policy" className="text-pink-600 font-medium hover:underline">

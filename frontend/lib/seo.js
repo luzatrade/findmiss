@@ -1,5 +1,6 @@
 import { getApiUrl, toAbsoluteMediaUrl } from './runtime-api'
 import { getItalianCities, getItalianCityBySlug } from './italianCities'
+import { LEGAL_CONTACT_EMAIL, LEGAL_OPERATOR_NAME, LEGAL_VAT_ID } from './legal'
 
 export const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL || 'https://www.findmiss.it').replace(/\/$/, '')
 export const SITE_NAME = 'Find Miss'
@@ -203,10 +204,27 @@ export function organizationJsonLd() {
   return {
     '@context': 'https://schema.org',
     '@type': 'Organization',
-    name: SITE_NAME,
+    name: LEGAL_OPERATOR_NAME,
+    legalName: LEGAL_OPERATOR_NAME,
+    taxID: LEGAL_VAT_ID,
     url: SITE_URL,
     logo: DEFAULT_OG_IMAGE,
     description: DEFAULT_DESCRIPTION,
+    brand: { '@type': 'Brand', name: SITE_NAME },
+    address: {
+      '@type': 'PostalAddress',
+      streetAddress: 'Via Caprera 20',
+      addressLocality: 'Reggio Calabria',
+      addressRegion: 'RC',
+      postalCode: '89125',
+      addressCountry: 'IT',
+    },
+    contactPoint: {
+      '@type': 'ContactPoint',
+      contactType: 'customer support',
+      email: LEGAL_CONTACT_EMAIL,
+      availableLanguage: ['Italian', 'English'],
+    },
   }
 }
 

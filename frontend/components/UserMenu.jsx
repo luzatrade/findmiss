@@ -285,7 +285,8 @@ export default function UserMenu({ isOpen, onClose }) {
                 </button>
               )}
 
-              <button 
+              <button
+                type="button"
                 onClick={() => handleNavigation('/payments')}
                 className="w-full bg-gray-50 hover:bg-gray-100 p-4 rounded-xl flex items-center gap-4 transition"
               >

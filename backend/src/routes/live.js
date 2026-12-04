@@ -1,6 +1,7 @@
 const express = require('express');
 const { PrismaClient } = require('@prisma/client');
 const { authenticate, optionalAuth, requireAdvertiser } = require('../middleware/auth');
+const { requireAdultVerified } = require('../middleware/requireAdultVerified');
 const crypto = require('crypto');
 
 const router = express.Router();
@@ -133,7 +134,7 @@ router.get('/:id', optionalAuth, async (req, res) => {
 });
 
 // POST /api/live - Crea nuova live
-router.post('/', authenticate, requireAdvertiser, async (req, res) => {
+router.post('/', authenticate, requireAdvertiser, requireAdultVerified, async (req, res) => {
   try {
     const userId = req.user.id;
     const { title, description, announcement_id, is_private, is_premium, price_per_minute, scheduled_at } = req.body;

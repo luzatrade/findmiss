@@ -5,7 +5,7 @@ jest.mock('../src/middleware/auth', () => {
   const actual = jest.requireActual('../src/middleware/auth');
   return {
     authenticate: (req, _res, next) => {
-      req.user = { id: 'user-1', role: 'advertiser' };
+      req.user = { id: 'user-1', role: 'advertiser', is_adult_verified: true };
       next();
     },
     requireAdvertiser: actual.requireAdvertiser,
@@ -46,6 +46,9 @@ describe('POST /media/register JSON body', () => {
       .send({
         announcement_id: 'ann-1',
         is_reel: false,
+        terms_accepted: true,
+        terms_accepted_at: new Date().toISOString(),
+        terms_version: '1.1',
         items: [
           {
             url: 'https://abc123.public.blob.vercel-storage.com/findmiss/u1/images/x.jpg',

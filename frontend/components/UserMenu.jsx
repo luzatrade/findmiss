@@ -14,7 +14,6 @@ import { getApiUrl } from '../lib/runtime-api'
 import { syncStoredUserFromProfile } from '../lib/syncStoredUser'
 import { canPublishContent } from '../lib/roles'
 import { isAdultVerified } from '../lib/ageVerification'
-import { PAYMENTS_ENABLED } from '../lib/legal'
 
 export default function UserMenu({ isOpen, onClose }) {
   const router = useRouter()
@@ -286,16 +285,14 @@ export default function UserMenu({ isOpen, onClose }) {
                 </button>
               )}
 
-              {PAYMENTS_ENABLED && (
-                <button
-                  type="button"
-                  onClick={() => handleNavigation('/payments')}
-                  className="w-full bg-gray-50 hover:bg-gray-100 p-4 rounded-xl flex items-center gap-4 transition"
-                >
-                  <CreditCard size={24} className="text-green-500" />
-                  <span className="text-gray-900 font-medium">Pagamenti</span>
-                </button>
-              )}
+              <button
+                type="button"
+                onClick={() => handleNavigation('/payments')}
+                className="w-full bg-gray-50 hover:bg-gray-100 p-4 rounded-xl flex items-center gap-4 transition"
+              >
+                <CreditCard size={24} className="text-green-500" />
+                <span className="text-gray-900 font-medium">Pagamenti</span>
+              </button>
 
               {user?.role === 'admin' && (
                 <button 

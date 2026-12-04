@@ -13,7 +13,6 @@ import {
   Shield,
 } from 'lucide-react'
 import { canPublishContent } from './roles'
-import { PAYMENTS_ENABLED } from './legal'
 
 /**
  * Voci menu per utente loggato (pagina /menu e drawer).
@@ -50,9 +49,7 @@ export function buildLoggedInMenuItems(user, badges = {}) {
       color: 'text-blue-500',
       badge: badges.unreadMessages ?? 0,
     },
-    ...(PAYMENTS_ENABLED
-      ? [{ icon: CreditCard, label: 'Abbonamenti', href: '/payments', color: 'text-amber-500' }]
-      : []),
+    { icon: CreditCard, label: 'Abbonamenti', href: '/payments', color: 'text-amber-500' },
     {
       icon: Bell,
       label: 'Notifiche',

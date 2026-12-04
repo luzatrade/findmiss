@@ -15,9 +15,6 @@ export const LEGAL_ADDRESS = {
   country: 'Italia',
 }
 
-/** Abbonamenti a pagamento: attivare quando Stripe è in produzione. */
-export const PAYMENTS_ENABLED = false
-
 /** Punto di contatto unico DSA, abusi, privacy GDPR */
 export const LEGAL_DSA_CONTACT_LABEL = 'Contatto & Segnalazioni (DSA / Abusi / Privacy)'
 

@@ -22,7 +22,6 @@ import { getApiUrl } from '../../lib/runtime-api';
 import { syncStoredUserFromProfile } from '../../lib/syncStoredUser';
 import { canPublishContent } from '../../lib/roles';
 import { buildGuestMenuItems, buildLoggedInMenuItems } from '../../lib/loggedInMenuItems';
-import { PAYMENTS_ENABLED } from '../../lib/legal';
 
 export default function MenuPage() {
   const router = useRouter();
@@ -175,7 +174,7 @@ export default function MenuPage() {
         )}
 
         {/* VIP Banner (solo inserzionisti) */}
-        {PAYMENTS_ENABLED && user && canPublishContent(user.role) && (
+        {user && canPublishContent(user.role) && (
           <Link
             href="/payments"
             className="block bg-gradient-to-r from-amber-400 to-orange-500 rounded-2xl p-5 text-black shadow-lg"

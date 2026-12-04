@@ -6,25 +6,15 @@ const { defaultAnnouncementStatus } = require('../config/contentApproval');
 const { TERMS_VERSION } = require('../config/terms');
 const { recordListingSecurityLog } = require('../services/listingSecurityLog');
 const { getClientIp } = require('../utils/clientIp');
-const { isAgeVerificationRequired } = require('../config/ageVerification');
+const { requireAdultVerified } = require('../middleware/requireAdultVerified');
 
 const router = express.Router();
 const prisma = new PrismaClient();
 
 // POST /api/announcements - Crea nuovo annuncio
-router.post('/', authenticate, requireAdvertiser, async (req, res) => {
+router.post('/', authenticate, requireAdvertiser, requireAdultVerified, async (req, res) => {
   try {
     const userId = req.user.id;
-
-    if (isAgeVerificationRequired() && req.user.role !== 'admin') {
-      if (!req.user.is_adult_verified) {
-        return res.status(403).json({
-          success: false,
-          error: 'Verifica della maggiore età richiesta prima di pubblicare',
-          code: 'AGE_VERIFICATION_REQUIRED',
-        });
-      }
-    }
 
     const {
       category_id,

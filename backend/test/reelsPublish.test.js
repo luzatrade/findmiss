@@ -49,7 +49,7 @@ jest.mock('@prisma/client', () => {
 
 jest.mock('../src/middleware/auth', () => ({
   authenticate: (req, _res, next) => {
-    req.user = { id: 'u1', role: 'advertiser' };
+    req.user = { id: 'u1', role: 'advertiser', is_adult_verified: true };
     next();
   },
   requireAdvertiser: (_req, _res, next) => next(),

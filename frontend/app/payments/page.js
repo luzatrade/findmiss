@@ -9,6 +9,7 @@ import {
 
 import { getApiUrl } from '../../lib/runtime-api'
 import { buildAuthHref } from '../../lib/authRedirect'
+import { PAYMENTS_ENABLED } from '../../lib/legal'
 
 const API_URL = getApiUrl()
 
@@ -141,6 +142,24 @@ export default function PaymentsPage() {
     setProcessing(false)
     setShowSuccess(true)
     setTimeout(() => setShowSuccess(false), 3000)
+  }
+
+  if (!PAYMENTS_ENABLED) {
+    return (
+      <div className="min-h-screen bg-[#FAFAFA] flex flex-col items-center justify-center px-6 text-center gap-4">
+        <h1 className="text-xl font-bold text-gray-900">Abbonamenti non ancora disponibili</h1>
+        <p className="text-sm text-gray-600 max-w-md">
+          I piani premium e i boost saranno attivati insieme al sistema di pagamento sicuro. Nel frattempo
+          puoi usare il piano base incluso nel servizio.
+        </p>
+        <Link
+          href="/menu"
+          className="px-6 py-3 rounded-full bg-pink-500 text-white font-semibold hover:bg-pink-600"
+        >
+          Torna al menu
+        </Link>
+      </div>
+    )
   }
 
   if (loading) {

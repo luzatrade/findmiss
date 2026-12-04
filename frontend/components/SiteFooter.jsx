@@ -4,6 +4,9 @@ import {
   LEGAL_CONTACT_EMAIL,
   LEGAL_DSA_CONTACT_LABEL,
   LEGAL_PAGES,
+  LEGAL_OPERATOR_NAME,
+  LEGAL_VAT_ID,
+  formatLegalOperatorAddress,
 } from '../lib/legal'
 import { FOOTER_HOSTING_LINE, FOOTER_REPORT_HINT } from '../lib/hostingCopy'
 
@@ -15,6 +18,11 @@ export default function SiteFooter() {
           <div>
             <p className="font-semibold text-white mb-1">{LEGAL_BRAND_NAME}</p>
             <p className="text-gray-400 text-xs">
+              Gestito da {LEGAL_OPERATOR_NAME} — P.IVA {LEGAL_VAT_ID}
+              <br />
+              {formatLegalOperatorAddress()}
+            </p>
+            <p className="text-gray-400 text-xs mt-2">
               Contatto privacy e DSA:{' '}
               <a href={`mailto:${LEGAL_CONTACT_EMAIL}`} className="text-pink-400 hover:underline">
                 {LEGAL_CONTACT_EMAIL}
@@ -50,7 +58,7 @@ export default function SiteFooter() {
         </div>
         <p className="text-xs text-gray-500 text-center">{FOOTER_REPORT_HINT}</p>
         <p className="text-xs text-gray-500 text-center border-t border-white/10 pt-4">
-          © {new Date().getFullYear()} {LEGAL_BRAND_NAME} — {FOOTER_HOSTING_LINE}
+          © {new Date().getFullYear()} {LEGAL_OPERATOR_NAME} ({LEGAL_BRAND_NAME}) — {FOOTER_HOSTING_LINE}
         </p>
       </div>
     </footer>

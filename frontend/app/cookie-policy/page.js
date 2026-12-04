@@ -1,7 +1,13 @@
 import Link from 'next/link'
 import { ArrowLeft } from 'lucide-react'
 import { buildMetadata } from '../../lib/seo'
-import { LEGAL_BRAND_NAME, LEGAL_CONTACT_EMAIL, LEGAL_PAGES } from '../../lib/legal'
+import {
+  LEGAL_BRAND_NAME,
+  LEGAL_CONTACT_EMAIL,
+  LEGAL_LAST_UPDATED,
+  LEGAL_PAGES,
+  LEGAL_OPERATOR_NAME,
+} from '../../lib/legal'
 
 export const metadata = buildMetadata({
   title: 'Cookie Policy',
@@ -24,7 +30,8 @@ export default function CookiePolicyPage() {
       <main className="max-w-3xl mx-auto px-4 py-8 text-sm text-gray-700 leading-relaxed space-y-6">
         <p>
           Questa pagina descrive l&apos;uso di cookie e tecnologie analoghe su{' '}
-          <strong>{LEGAL_BRAND_NAME}</strong>. Per il trattamento dei dati personali vedi{' '}
+          <strong>{LEGAL_BRAND_NAME}</strong>, gestito da {LEGAL_OPERATOR_NAME}. Ultimo aggiornamento:{' '}
+          {LEGAL_LAST_UPDATED}. Per il trattamento dei dati personali vedi{' '}
           <Link href={LEGAL_PAGES.privacy} className="text-pink-600 hover:underline">
             Informativa Privacy
           </Link>
@@ -49,6 +56,22 @@ export default function CookiePolicyPage() {
             Base giuridica: legittimo interesse e necessità contrattuale (art. 6, par. 1, lett. b e
             f GDPR). Non richiedono consenso preventivo.
           </p>
+        </section>
+
+        <section className="bg-white rounded-2xl border border-gray-200 p-6 shadow-sm space-y-3">
+          <h2 className="text-lg font-bold text-gray-900">Risorse esterne e storage del browser</h2>
+          <ul className="list-disc pl-5 space-y-2">
+            <li>
+              <strong>Caratteri tipografici (CDN):</strong> il sito può caricare font da una rete di
+              distribuzione contenuti (CDN) per la corretta visualizzazione. La richiesta può comportare
+              il trasferimento dell&apos;indirizzo IP al fornitore della CDN.
+            </li>
+            <li>
+              <strong>localStorage:</strong> oltre ai cookie, possono essere usati{' '}
+              <code className="text-xs bg-gray-100 px-1 rounded">localStorage</code> per token di
+              sessione, dati utente di navigazione e preferenze strettamente necessarie al servizio.
+            </li>
+          </ul>
         </section>
 
         <section className="bg-white rounded-2xl border border-gray-200 p-6 shadow-sm space-y-3">

@@ -20,6 +20,7 @@ import { syncStoredUserFromProfile } from '../../lib/syncStoredUser'
 import { canPublishContent, PUBLISHER_DENIED_MESSAGE } from '../../lib/roles'
 import { useToast } from '../../components/ToastProvider'
 import { buildMediaUploadSuccessMessage } from '../../lib/mediaUploadFeedback'
+import { PAYMENTS_ENABLED } from '../../lib/legal'
 
 const API_URL = getApiUrl()
 
@@ -647,13 +648,15 @@ export default function MyAnnouncementsPage() {
                 <Film size={20} />
                 <span className="text-sm font-medium">Carica reel</span>
               </Link>
-              <Link
-                href="/payments"
-                className="flex items-center gap-2 p-3 bg-amber-50 text-amber-600 rounded-xl hover:bg-amber-100 transition"
-              >
-                <Crown size={20} />
-                <span className="text-sm font-medium">Upgrade VIP</span>
-              </Link>
+              {PAYMENTS_ENABLED && (
+                <Link
+                  href="/payments"
+                  className="flex items-center gap-2 p-3 bg-amber-50 text-amber-600 rounded-xl hover:bg-amber-100 transition"
+                >
+                  <Crown size={20} />
+                  <span className="text-sm font-medium">Upgrade VIP</span>
+                </Link>
+              )}
               <Link
                 href="/settings"
                 className="flex items-center gap-2 p-3 bg-gray-50 text-gray-600 rounded-xl hover:bg-gray-100 transition"

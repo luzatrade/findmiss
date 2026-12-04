@@ -39,7 +39,7 @@ export const AGE_GATE_ADMIN_PARAGRAPHS = [
   },
   {
     label: 'Divieto di materiale pornografico:',
-    text: "Gli inserzionisti sono obbligati a rispettare le regole editoriali del sito, che vietano la pubblicazione di materiale pornografico o atti sessuali espliciti. L'Amministrazione effettua controlli e rimuove tempestivamente eventuali contenuti non conformi alle policy o alla legge.",
+    text: "Gli inserzionisti sono obbligati a rispettare le regole editoriali del sito, che vietano la pubblicazione di materiale pornografico o atti sessuali espliciti. L'Amministrazione può effettuare controlli a campione, rimuove i contenuti segnalati o non conformi e sospende gli account recidivi.",
   },
   {
     label: 'Segnalazioni e Tutela dei Minori:',

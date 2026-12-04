@@ -1,7 +1,7 @@
 import Link from 'next/link'
 import { ArrowLeft, Mail } from 'lucide-react'
 import { buildMetadata } from '../../lib/seo'
-import { LEGAL_CONTACT_EMAIL } from '../../lib/legal'
+import { LEGAL_CONTACT_EMAIL, LEGAL_LAST_UPDATED } from '../../lib/legal'
 import {
   ARTS_1341_APPROVED_CLAUSES,
   LEGAL_BRAND_NAME,
@@ -23,6 +23,7 @@ const SECTIONS = [
   { id: 'sezione-2-2', title: '2.2 Ruolo della Piattaforma (Hosting Provider)', indent: true },
   { id: 'sezione-2-3', title: '2.3 Contenuti e immagini vietati', indent: true },
   { id: 'sezione-2-4', title: '2.4 Procedura di segnalazione e rimozione rapida', indent: true },
+  { id: 'sezione-2-5', title: '2.5 Reclami sulle decisioni di moderazione (DSA)', indent: true },
   { id: 'sezione-3', title: '3. Responsabilità dell\'inserzionista e Clausola di Manleva' },
   { id: 'sezione-3-1', title: '3.1 Responsabilità esclusiva dell\'utente', indent: true },
   { id: 'sezione-3-2', title: '3.2 Dichiarazione di manleva', indent: true },
@@ -85,11 +86,22 @@ export default function TerminiECondizioniPage() {
               2.1 Requisiti soggettivi e maggiore età
             </h3>
             <p>
-              L&apos;accesso e la pubblicazione di annunci sono riservati esclusivamente a persone
-              maggiorenni (18+). È vietato creare account per conto di terzi o di minori. L&apos;utente
-              dichiara sotto la propria responsabilità di avere compiuto il diciottesimo anno di età. Il
-              Gestore si riserva la facoltà di richiedere una verifica dell&apos;età dell&apos;inserzionista
-              prima di attivare l&apos;account o mantenere online l&apos;annuncio.
+              L&apos;accesso alla navigazione è riservato ai maggiorenni (18+) previa dichiarazione al
+              gate di ingresso. La registrazione e la pubblicazione di annunci, foto, video, storie o reel
+              sono riservate agli inserzionisti maggiorenni. È vietato creare account per conto di terzi o
+              di minori.
+            </p>
+            <p className="mt-3">
+              Gli <strong>inserzionisti</strong> devono completare, prima di pubblicare o caricare
+              contenuti sulla piattaforma, la <strong>verifica della maggiore età tramite documento</strong>{' '}
+              d&apos;identità o passaporto (lettura della data di nascita). Nella configurazione standard
+              del servizio <strong>non</strong> è richiesto il riconoscimento facciale. Le immagini del
+              documento sono elaborate solo in memoria temporanea e non vengono conservate, come descritto
+              nell&apos;{' '}
+              <Link href="/privacy-policy#sezione-2-verifica" className="text-pink-600 hover:underline">
+                Informativa Privacy
+              </Link>
+              .
             </p>
 
             <h3 id="sezione-2-2" className="text-lg font-semibold text-gray-900 mt-6 scroll-mt-24">
@@ -124,6 +136,21 @@ export default function TerminiECondizioniPage() {
               rimozione tempestiva senza preavviso, sospende o chiude gli account recidivi e conserva
               i log tecnici (inclusi indirizzi IP) nei termini di legge per eventuali richieste
               dell&apos;Autorità Giudiziaria.
+            </p>
+
+            <h3 id="sezione-2-5" className="text-lg font-semibold text-gray-900 mt-6 scroll-mt-24">
+              2.5 Reclami sulle decisioni di moderazione (DSA)
+            </h3>
+            <p>
+              Se il Gestore rimuove o oscura un annuncio, sospende o limita un account per violazione del
+              regolamento o per obbligo di legge, l&apos;inserzionista interessato può inviare un{' '}
+              <strong>reclamo motivato</strong> al punto di contatto{' '}
+              <a href={`mailto:${LEGAL_CONTACT_EMAIL}`} className="text-pink-600 hover:underline">
+                {LEGAL_CONTACT_EMAIL}
+              </a>
+              , indicando il link del profilo/annuncio e i motivi della contestazione. Il Gestore esamina
+              il reclamo e comunica l&apos;esito in tempi ragionevoli, in italiano o inglese. Restano salvi
+              i diritti di accesso alle vie giudiziarie e alle Autorità competenti.
             </p>
           </section>
 
@@ -161,7 +188,7 @@ export default function TerminiECondizioniPage() {
           </section>
 
           <p className="text-xs text-gray-400 border-t border-gray-100 pt-6">
-            Ultimo aggiornamento: dicembre 2025
+            Ultimo aggiornamento: {LEGAL_LAST_UPDATED}
           </p>
         </article>
       </main>

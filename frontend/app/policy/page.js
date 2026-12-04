@@ -1,7 +1,15 @@
 'use client'
 import Link from 'next/link'
 import { ArrowLeft, Mail, ExternalLink } from 'lucide-react'
-import { LEGAL_BRAND_NAME, LEGAL_CONTACT_EMAIL, LEGAL_PAGES } from '../../lib/legal'
+import {
+  LEGAL_BRAND_NAME,
+  LEGAL_CONTACT_EMAIL,
+  LEGAL_LAST_UPDATED,
+  LEGAL_PAGES,
+  LEGAL_OPERATOR_NAME,
+  formatLegalOperatorAddress,
+  LEGAL_VAT_ID,
+} from '../../lib/legal'
 import { HOSTING_ROLE_SHORT } from '../../lib/hostingCopy'
 
 export default function PolicyPage() {
@@ -20,7 +28,7 @@ export default function PolicyPage() {
         <section className="bg-white rounded-2xl border border-gray-200 p-6 shadow-sm">
           <p className="mb-4">
             Questa pagina è un <strong className="text-gray-900">indice</strong>. I testi legali vincolanti
-            sono solo quelli pubblicati nelle pagine dedicate (aggiornate a dicembre 2025).
+            sono solo quelli pubblicati nelle pagine dedicate (aggiornate a {LEGAL_LAST_UPDATED}).
           </p>
           <ul className="space-y-3">
             <li>
@@ -87,6 +95,11 @@ export default function PolicyPage() {
         </section>
 
         <section className="bg-white rounded-2xl border border-gray-200 p-6 shadow-sm">
+          <h2 className="text-lg font-bold text-gray-900 mb-2">Titolare del servizio</h2>
+          <p className="text-gray-700 mb-4">
+            {LEGAL_BRAND_NAME} è gestito da <strong>{LEGAL_OPERATOR_NAME}</strong>, P.IVA {LEGAL_VAT_ID},{' '}
+            {formatLegalOperatorAddress()}.
+          </p>
           <h2 className="text-lg font-bold text-gray-900 mb-3">Contatto unico (DSA · Privacy · segnalazioni)</h2>
           <a
             href={`mailto:${LEGAL_CONTACT_EMAIL}`}
@@ -98,7 +111,9 @@ export default function PolicyPage() {
           <p className="text-xs text-gray-500 mt-2">Lingue accettate: italiano e inglese.</p>
         </section>
 
-        <p className="text-center text-gray-400 text-xs py-4">Ultimo aggiornamento indice: dicembre 2025</p>
+        <p className="text-center text-gray-400 text-xs py-4">
+          Ultimo aggiornamento indice: {LEGAL_LAST_UPDATED}
+        </p>
       </main>
     </div>
   )

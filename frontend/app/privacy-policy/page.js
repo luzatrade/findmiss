@@ -1,7 +1,15 @@
 import Link from 'next/link'
 import { ArrowLeft, Mail } from 'lucide-react'
 import { buildMetadata } from '../../lib/seo'
-import { LEGAL_CONTACT_EMAIL } from '../../lib/legal'
+import {
+  LEGAL_BRAND_NAME,
+  LEGAL_CONTACT_EMAIL,
+  LEGAL_LAST_UPDATED,
+  LEGAL_OPERATOR_NAME,
+  LEGAL_VAT_ID,
+  formatLegalOperatorAddress,
+  LEGAL_PAGES,
+} from '../../lib/legal'
 
 export const metadata = buildMetadata({
   title: 'Informativa Privacy',
@@ -42,7 +50,7 @@ export default function PrivacyPolicyPage() {
             (ai sensi degli artt. 13 e 14 del Regolamento UE 2016/679 – GDPR)
           </p>
           <p className="text-sm text-gray-600 mt-4">
-            <span className="font-medium">Ultimo aggiornamento:</span> Dicembre 2026
+            <span className="font-medium">Ultimo aggiornamento:</span> {LEGAL_LAST_UPDATED}
             <br />
             <span className="font-medium">Contatto Privacy e Punto di Contatto Unico:</span>{' '}
             <a href={`mailto:${LEGAL_CONTACT_EMAIL}`} className="text-pink-600 hover:underline">
@@ -71,13 +79,13 @@ export default function PrivacyPolicyPage() {
             </h2>
             <p>
               Il Titolare del trattamento dei dati personali raccolti tramite la piattaforma{' '}
-              <strong>Findmiss</strong> è <strong>Findmiss</strong>.
+              <strong>{LEGAL_BRAND_NAME}</strong> è <strong>{LEGAL_OPERATOR_NAME}</strong>, con sede
+              legale in {formatLegalOperatorAddress()}, Partita IVA {LEGAL_VAT_ID}.
             </p>
             <p className="mt-3">
               Per qualsiasi richiesta relativa al trattamento dei dati personali, all&apos;esercizio
               dei diritti GDPR, alle segnalazioni o alle comunicazioni ai sensi del Regolamento (UE)
-              2022/2065 (Digital Services Act), puoi contattare <strong>Findmiss</strong>{' '}
-              all&apos;indirizzo email{' '}
+              2022/2065 (Digital Services Act), puoi contattare il Gestore all&apos;indirizzo email{' '}
               <a href={`mailto:${LEGAL_CONTACT_EMAIL}`} className="text-pink-600 hover:underline">
                 {LEGAL_CONTACT_EMAIL}
               </a>
@@ -108,9 +116,28 @@ export default function PrivacyPolicyPage() {
                 segnalante, data/ora).
               </li>
               <li>
+                <strong>Dati di profilo e contatto:</strong> nickname, biografia, numero di telefono
+                (se fornito), preferenze di visibilità e profilo di ricerca dell&apos;inserzionista.
+              </li>
+              <li>
+                <strong>Messaggistica:</strong> contenuti dei messaggi scambiati tramite la chat
+                interna, metadati di conversazione e timestamp.
+              </li>
+              <li>
+                <strong>Contenuti multimediali degli annunci:</strong> immagini, video, storie e reel
+                caricati dagli inserzionisti e conservati su infrastruttura cloud tramite fornitori
+                tecnici nominati responsabili del trattamento (distinto dalla verifica documentale
+                temporanea descritta sotto).
+              </li>
+              <li>
                 <strong>Dati di navigazione e log di sicurezza:</strong> indirizzi IP, log di accesso
                 e dati tecnici necessari al funzionamento del servizio, alla sicurezza informatica e
                 alla prevenzione di abusi o illeciti.
+              </li>
+              <li>
+                <strong>Conferma di accesso 18+ (visitatori):</strong> memorizzazione locale/cookie
+                della dichiarazione di maggiore età al gate di ingresso (non costituisce verifica
+                d&apos;identità).
               </li>
             </ul>
 
@@ -120,25 +147,30 @@ export default function PrivacyPolicyPage() {
               </h3>
               <ul className="list-disc pl-5 space-y-2">
                 <li>
-                  L&apos;accesso alla piattaforma e la pubblicazione degli annunci sono riservati ai
-                  maggiorenni (18+).
+                  <strong>Visitatori:</strong> accesso previa dichiarazione di essere maggiorenni
+                  (cookie / tecnologie equivalenti).
                 </li>
                 <li>
-                  Quando effettui la verifica dell&apos;età tramite documento d&apos;identità e
-                  controllo dal vivo (liveness / confronto del volto), le immagini del documento e
-                  del selfie/video vengono elaborate esclusivamente in memoria temporanea (RAM) per il
-                  tempo strettamente necessario a verificare la maggiore età (almeno 18 anni) e la
-                  corrispondenza del volto.
+                  <strong>Inserzionisti:</strong> obbligo di completare la verifica con documento
+                  d&apos;identità o passaporto (lettura della data di nascita tramite MRZ/OCR) prima di
+                  pubblicare annunci o caricare contenuti collegati. Nella configurazione standard del
+                  servizio <strong>non</strong> è utilizzato il riconoscimento facciale, il selfie
+                  obbligatorio né il confronto volto documento–utente.
                 </li>
                 <li>
-                  Nessuna immagine del documento, selfie o template biometrico viene salvato su disco,
-                  database o cloud dopo la verifica: i dati visivi e biometrici vengono eliminati
-                  immediatamente al termine del controllo in tempo reale.
+                  Le immagini del documento inviate per la verifica sono elaborate esclusivamente in
+                  memoria temporanea (RAM) sul server per il tempo strettamente necessario alla
+                  verifica della maggiore età (almeno 18 anni) e non sono salvate su disco, database
+                  o archivi cloud dedicati alla verifica.
                 </li>
                 <li>
-                  Nel database viene registrato unicamente l&apos;esito sintetico della verifica (es.
-                  stato di verifica maggiorenne, data/ora e un identificativo tecnico/hash non
-                  reversibile del controllo).
+                  Nel database restano solo l&apos;esito sintetico (stato di verifica maggiorenne),
+                  data/ora e un hash tecnico non reversibile del controllo.
+                </li>
+                <li>
+                  Qualora in futuro venissero attivati controlli facciali o di liveness, sarà
+                  pubblicato un aggiornamento di questa informativa e, ove necessario, richiesto un
+                  consenso esplicito prima dell&apos;uso di tali funzioni.
                 </li>
               </ul>
             </div>
@@ -157,13 +189,12 @@ export default function PrivacyPolicyPage() {
               </li>
               <li>
                 <strong>Verifica della maggiore età e tutela dei minori</strong>: base giuridica art.
-                6, par. 1, lett. c) e f) GDPR (adempimento di obblighi legali e legittimo interesse
-                di Findmiss a riservare il servizio ai maggiorenni e prevenire accessi non consentiti);
-                per l&apos;eventuale trattamento momentaneo di dati biometrici/immagini durante il
-                controllo istantaneo in RAM, il trattamento avviene su base art. 9, par. 2, lett. a) o
-                e) GDPR (consenso esplicito dell&apos;interessato o dati resi manifestamente pubblici
-                dall&apos;interessato tramite il proprio documento/selfie per la verifica) con
-                eliminazione immediata.
+                6, par. 1, lett. b), c) e f) GDPR (esecuzione del contratto per inserzionisti, obblighi
+                legali e legittimo interesse a riservare il servizio ai maggiorenni). Il trattamento
+                momentaneo delle immagini del documento in RAM per estrarre la data di nascita avviene
+                per adempiere a tale finalità, con eliminazione immediata delle immagini. Eventuali
+                trattamenti biometrici (solo se attivati in futuro) saranno descritti in aggiornamento
+                con le basi giuridiche del caso, incluso il consenso esplicito ove richiesto.
               </li>
               <li>
                 <strong>
@@ -182,9 +213,14 @@ export default function PrivacyPolicyPage() {
             <h2 className="text-xl font-bold text-gray-900 mb-3">4. Conservazione dei Dati</h2>
             <ul className="list-disc pl-5 space-y-2">
               <li>
-                <strong>Immagini del documento e selfie/liveness:</strong> eliminazione immediata in
-                memoria volatile (RAM) al termine della verifica in tempo reale; nessuna
-                conservazione persistente.
+                <strong>Immagini del documento per verifica età:</strong> eliminazione immediata in
+                memoria volatile (RAM) al termine della verifica; nessuna conservazione persistente delle
+                immagini del documento.
+              </li>
+              <li>
+                <strong>Foto e video degli annunci/storie/reel:</strong> conservati finché l&apos;annuncio
+                o il contenuto resta pubblicato o fino a cancellazione da parte dell&apos;utente o del
+                Gestore, salvo backup tecnici dei fornitori per il tempo strettamente necessario.
               </li>
               <li>
                 <strong>Esito sintetico della verifica dell&apos;età:</strong> conservato per la
@@ -212,14 +248,17 @@ export default function PrivacyPolicyPage() {
             </h2>
             <p>
               I dati possono essere trattati da fornitori tecnici nominati Responsabili del
-              trattamento (es. servizi di hosting, database, infrastruttura cloud) e comunicati ad
-              Autorità pubbliche, forze dell&apos;ordine o Autorità giudiziaria qualora richiesto
-              dalla legge o da un provvedimento valido.
+              trattamento, tra cui: servizi di hosting del sito e dell&apos;API, provider di database,
+              servizio di posta elettronica transazionale e fornitori di{' '}
+              <strong>infrastruttura cloud per l&apos;archiviazione dei contenuti multimediali</strong>{' '}
+              caricati dagli utenti. I dati possono essere comunicati ad Autorità pubbliche, forze
+              dell&apos;ordine o Autorità giudiziaria qualora richiesto dalla legge o da un
+              provvedimento valido.
             </p>
             <p className="mt-3">
-              Se l&apos;infrastruttura cloud prevede trasferimenti di dati extra-UE/SEE, Findmiss
-              adotta garanzie adeguate ai sensi del Capo V del GDPR (come le Clausole Contrattuali
-              Standard approvate dalla Commissione Europea).
+              Se un fornitore tecnico tratta dati al di fuori dello Spazio Economico Europeo, il
+              Gestore adotta garanzie adeguate ai sensi del Capo V del GDPR (ad es. Clausole
+              Contrattuali Standard approvate dalla Commissione Europea).
             </p>
           </section>
 
@@ -236,6 +275,13 @@ export default function PrivacyPolicyPage() {
               </li>
               <li>cookie di sessione / token lato client per l&apos;accesso all&apos;account (se autenticato).</li>
             </ul>
+            <p className="mb-3">
+              Per il dettaglio su cookie e risorse esterne (es. caratteri tipografici da rete CDN) vedi la{' '}
+              <Link href={LEGAL_PAGES.cookies} className="text-pink-600 hover:underline">
+                Cookie Policy
+              </Link>
+              .
+            </p>
             <p>
               Eventuali strumenti di analisi del traffico, se attivati, saranno descritti in aggiornamento di questa
               informativa con la relativa base giuridica e le opzioni di opt-out. Per domande:{' '}

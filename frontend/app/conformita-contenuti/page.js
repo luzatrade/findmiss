@@ -52,9 +52,18 @@ export default function ConformitaContenutiPage() {
         <section className="bg-white rounded-2xl border border-gray-200 p-6 shadow-sm space-y-3">
           <h2 className="text-lg font-bold text-gray-900">Tutela minori e accesso 18+</h2>
           <p>
-            L&apos;ingresso richiede la dichiarazione di maggiore età. Tolleranza zero verso
-            contenuti che coinvolgano minori: rimozione immediata e segnalazione alle Autorità
-            competenti.
+            L&apos;ingresso dei visitatori richiede la <strong>dichiarazione</strong> di maggiore età
+            (gate 18+). Gli <strong>inserzionisti</strong> devono inoltre superare la{' '}
+            <strong>verifica con documento</strong> (senza riconoscimento facciale nella configurazione
+            standard) prima di pubblicare o caricare contenuti, come indicato nella{' '}
+            <Link href={LEGAL_PAGES.privacy} className="text-pink-600 hover:underline">
+              Privacy Policy
+            </Link>
+            .
+          </p>
+          <p>
+            Tolleranza zero verso contenuti che coinvolgano minori: rimozione immediata e segnalazione
+            alle Autorità competenti.
           </p>
         </section>
 

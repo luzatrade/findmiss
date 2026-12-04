@@ -4,6 +4,7 @@ const path = require('path');
 const fs = require('fs');
 const { PrismaClient } = require('@prisma/client');
 const { authenticate, requireAdvertiser } = require('../middleware/auth');
+const { requireAdultVerified } = require('../middleware/requireAdultVerified');
 const { rejectIfPublisherTermsMissing } = require('../utils/publisherTerms');
 const { recordListingSecurityLog } = require('../services/listingSecurityLog');
 const { processImage } = require('../services/imageCompression');
@@ -569,18 +570,46 @@ router.delete('/media/:id', authenticate, requireAdvertiser, async (req, res) =>
   }
 });
 
-router.post('/', authenticate, requireAdvertiser, upload.single('file'), handleSingleUpload);
+router.post(
+  '/',
+  authenticate,
+  requireAdvertiser,
+  requireAdultVerified,
+  upload.single('file'),
+  handleSingleUpload
+);
 router.post(
   '/media/register',
   parseRegisterJson,
   authenticate,
   requireAdvertiser,
+  requireAdultVerified,
   registerRemoteAnnouncementMedia
 );
-router.post('/media', authenticate, requireAdvertiser, upload.array('files', 10), persistAnnouncementMedia);
-router.post('/media/single', authenticate, requireAdvertiser, upload.single('file'), persistAnnouncementMedia);
+router.post(
+  '/media',
+  authenticate,
+  requireAdvertiser,
+  requireAdultVerified,
+  upload.array('files', 10),
+  persistAnnouncementMedia
+);
+router.post(
+  '/media/single',
+  authenticate,
+  requireAdvertiser,
+  requireAdultVerified,
+  upload.single('file'),
+  persistAnnouncementMedia
+);
 
-router.post('/multiple', authenticate, requireAdvertiser, upload.array('files', 10), async (req, res) => {
+router.post(
+  '/multiple',
+  authenticate,
+  requireAdvertiser,
+  requireAdultVerified,
+  upload.array('files', 10),
+  async (req, res) => {
   try {
     if (!req.files || req.files.length === 0) {
       return res.status(400).json({ success: false, error: 'Nessun file caricato' });

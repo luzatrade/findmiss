@@ -1,6 +1,6 @@
 import { getApiUrl, toAbsoluteMediaUrl } from './runtime-api'
 import { getItalianCities, getItalianCityBySlug } from './italianCities'
-import { LEGAL_CONTACT_EMAIL, LEGAL_OPERATOR_NAME, LEGAL_VAT_ID } from './legal'
+import { LEGAL_CONTACT_EMAIL, LEGAL_COUNTRY, LEGAL_OPERATOR_NAME, LEGAL_VAT_ID } from './legal'
 
 export const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL || 'https://www.findmiss.it').replace(/\/$/, '')
 export const SITE_NAME = 'Find Miss'
@@ -213,11 +213,8 @@ export function organizationJsonLd() {
     brand: { '@type': 'Brand', name: SITE_NAME },
     address: {
       '@type': 'PostalAddress',
-      streetAddress: 'Via Caprera 20',
-      addressLocality: 'Reggio Calabria',
-      addressRegion: 'RC',
-      postalCode: '89125',
       addressCountry: 'IT',
+      name: LEGAL_COUNTRY,
     },
     contactPoint: {
       '@type': 'ContactPoint',

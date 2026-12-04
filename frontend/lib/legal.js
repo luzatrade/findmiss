@@ -7,13 +7,8 @@ export const LEGAL_LAST_UPDATED = 'Dicembre 2026'
 export const LEGAL_OPERATOR_NAME = 'Fine Host'
 export const LEGAL_VAT_ID = '03324910805'
 
-export const LEGAL_ADDRESS = {
-  street: 'Via Caprera 20',
-  cap: '89125',
-  city: 'Reggio Calabria',
-  province: 'RC',
-  country: 'Italia',
-}
+/** Sede: solo Stato (senza indirizzo stradale pubblico). */
+export const LEGAL_COUNTRY = 'Italia'
 
 /** Punto di contatto unico DSA, abusi, privacy GDPR */
 export const LEGAL_DSA_CONTACT_LABEL = 'Contatto & Segnalazioni (DSA / Abusi / Privacy)'
@@ -26,8 +21,7 @@ export const LEGAL_PAGES = {
 }
 
 export function formatLegalOperatorAddress() {
-  const { street, cap, city, province, country } = LEGAL_ADDRESS
-  return `${street}, ${cap} ${city} (${province}), ${country}`
+  return LEGAL_COUNTRY
 }
 
 export function formatLegalOperatorLine() {

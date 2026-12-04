@@ -2,7 +2,7 @@
 import { useState, useEffect, useRef } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import {
-  X, ChevronLeft, ChevronRight, Heart, MessageCircle, Send, Pause, Play, Volume2, VolumeX, Trash2,
+  X, ChevronLeft, ChevronRight, Pause, Play, Volume2, VolumeX, Trash2,
 } from 'lucide-react'
 
 import { getApiUrl, toAbsoluteMediaUrl } from '../../lib/runtime-api'
@@ -52,10 +52,6 @@ export default function StoriesPage() {
   const [isMuted, setIsMuted] = useState(false)
   const [progress, setProgress] = useState(0)
   const [loading, setLoading] = useState(true)
-  const [replyText, setReplyText] = useState('')
-  const [showReply, setShowReply] = useState(false)
-  const [isSendingReply, setIsSendingReply] = useState(false)
-  const [replyError, setReplyError] = useState('')
   const [viewerUserId, setViewerUserId] = useState(null)
   const [isDeleting, setIsDeleting] = useState(false)
 
@@ -255,65 +251,6 @@ export default function StoriesPage() {
     return `Scade tra ${mins} min`
   }
 
-  const sendReply = async () => {
-    if (!replyText.trim() || isSendingReply) return
-
-    const activeStory = stories[currentUserIndex]?.stories?.[currentStoryIndex]
-    if (!activeStory) return
-
-    const token = localStorage.getItem('token')
-    if (!token) {
-      router.push(buildAuthHref({ redirect: '/stories' }))
-      return
-    }
-
-    if (!activeStory.announcement_id) {
-      setReplyError('Questa storia non supporta risposte dirette in chat.')
-      return
-    }
-
-    setIsSendingReply(true)
-    setReplyError('')
-
-    try {
-      const contactRes = await fetch(`${API_URL}/announcements/${activeStory.announcement_id}/contact`, {
-        method: 'POST',
-        headers: {
-          Authorization: `Bearer ${token}`,
-        },
-      })
-
-      const contactData = await contactRes.json()
-      if (!contactData.success || !contactData.data?.conversation_id) {
-        throw new Error(contactData.error || 'Impossibile aprire la chat')
-      }
-
-      const messageRes = await fetch(`${API_URL}/chat/conversations/${contactData.data.conversation_id}/messages`, {
-        method: 'POST',
-        headers: {
-          Authorization: `Bearer ${token}`,
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
-          content: replyText.trim(),
-          message_type: 'text',
-        }),
-      })
-
-      const messageData = await messageRes.json()
-      if (!messageData.success) {
-        throw new Error(messageData.error || 'Invio risposta fallito')
-      }
-
-      setReplyText('')
-      setShowReply(false)
-    } catch (error) {
-      setReplyError(error.message || 'Errore durante l\'invio della risposta')
-    } finally {
-      setIsSendingReply(false)
-    }
-  }
-
   if (loading) {
     return (
       <div className="min-h-screen bg-black flex items-center justify-center">
@@ -444,64 +381,8 @@ export default function StoriesPage() {
         <ChevronRight size={28} />
       </button>
 
-      {/* Footer actions */}
-      <div className="absolute bottom-0 left-0 right-0 z-20 p-4">
-        {showReply ? (
-          <div>
-            <div className="flex items-center gap-2">
-              <input
-                type="text"
-                value={replyText}
-                onChange={(e) => setReplyText(e.target.value)}
-                placeholder="Rispondi alla storia..."
-                className="flex-1 bg-white/20 backdrop-blur rounded-full px-4 py-3 text-white placeholder-white/60 focus:outline-none"
-                autoFocus
-                onKeyDown={(e) => e.key === 'Enter' && sendReply()}
-              />
-              <button
-                onClick={sendReply}
-                disabled={isSendingReply}
-                className="p-3 bg-pink-500 rounded-full text-white disabled:opacity-60"
-              >
-                <Send size={20} />
-              </button>
-              <button
-                onClick={() => {
-                  setShowReply(false)
-                  setReplyError('')
-                }}
-                className="p-3 text-white"
-              >
-                <X size={20} />
-              </button>
-            </div>
-            {replyError ? <p className="text-red-300 text-xs mt-2">{replyError}</p> : null}
-          </div>
-        ) : (
-          <div className="flex items-center justify-between">
-            <button
-              onClick={() => {
-                setShowReply(true)
-                setReplyError('')
-              }}
-              className="flex-1 bg-white/20 backdrop-blur rounded-full px-4 py-3 text-white/60 text-left"
-            >
-              Rispondi...
-            </button>
-            <div className="flex items-center gap-2 ml-2">
-              <button className="p-3 text-white">
-                <Heart size={24} />
-              </button>
-              <button className="p-3 text-white">
-                <MessageCircle size={24} />
-              </button>
-            </div>
-          </div>
-        )}
-      </div>
-
       {/* User thumbnails */}
-      <div className="absolute bottom-24 left-0 right-0 z-10 px-4">
+      <div className="absolute bottom-6 left-0 right-0 z-10 px-4">
         <div className="flex justify-center gap-2 overflow-x-auto py-2">
           {stories.map((user, idx) => (
             <button

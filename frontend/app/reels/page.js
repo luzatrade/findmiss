@@ -11,7 +11,7 @@ import { useRouter, useSearchParams } from 'next/navigation'
 import { getApiUrl, getApiOrigin, toAbsoluteMediaUrl } from '../../lib/runtime-api'
 import OptimizedVideo from '../../components/OptimizedVideo'
 import OptimizedImage from '../../components/OptimizedImage'
-import { prepareMediaFileForUpload, validateMediaFile } from '../../lib/media'
+import { prepareMediaFileForUpload, validateMediaFile, REEL_MAX_VIDEO_MB } from '../../lib/media'
 import { fetchCities } from '../../lib/fetchCities'
 import CityPickerField from '../../components/CityPickerField'
 import { buildAuthHref } from '../../lib/authRedirect'
@@ -63,6 +63,8 @@ export default function ReelsPage() {
   const [cities, setCities] = useState([])
   const [categories, setCategories] = useState([])
   const [isUploading, setIsUploading] = useState(false)
+  const [uploadProgress, setUploadProgress] = useState(0)
+  const [uploadPhase, setUploadPhase] = useState('')
   const [uploadError, setUploadError] = useState('')
   const [contentDeclarationAccepted, setContentDeclarationAccepted] = useState(false)
 
@@ -390,14 +392,22 @@ export default function ReelsPage() {
       return
     }
     setIsUploading(true)
+    setUploadProgress(0)
+    setUploadPhase('upload')
     setUploadError('')
+
+    const onUploadProgress = ({ percentage, phase }) => {
+      if (typeof percentage === 'number') setUploadProgress(percentage)
+      if (phase) setUploadPhase(phase)
+    }
 
     try {
       if (uploadData.announcement_id) {
         const result = await uploadReelToAnnouncement(
           token,
           uploadData.announcement_id,
-          uploadData.video
+          uploadData.video,
+          { onUploadProgress }
         )
         setShowUploadModal(false)
         setUploadData({
@@ -408,7 +418,7 @@ export default function ReelsPage() {
           category_id: '',
           announcement_id: '',
         })
-        await loadReels()
+        void loadReels()
         showToast({
           type: 'success',
           message: buildMediaUploadSuccessMessage({
@@ -460,7 +470,8 @@ export default function ReelsPage() {
         const result = await uploadReelToAnnouncement(
           token,
           announcementData.data.id,
-          uploadData.video
+          uploadData.video,
+          { onUploadProgress }
         )
 
         setShowUploadModal(false)
@@ -473,7 +484,7 @@ export default function ReelsPage() {
           announcement_id: '',
         })
 
-        await loadReels()
+        void loadReels()
         showToast({
           type: 'success',
           message: buildMediaUploadSuccessMessage({
@@ -496,6 +507,8 @@ export default function ReelsPage() {
       showToast({ type: 'error', message, duration: 7000 })
     } finally {
       setIsUploading(false)
+      setUploadProgress(0)
+      setUploadPhase('')
     }
   }
 
@@ -965,7 +978,9 @@ export default function ReelsPage() {
                     const file = e.target.files?.[0]
                     if (file) {
                       const uploadable = prepareMediaFileForUpload(file)
-                      const validationError = validateMediaFile(uploadable)
+                      const validationError = validateMediaFile(uploadable, {
+                        maxVideoMb: REEL_MAX_VIDEO_MB,
+                      })
                       if (validationError) {
                         setUploadError(validationError)
                         return
@@ -984,9 +999,15 @@ export default function ReelsPage() {
                 >
                   <Upload className="text-gray-400" size={32} />
                   <span className="text-sm text-gray-400">
-                    {uploadData.video ? uploadData.video.name : 'Seleziona video (max 80MB, MP4/MOV)'}
+                    {uploadData.video
+                      ? uploadData.video.name
+                      : `Seleziona video (max ${REEL_MAX_VIDEO_MB}MB, MP4 consigliato)`}
                   </span>
                 </button>
+                <p className="text-xs text-gray-500 mt-2">
+                  Per caricare più in fretta usa MP4 corti (idealmente sotto 25MB). Oltre 8MB
+                  l&apos;upload usa più parti in parallelo.
+                </p>
               </div>
 
               {!uploadData.announcement_id && (
@@ -1078,6 +1099,24 @@ export default function ReelsPage() {
                 className="[&_span]:text-gray-300 [&_a]:text-pink-400 mb-2"
               />
 
+              {isUploading && (
+                <div className="space-y-1" aria-live="polite">
+                  <div className="h-2 w-full rounded-full bg-gray-800 overflow-hidden">
+                    <div
+                      className="h-full bg-pink-500 transition-all duration-200"
+                      style={{ width: `${Math.max(uploadProgress, 4)}%` }}
+                    />
+                  </div>
+                  <p className="text-xs text-gray-400 text-center">
+                    {uploadPhase === 'save'
+                      ? 'Salvataggio sul profilo…'
+                      : uploadProgress > 0
+                        ? `Upload video ${uploadProgress}%`
+                        : 'Preparazione upload…'}
+                  </p>
+                </div>
+              )}
+
               {/* Submit Button */}
               <button
                 onClick={handleUploadReel}
@@ -1087,7 +1126,7 @@ export default function ReelsPage() {
                 {isUploading ? (
                   <>
                     <Loader2 className="w-5 h-5 animate-spin" />
-                    Caricamento...
+                    {uploadProgress > 0 ? `Caricamento ${uploadProgress}%` : 'Caricamento…'}
                   </>
                 ) : (
                   'Pubblica Reel'

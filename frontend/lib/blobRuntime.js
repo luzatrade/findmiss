@@ -19,4 +19,5 @@ export const BLOB_ALLOWED_CONTENT_TYPES = [
   'application/octet-stream',
 ]
 
-export const BLOB_MAX_SIZE_BYTES = 80 * 1024 * 1024
+/** Allineato a DEFAULT_MAX_VIDEO_MB in lib/media.js */
+export const BLOB_MAX_SIZE_BYTES = 50 * 1024 * 1024

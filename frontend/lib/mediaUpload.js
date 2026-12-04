@@ -11,6 +11,9 @@ import { assertCanPublishFromStorage } from './roles'
 
 const API_URL = getApiUrl()
 
+/** Oltre questa soglia l’upload Blob usa parti parallele (più stabile su mobile). */
+const MULTIPART_MIN_BYTES = 8 * 1024 * 1024
+
 const PERSISTENT_MEDIA_ERROR =
   'I file caricati sul server API si perdono a ogni redeploy. Su findmiss.it serve Vercel Blob (Storage collegato al progetto + redeploy). Poi ricarica foto/reel/storie.'
 
@@ -50,25 +53,72 @@ async function fetchUserId(token) {
   return data.data.id
 }
 
+function readStoredUserId() {
+  if (typeof window === 'undefined') return null
+  try {
+    const id = JSON.parse(window.localStorage.getItem('user') || '{}').id
+    return id != null && id !== '' ? String(id) : null
+  } catch {
+    return null
+  }
+}
+
+async function resolveUserIdForUpload(token) {
+  const cached = readStoredUserId()
+  if (cached) return cached
+  const id = await fetchUserId(token)
+  if (typeof window !== 'undefined' && id != null) {
+    try {
+      const previous = JSON.parse(window.localStorage.getItem('user') || '{}')
+      if (!previous.id) {
+        window.localStorage.setItem('user', JSON.stringify({ ...previous, id }))
+      }
+    } catch {
+      // ignore
+    }
+  }
+  return id
+}
+
+function shouldUseMultipartUpload(file) {
+  return Number(file?.size) >= MULTIPART_MIN_BYTES
+}
+
+function scaleBlobUploadProgress(onUploadProgress, fileIndex, fileCount) {
+  if (!onUploadProgress) return undefined
+  const fileShare = 92 / Math.max(fileCount, 1)
+  const base = fileIndex * fileShare
+  return (event) => {
+    const slicePct = (event?.percentage ?? 0) * (fileShare / 100)
+    onUploadProgress({
+      phase: 'upload',
+      loaded: event?.loaded,
+      total: event?.total,
+      percentage: Math.min(92, Math.round(base + slicePct)),
+    })
+  }
+}
+
 function safeFilename(name) {
   return String(name || 'file').replace(/[^\w.-]+/g, '_')
 }
 
-async function uploadFileToVercelBlob(token, file) {
+async function uploadFileToVercelBlob(token, file, uploadOptions = {}) {
   const uploadable = withInferredContentType(file)
   const contentType = inferUploadContentType(uploadable)
-  const userId = await fetchUserId(token)
+  const userId = await resolveUserIdForUpload(token)
   const folder = contentType.startsWith('video/') ? 'videos' : 'images'
   const pathname = `findmiss/${userId}/${folder}/${Date.now()}-${safeFilename(uploadable.name)}`
+  const multipart = shouldUseMultipartUpload(uploadable)
 
   try {
     const blob = await uploadPresigned(pathname, uploadable, {
       access: 'public',
       handleUploadUrl: '/api/media/upload',
-      clientPayload: JSON.stringify({ token }),
+      clientPayload: JSON.stringify({ token, userId }),
       contentType,
-      // Presigned: il browser carica direttamente su Blob (non passa dal body della Function).
-      multipart: false,
+      multipart,
+      onUploadProgress: uploadOptions.onUploadProgress,
     })
     return blob
   } catch (error) {
@@ -158,12 +208,18 @@ export async function uploadAnnouncementMediaFiles(token, announcementId, files,
 
   assertProductionUsesPersistentStorage()
 
+  const { onUploadProgress } = options
+
   if (shouldUseVercelBlob()) {
     const items = []
+    const totalFiles = files.length
+    onUploadProgress?.({ phase: 'upload', percentage: 0 })
     for (let index = 0; index < files.length; index += 1) {
       const file = files[index]
       try {
-        const blob = await uploadFileToVercelBlob(token, file)
+        const blob = await uploadFileToVercelBlob(token, file, {
+          onUploadProgress: scaleBlobUploadProgress(onUploadProgress, index, totalFiles),
+        })
         items.push(fileToMediaItem(file, blob, options))
       } catch (error) {
         throw new Error(
@@ -175,7 +231,10 @@ export async function uploadAnnouncementMediaFiles(token, announcementId, files,
         )
       }
     }
-    return registerAnnouncementMedia(token, announcementId, items, options)
+    onUploadProgress?.({ phase: 'save', percentage: 95 })
+    const registered = await registerAnnouncementMedia(token, announcementId, items, options)
+    onUploadProgress?.({ phase: 'done', percentage: 100 })
+    return registered
   }
 
   if (isFindMissProduction()) {

@@ -7,6 +7,11 @@ export const MEDIA_SIZES = {
   hero: '100vw',
 }
 
+/** Limite video annunci/foto (compromesso tra qualità e tempi di upload). */
+export const DEFAULT_MAX_VIDEO_MB = 50
+/** Reel: leggermente sotto il massimo generale per feed più veloce. */
+export const REEL_MAX_VIDEO_MB = 45
+
 export function pickMediaUrl(media, variant = 'auto', apiOrigin = getApiOrigin()) {
   if (!media) return null
 
@@ -44,7 +49,10 @@ export function getPrimaryMedia(announcement) {
 /**
  * @returns {string|null} messaggio errore o null se valido
  */
-export function validateMediaFile(file, { maxImageMb = 12, maxVideoMb = 80 } = {}) {
+export function validateMediaFile(
+  file,
+  { maxImageMb = 12, maxVideoMb = DEFAULT_MAX_VIDEO_MB } = {}
+) {
   if (!file) return 'Seleziona un file'
 
   const contentType = inferUploadContentType(file)

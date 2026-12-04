@@ -3,8 +3,11 @@ import { uploadAnnouncementMediaFiles, purgeRemoteBlobIfNeeded } from './mediaUp
 
 const API_URL = getApiUrl()
 
-export async function uploadReelToAnnouncement(token, announcementId, videoFile) {
-  return uploadAnnouncementMediaFiles(token, announcementId, [videoFile], { isReel: true })
+export async function uploadReelToAnnouncement(token, announcementId, videoFile, options = {}) {
+  return uploadAnnouncementMediaFiles(token, announcementId, [videoFile], {
+    isReel: true,
+    ...options,
+  })
 }
 
 export async function deleteReelMedia(token, mediaId) {

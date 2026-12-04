@@ -49,7 +49,7 @@ function drawToCanvas(source, maxDimension) {
   canvas.width = tw
   canvas.height = th
   const ctx = canvas.getContext('2d')
-  ctx.drawImage(img, 0, 0, tw, th)
+  ctx.drawImage(source, 0, 0, tw, th)
   return canvas
 }
 

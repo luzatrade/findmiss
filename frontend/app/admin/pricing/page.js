@@ -10,7 +10,15 @@ import {
 
 import { getApiUrl } from '../../../lib/runtime-api'
 import { buildAuthHref } from '../../../lib/authRedirect'
-import { isPersistedId, normalizeAdminBoost, normalizeAdminPlan } from '../../../lib/pricing'
+import {
+  PREMIUM_FEATURE_CATALOG,
+  appendCatalogFeature,
+  featuresFromDisplayInput,
+  featuresToDisplayLines,
+  isPersistedId,
+  normalizeAdminBoost,
+  normalizeAdminPlan,
+} from '../../../lib/pricing'
 
 const API_URL = getApiUrl()
 
@@ -477,13 +485,36 @@ export default function PricingAdminPage() {
                       />
                     </div>
                     <div className="col-span-2">
-                      <label className="text-xs text-gray-500 block mb-1">Features (una per riga)</label>
+                      <label className="text-xs text-gray-500 block mb-1">
+                        Vantaggi del piano (una riga per voce, in italiano)
+                      </label>
+                      <div className="flex flex-wrap gap-1.5 mb-2">
+                        {PREMIUM_FEATURE_CATALOG.map((item) => (
+                          <button
+                            key={item.key}
+                            type="button"
+                            onClick={() =>
+                              updatePlan(
+                                plan.id,
+                                'features',
+                                appendCatalogFeature(plan.features, item.key)
+                              )
+                            }
+                            className="text-xs px-2 py-1 rounded-full bg-pink-50 text-pink-700 border border-pink-100 hover:bg-pink-100"
+                            title={`Codice interno: ${item.key}`}
+                          >
+                            + {item.label}
+                          </button>
+                        ))}
+                      </div>
                       <textarea
-                        value={plan.features?.join('\n') || ''}
-                        onChange={(e) => updatePlan(plan.id, 'features', e.target.value.split('\n').filter(f => f.trim()))}
-                        rows={3}
+                        value={featuresToDisplayLines(plan.features).join('\n')}
+                        onChange={(e) =>
+                          updatePlan(plan.id, 'features', featuresFromDisplayInput(e.target.value))
+                        }
+                        rows={4}
                         className="w-full px-3 py-2 border border-gray-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-pink-500"
-                        placeholder="Feature 1&#10;Feature 2&#10;Feature 3"
+                        placeholder={'Boost visibilità annunci\nPriorità in elenco e ricerca\n…'}
                       />
                     </div>
                   </div>

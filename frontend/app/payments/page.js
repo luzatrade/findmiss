@@ -33,6 +33,8 @@ function PaymentsPageContent() {
   const [processing, setProcessing] = useState(false)
   const [showSuccess, setShowSuccess] = useState(false)
   const [activeTab, setActiveTab] = useState('plans')
+  const onboarding = searchParams.get('onboarding') === '1'
+  const announcementFromQuery = searchParams.get('announcement')
 
   const selectedAnnouncement = useMemo(
     () => announcements.find((a) => a.id === selectedAnnouncementId) || null,
@@ -101,7 +103,10 @@ function PaymentsPageContent() {
           const list = Array.isArray(json.data) ? json.data : []
           setAnnouncements(list)
           if (list.length > 0) {
-            setSelectedAnnouncementId(String(list[0].id))
+            const preferred = announcementFromQuery
+              ? list.find((a) => String(a.id) === String(announcementFromQuery))
+              : null
+            setSelectedAnnouncementId(String(preferred?.id ?? list[0].id))
           }
         } else {
           setLoadError('Impossibile caricare i tuoi annunci. Riprova o ricarica la pagina.')
@@ -115,7 +120,7 @@ function PaymentsPageContent() {
     }
 
     loadPricing()
-  }, [router])
+  }, [router, announcementFromQuery])
 
   useEffect(() => {
     if (activeTab !== 'history') return
@@ -174,9 +179,55 @@ function PaymentsPageContent() {
     }
   }
 
+  const finishOnboardingToAnnouncements = () => {
+    router.push('/my-announcements?created=1&plan=1')
+  }
+
+  const activateFreePlan = async (planId) => {
+    const token = localStorage.getItem('token')
+    const announcementId = String(selectedAnnouncementId || '').trim()
+    if (!announcementId) {
+      setLoadError('Seleziona l’annuncio da abbonare.')
+      return
+    }
+    if (!token) {
+      router.push(buildAuthHref({ redirect: '/payments' }))
+      return
+    }
+    setProcessing(true)
+    setLoadError(null)
+    try {
+      const res = await fetch(`${API_URL}/premium-plans/subscribe`, {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${token}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          plan_id: planId,
+          announcement_id: announcementId,
+        }),
+      })
+      const json = await res.json()
+      if (!res.ok || !json.success) {
+        throw new Error(json.error || 'Attivazione piano non riuscita')
+      }
+      finishOnboardingToAnnouncements()
+    } catch (error) {
+      console.error(error)
+      setLoadError(error.message || 'Errore attivazione piano')
+      setProcessing(false)
+    }
+  }
+
   const handlePurchase = async () => {
     if (!selectedPlan) {
       setLoadError('Seleziona un piano cliccando «Seleziona» sulla card.')
+      return
+    }
+    const planRow = plans.find((p) => p.id === selectedPlan)
+    if (planRow && Number(planRow.price) === 0) {
+      await activateFreePlan(selectedPlan)
       return
     }
     await startStripeCheckout({
@@ -261,6 +312,16 @@ function PaymentsPageContent() {
       )}
 
       <div className="max-w-4xl mx-auto p-4 space-y-6">
+        {onboarding && (
+          <div className="rounded-2xl border border-pink-200 bg-pink-50 px-4 py-3 text-sm text-pink-950">
+            <p className="font-semibold">Annuncio creato</p>
+            <p className="mt-1 text-pink-900/90">
+              Scegli un piano per il tuo annuncio: gratuito, Premium, VIP o altre opzioni configurate in admin.
+              Puoi pagare con Stripe oppure attivare il piano gratuito.
+            </p>
+          </div>
+        )}
+
         <div className="flex gap-2 bg-white rounded-full p-1 border border-gray-200">
           {[
             { id: 'plans', label: 'Piani' },
@@ -293,7 +354,9 @@ function PaymentsPageContent() {
             {announcementPicker}
             <div className="text-center">
               <h2 className="text-2xl font-bold text-gray-900 mb-2">Scegli il tuo piano</h2>
-              <p className="text-gray-500">Poi conferma con «Paga con Stripe» in basso</p>
+              <p className="text-gray-500">
+                Seleziona un piano: gratuito o a pagamento con Stripe
+              </p>
             </div>
 
             <div className="grid md:grid-cols-3 gap-4">
@@ -383,6 +446,8 @@ function PaymentsPageContent() {
                       >
                         {processing ? (
                           <Loader2 className="w-5 h-5 animate-spin" />
+                        ) : plan.price === 0 ? (
+                          <>Continua con piano gratuito</>
                         ) : (
                           <>
                             <CreditCard size={18} />

@@ -78,10 +78,6 @@ router.get('/boosts', async (req, res) => {
 // POST /api/premium-plans/subscribe - Subscribe to a plan
 router.post('/subscribe', authenticate, async (req, res) => {
   try {
-    if (isStripeEnabled()) {
-      return stripeCheckoutRequired(res);
-    }
-
     const { plan_id, announcement_id } = req.body;
 
     if (!plan_id || !announcement_id) {
@@ -97,6 +93,11 @@ router.post('/subscribe', authenticate, async (req, res) => {
 
     if (!plan) {
       return res.status(404).json({ success: false, error: 'Piano non trovato' });
+    }
+
+    const planPrice = Number(plan.price) || 0;
+    if (isStripeEnabled() && planPrice > 0) {
+      return stripeCheckoutRequired(res);
     }
 
     const announcement = await prisma.announcement.findFirst({

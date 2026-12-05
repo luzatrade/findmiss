@@ -7,3 +7,10 @@ JWT_REFRESH_SECRET=
 NODE_ENV=production
 PORT=3001
 CORS_ORIGIN=https://findmiss.it,https://www.findmiss.it,https://findmiss.vercel.app
+
+# Rate limit API (opzionale)
+# AUTH_RATE_LIMIT_MAX=12
+# AUTH_RATE_LIMIT_WINDOW_MS=900000
+# AUTH_GENERAL_RATE_LIMIT_MAX=80
+# UPLOAD_RATE_LIMIT_MAX=40
+# UPLOAD_RATE_LIMIT_WINDOW_MS=900000

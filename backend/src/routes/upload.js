@@ -13,6 +13,9 @@ const { validateStoredMediaUrl } = require('../utils/validateStoredMediaUrl');
 
 const router = express.Router();
 const prisma = new PrismaClient();
+const { uploadLimiter } = require('../middleware/rateLimit');
+
+router.use(uploadLimiter);
 
 /** JSON parse su questa route (il router upload è montato prima di express.json() in server.js). */
 const parseRegisterJson = express.json({ limit: '5mb' });

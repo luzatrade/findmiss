@@ -192,12 +192,6 @@ export default function StoriesBar() {
           )
         })}
       </div>
-      {isAdvertiser && (
-        <p className="text-[10px] text-gray-400 px-4 pb-2 -mt-1">
-          Le storie restano online <span className="font-medium text-gray-500">24 ore</span>, poi spariscono da sole.
-          Eliminazione manuale: apri <span className="font-medium text-gray-500">Le tue</span> → icona cestino.
-        </p>
-      )}
     </div>
   )
 }

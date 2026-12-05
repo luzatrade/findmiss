@@ -5,32 +5,20 @@ import { getApiUrl } from './runtime-api'
 
 const API_URL = getApiUrl()
 
-async function fetchUnreadCounts(token) {
+async function fetchUnreadNotifications(token) {
   const headers = { Authorization: `Bearer ${token}` }
-  const [notificationsRes, messagesRes] = await Promise.all([
-    fetch(`${API_URL}/notifications/unread-count`, { headers, cache: 'no-store' }),
-    fetch(`${API_URL}/chat/unread-count`, { headers, cache: 'no-store' }),
-  ])
-
-  let notifications = 0
-  let messages = 0
-
-  if (notificationsRes.ok) {
-    const data = await notificationsRes.json()
-    if (data.success) notifications = data.data?.count ?? 0
-  }
-  if (messagesRes.ok) {
-    const data = await messagesRes.json()
-    if (data.success) messages = data.data?.count ?? 0
-  }
-
-  return { notifications, messages }
+  const res = await fetch(`${API_URL}/notifications/unread-count`, {
+    headers,
+    cache: 'no-store',
+  })
+  if (!res.ok) return 0
+  const data = await res.json()
+  return data.success ? (data.data?.count ?? 0) : 0
 }
 
 export function useInboxAlerts(options = {}) {
   const { pollMs = 30000, active = true } = options
   const [unreadNotifications, setUnreadNotifications] = useState(0)
-  const [unreadMessages, setUnreadMessages] = useState(0)
   const [isLoggedIn, setIsLoggedIn] = useState(false)
 
   const refresh = useCallback(async () => {
@@ -39,13 +27,11 @@ export function useInboxAlerts(options = {}) {
     setIsLoggedIn(!!token)
     if (!token) {
       setUnreadNotifications(0)
-      setUnreadMessages(0)
       return
     }
     try {
-      const counts = await fetchUnreadCounts(token)
-      setUnreadNotifications(counts.notifications)
-      setUnreadMessages(counts.messages)
+      const count = await fetchUnreadNotifications(token)
+      setUnreadNotifications(count)
     } catch (error) {
       console.error('Errore conteggio avvisi menu:', error)
     }
@@ -66,12 +52,13 @@ export function useInboxAlerts(options = {}) {
     return () => window.removeEventListener('focus', onFocus)
   }, [active, refresh])
 
-  const totalUnread = unreadNotifications + unreadMessages
+  const totalUnread = unreadNotifications
 
   return {
     isLoggedIn,
     unreadNotifications,
-    unreadMessages,
+    /** @deprecated Chat interna rimossa — sempre 0 */
+    unreadMessages: 0,
     totalUnread,
     hasAlerts: totalUnread > 0,
     refresh,

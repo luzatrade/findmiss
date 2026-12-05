@@ -29,7 +29,6 @@ export default function MenuPage() {
   const [loading, setLoading] = useState(true);
   const {
     unreadNotifications,
-    unreadMessages,
     hasAlerts,
     isLoggedIn: alertsLoggedIn,
   } = useInboxAlerts({ active: true, pollMs: 30000 });
@@ -64,7 +63,7 @@ export default function MenuPage() {
   };
 
   const menuItems = user
-    ? buildLoggedInMenuItems(user, { unreadMessages, unreadNotifications })
+    ? buildLoggedInMenuItems(user, { unreadNotifications })
     : buildGuestMenuItems();
 
   if (loading) {
@@ -86,7 +85,7 @@ export default function MenuPage() {
           <h1 className="text-xl font-bold text-gray-900 flex items-center gap-2">
             Menu
             {user && alertsLoggedIn && hasAlerts && (
-              <UnreadBadge count={unreadNotifications + unreadMessages} />
+              <UnreadBadge count={unreadNotifications} />
             )}
           </h1>
         </div>
@@ -94,10 +93,7 @@ export default function MenuPage() {
 
       <main className="max-w-2xl mx-auto px-4 py-6 space-y-6">
         {user && (
-          <MenuAlertsBanner
-            unreadNotifications={unreadNotifications}
-            unreadMessages={unreadMessages}
-          />
+          <MenuAlertsBanner unreadNotifications={unreadNotifications} />
         )}
 
         {/* User Section */}

@@ -11,7 +11,7 @@ const staticMeta = {
   '/privacy-policy': { changeFrequency: 'monthly', priority: 0.5 },
   '/faq': { changeFrequency: 'monthly', priority: 0.55 },
   '/come-funziona': { changeFrequency: 'monthly', priority: 0.55 },
-  '/sicurezza': { changeFrequency: 'monthly', priority: 0.55 },
+  '/conformita-contenuti': { changeFrequency: 'monthly', priority: 0.55 },
   '/termini-e-condizioni': { changeFrequency: 'yearly', priority: 0.45 },
 }
 

@@ -41,7 +41,7 @@ export default function FaqPage() {
               Come funziona
             </Link>
             ,{' '}
-            <Link href="/sicurezza" className="text-pink-600 underline">
+            <Link href="/conformita-contenuti" className="text-pink-600 underline">
               Sicurezza 18+
             </Link>
             ,{' '}

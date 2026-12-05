@@ -19,7 +19,7 @@
 - /privacy-policy — Informativa GDPR
 - /faq — Domande frequenti
 - /come-funziona — Panoramica uso sito
-- /sicurezza — 18+ e segnalazioni
+- /conformita-contenuti — Sicurezza 18+, conformità e segnalazioni (/sicurezza → redirect)
 - /cookie-policy — Cookie tecnici e banner
 - /conformita-contenuti — Non-porn, tutela minori, DSA
 - /termini-e-condizioni — Termini, DSA, Regolamento annunci

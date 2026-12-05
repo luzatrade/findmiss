@@ -1,12 +1,18 @@
 import Link from 'next/link'
 import { ArrowLeft } from 'lucide-react'
 import { buildMetadata } from '../../lib/seo'
-import { LEGAL_BRAND_NAME, LEGAL_CONTACT_EMAIL, LEGAL_PAGES } from '../../lib/legal'
+import {
+  LEGAL_BRAND_NAME,
+  LEGAL_CONTACT_EMAIL,
+  LEGAL_OPERATOR_NAME,
+  LEGAL_PAGES,
+  LEGAL_VAT_ID,
+} from '../../lib/legal'
 import { PROHIBITED_CONTENT_ITEMS } from '../../lib/regolamentoAnnunciContent'
 
 export const metadata = buildMetadata({
-  title: 'Conformità contenuti e tutela minori',
-  description: `Regole contenuti non pornografici, D.L. 123/2023 e segnalazioni ${LEGAL_BRAND_NAME}.`,
+  title: 'Sicurezza e tutela 18+ — Conformità contenuti',
+  description: `Accesso 18+, hosting DSA, regole contenuti e segnalazioni su ${LEGAL_BRAND_NAME}.`,
   path: '/conformita-contenuti',
 })
 
@@ -15,30 +21,51 @@ export default function ConformitaContenutiPage() {
     <div className="min-h-screen bg-[#FAFAFA] pb-24">
       <header className="sticky top-0 z-20 bg-white border-b border-gray-200 shadow-sm">
         <div className="max-w-3xl mx-auto px-4 py-3 flex items-center gap-3">
-          <Link href="/sicurezza" className="p-2 hover:bg-gray-100 rounded-full">
+          <Link href="/policy" className="p-2 hover:bg-gray-100 rounded-full">
             <ArrowLeft size={20} />
           </Link>
-          <h1 className="text-lg font-bold text-gray-900">Conformità contenuti</h1>
+          <div>
+            <h1 className="text-lg font-bold text-gray-900">Sicurezza e tutela 18+</h1>
+            <p className="text-xs text-gray-500 mt-0.5">Conformità contenuti e segnalazioni</p>
+          </div>
         </div>
       </header>
 
       <main className="max-w-3xl mx-auto px-4 py-8 text-sm text-gray-700 leading-relaxed space-y-6">
-        <div className="bg-white rounded-2xl border border-gray-200 p-6 shadow-sm space-y-4">
-          <h2 className="text-lg font-bold text-gray-900">
-            Portale annunci 18+ — non è un sito di pornografia
-          </h2>
-          <p>
-            {LEGAL_BRAND_NAME} ospita annunci pubblicati da inserzionisti maggiorenni. Il servizio{' '}
-            <strong>non</strong> è concepito per la diffusione di materiale pornografico o di atti
-            sessuali espliciti, in linea con le regole editoriali del{' '}
-            <Link href={LEGAL_PAGES.terms} className="text-pink-600 hover:underline">
-              Regolamento annunci
-            </Link>{' '}
-            e con gli obblighi di tutela dei minori previsti dalla normativa italiana applicabile ai
-            servizi online (incl. gli orientamenti dell&apos;Autorità di regolazione delle
-            comunicazioni in materia di contenuti non conformi e tutela dell&apos;infanzia).
+        <p className="text-gray-600">
+          Accesso riservato ai maggiorenni e regole chiare per la moderazione dei contenuti e le segnalazioni.
+        </p>
+
+        <section className="bg-amber-50 border border-amber-200 rounded-2xl p-6 space-y-3">
+          <h2 className="text-lg font-bold text-amber-950">Accesso solo 18+</h2>
+          <p className="text-amber-950">
+            L&apos;ingresso al sito richiede la <strong>conferma espressa</strong> di aver compiuto 18 anni. Senza
+            questa conferma non si accede ai contenuti. Gli <strong>inserzionisti</strong> sono inoltre soggetti alla{' '}
+            <strong>verifica documentale della maggiore età</strong> (senza riconoscimento facciale ed elaborazione
+            volatile in RAM) prima di poter pubblicare annunci o contenuti multimediali.
           </p>
-        </div>
+        </section>
+
+        <section className="bg-white rounded-2xl border border-gray-200 p-6 shadow-sm space-y-4">
+          <h2 className="text-lg font-bold text-gray-900">Ruolo della piattaforma e divieti</h2>
+          <p>
+            <strong>{LEGAL_BRAND_NAME}</strong> (gestito da <strong>{LEGAL_OPERATOR_NAME}</strong>, P.IVA{' '}
+            {LEGAL_VAT_ID}) opera quale fornitore di servizi di hosting ai sensi del Regolamento (UE) 2022/2065
+            (DSA) e del D.Lgs. 70/2003: <strong>non</strong> svolge attività di intermediazione né organizza
+            incontri. Gli inserzionisti sono responsabili di quanto pubblicano; sono vietati contenuti pornografici o
+            espliciti, materiale lesivo dei minori, listini prezzi/tariffe, violazioni dei diritti di terzi e
+            qualsiasi contenuto contrario alla Legge n. 75/1958, in linea con i{' '}
+            <Link href={LEGAL_PAGES.terms} className="text-pink-600 hover:underline">
+              Termini e Condizioni
+            </Link>{' '}
+            e con gli obblighi di tutela dei minori previsti dalla normativa italiana ed europea (inclusi gli
+            orientamenti AGCOM).
+          </p>
+          <p>
+            <strong>Tolleranza zero verso contenuti che coinvolgano minori:</strong> rimozione immediata e
+            segnalazione alle Autorità competenti.
+          </p>
+        </section>
 
         <section className="bg-red-50 border border-red-200 rounded-2xl p-6 space-y-3">
           <h2 className="font-bold text-red-900">Contenuti vietati (sintesi)</h2>
@@ -50,31 +77,35 @@ export default function ConformitaContenutiPage() {
         </section>
 
         <section className="bg-white rounded-2xl border border-gray-200 p-6 shadow-sm space-y-3">
-          <h2 className="text-lg font-bold text-gray-900">Tutela minori e accesso 18+</h2>
+          <h2 className="text-lg font-bold text-gray-900">Segnalazioni (Notice and Action)</h2>
           <p>
-            L&apos;ingresso dei visitatori richiede la <strong>dichiarazione</strong> di maggiore età
-            (gate 18+). Gli <strong>inserzionisti</strong> devono inoltre superare la{' '}
-            <strong>verifica con documento</strong> (senza riconoscimento facciale nella configurazione
-            standard) prima di pubblicare o caricare contenuti, come indicato nella{' '}
-            <Link href={LEGAL_PAGES.privacy} className="text-pink-600 hover:underline">
-              Privacy Policy
-            </Link>
-            .
-          </p>
-          <p>
-            Tolleranza zero verso contenuti che coinvolgano minori: rimozione immediata e segnalazione
-            alle Autorità competenti.
+            Per segnalare un profilo o un contenuto che viola il regolamento o la legge, utilizza il pulsante{' '}
+            <strong>«Segnala annuncio»</strong> presente sulla scheda profilo oppure scrivi a{' '}
+            <a href={`mailto:${LEGAL_CONTACT_EMAIL}`} className="text-pink-600 hover:underline font-semibold">
+              {LEGAL_CONTACT_EMAIL}
+            </a>{' '}
+            indicando il link del profilo. Il team provvede alla rimozione tempestiva dei contenuti non conformi e può
+            sospendere o chiudere gli account recidivi.
           </p>
         </section>
 
         <section className="bg-white rounded-2xl border border-gray-200 p-6 shadow-sm space-y-3">
-          <h2 className="text-lg font-bold text-gray-900">Segnalazioni (DSA)</h2>
+          <h2 className="text-lg font-bold text-gray-900">Dati e connessione</h2>
           <p>
-            Usa «Segnala annuncio» sulla scheda profilo o scrivi a{' '}
-            <a href={`mailto:${LEGAL_CONTACT_EMAIL}`} className="text-pink-600 hover:underline">
-              {LEGAL_CONTACT_EMAIL}
-            </a>{' '}
-            con il link del profilo.
+            Le credenziali sono protette e il sito è servito tramite protocollo HTTPS. Per il trattamento dei dati
+            personali consulta l&apos;{' '}
+            <Link href="/policy" className="text-pink-600 hover:underline">
+              Informativa Privacy
+            </Link>
+            , la{' '}
+            <Link href={LEGAL_PAGES.cookies} className="text-pink-600 hover:underline">
+              Cookie Policy
+            </Link>{' '}
+            e i{' '}
+            <Link href={LEGAL_PAGES.terms} className="text-pink-600 hover:underline">
+              Termini e Condizioni
+            </Link>
+            .
           </p>
         </section>
       </main>

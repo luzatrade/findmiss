@@ -142,26 +142,3 @@ export async function refreshToken() {
   return data
 }
 
-export async function getConversationMessages(conversationId, { page = 1, limit = 50 } = {}) {
-  const response = await fetch(`${API_URL}/chat/conversations/${conversationId}/messages?page=${page}&limit=${limit}`, {
-    headers: getHeaders(true),
-  })
-  return handleResponse(response)
-}
-
-export async function sendMessage(conversationId, payload) {
-  const content = payload?.content || payload?.text || ''
-  const messageType = payload?.message_type || payload?.type || 'text'
-
-  const response = await fetch(`${API_URL}/chat/conversations/${conversationId}/messages`, {
-    method: 'POST',
-    headers: getHeaders(true),
-    body: JSON.stringify({
-      content,
-      message_type: messageType,
-      protected_media: payload?.protected_media,
-    }),
-  })
-
-  return handleResponse(response)
-}

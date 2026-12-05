@@ -13,7 +13,6 @@ export const STATIC_INDEX_PATHS = [
   '/privacy-policy',
   '/faq',
   '/come-funziona',
-  '/sicurezza',
   '/termini-e-condizioni',
   '/cookie-policy',
   '/conformita-contenuti',

@@ -33,9 +33,6 @@ async function resetAllContent(client = prisma) {
   const counts = {};
 
   await client.$transaction(async (tx) => {
-    counts.protectedMedia = (await tx.protectedMedia.deleteMany()).count;
-    counts.messages = (await tx.message.deleteMany()).count;
-    counts.conversations = (await tx.conversation.deleteMany()).count;
     counts.storyViews = (await tx.storyView.deleteMany()).count;
     counts.stories = (await tx.story.deleteMany()).count;
     counts.liveRecordings = (await tx.liveRecording.deleteMany()).count;

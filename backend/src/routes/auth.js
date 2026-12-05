@@ -126,6 +126,7 @@ router.post('/register', async (req, res) => {
       },
       termsVersion: String(termsVersion),
       adultDeclarationAt: new Date().toISOString(),
+      accepted1341_1342: acceptedVexatiousClauses === true,
     });
 
     if (isEmailVerificationRequired()) {

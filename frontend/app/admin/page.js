@@ -536,7 +536,6 @@ export default function AdminPage() {
                   { method: 'GET', path: '/api/cities', desc: 'Lista città' },
                   { method: 'POST', path: '/api/auth/login', desc: 'Login' },
                   { method: 'POST', path: '/api/auth/register', desc: 'Registrazione' },
-                  { method: 'GET', path: '/api/chat/conversations', desc: 'Conversazioni (auth)' },
                   { method: 'GET', path: '/api/reels', desc: 'Feed reels' },
                   { method: 'GET', path: '/api/stories', desc: 'Storie' },
                   { method: 'GET', path: '/api/premium-plans', desc: 'Piani premium' },
@@ -570,7 +569,7 @@ export default function AdminPage() {
                   <span className="w-2 h-2 bg-green-500 rounded-full animate-pulse"></span>
                   <span className="text-gray-600">Socket.IO attivo su {WS_URL}</span>
                 </div>
-                <p className="text-gray-500">Eventi: chat, live streaming, notifiche real-time</p>
+                <p className="text-gray-500">Eventi: live streaming e funzionalità realtime</p>
               </div>
             </div>
 
@@ -578,7 +577,7 @@ export default function AdminPage() {
               <h2 className="font-semibold text-gray-900 mb-4">🗄️ Database</h2>
               <div className="space-y-2 text-sm text-gray-600">
                 <p>• PostgreSQL con Prisma ORM</p>
-                <p>• Tabelle: users, announcements, media, conversations, messages, payments, stories, live_streams...</p>
+                <p>• Tabelle: users, announcements, media, payments, stories, live_streams...</p>
                 <p>• Per gestire: <code className="bg-gray-100 px-2 py-1 rounded">npx prisma studio</code></p>
               </div>
             </div>

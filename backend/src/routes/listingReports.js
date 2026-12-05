@@ -7,11 +7,17 @@ const { getClientIp } = require('../utils/clientIp');
 const router = express.Router();
 const prisma = new PrismaClient();
 
-// POST /api/listing-reports — chiunque può segnalare (equivalente RLS INSERT)
+function reporterUserAgent(req) {
+  if (!req?.headers['user-agent']) return null;
+  return String(req.headers['user-agent']).slice(0, 512);
+}
+
+// POST /api/listing-reports — segnalazione DSA (tabella content_reports)
 router.post('/', optionalAuth, async (req, res) => {
   try {
-    const listingId = req.body.listing_id || req.body.announcement_id;
-    const { reason, details } = req.body;
+    const listingId = req.body.listing_id || req.body.announcement_id || req.body.profile_id;
+    const { reason } = req.body;
+    const notes = req.body.notes ?? req.body.details ?? null;
 
     if (!listingId) {
       return res.status(400).json({ success: false, error: 'listing_id richiesto' });
@@ -33,9 +39,9 @@ router.post('/', optionalAuth, async (req, res) => {
     }
 
     const reporterIp = getClientIp(req);
-    const recentFromIp = await prisma.listingReport.count({
+    const recentFromIp = await prisma.contentReport.count({
       where: {
-        announcement_id: listingId,
+        profile_id: listingId,
         reporter_ip: reporterIp,
         created_at: { gte: new Date(Date.now() - 24 * 60 * 60 * 1000) },
       },
@@ -47,19 +53,20 @@ router.post('/', optionalAuth, async (req, res) => {
       });
     }
 
-    const report = await prisma.listingReport.create({
+    const report = await prisma.contentReport.create({
       data: {
-        announcement_id: listingId,
+        profile_id: listingId,
         reporter_ip: reporterIp,
+        user_agent: reporterUserAgent(req),
         reason,
-        details: details ? String(details).slice(0, 2000) : null,
+        notes: notes ? String(notes).slice(0, 2000) : null,
         status: 'pending',
       },
     });
 
     res.status(201).json({ success: true, data: { id: report.id, status: report.status } });
   } catch (error) {
-    console.error('Errore listing report:', error);
+    console.error('Errore content report:', error);
     res.status(500).json({ success: false, error: 'Errore server' });
   }
 });

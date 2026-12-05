@@ -13,6 +13,7 @@ export const PROHIBITED_CONTENT_ITEMS = [
   'Contenuti illeciti, di sfruttamento o pedopornografici',
   'Foto, video o dati personali di terzi senza il loro esplicito consenso',
   'Contenuti che promuovano o favoriscano la prostituzione in violazione della Legge n. 75/1958',
+  'Listini prezzi, tariffe orarie o richieste di compensi economici per incontri o prestazioni (anche a distanza o virtuali)',
   'Spam e contenuti fuorvianti',
 ]
 

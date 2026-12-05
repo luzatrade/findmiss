@@ -59,7 +59,6 @@ export default function BottomNav() {
     '/announcements/new',
     '/announcements/',
     '/profile/',
-    '/chat',
     '/admin',
     '/stories/create',
   ]

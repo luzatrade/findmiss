@@ -3,6 +3,7 @@ const { PrismaClient } = require('@prisma/client');
 const bcrypt = require('bcryptjs');
 const { authenticate } = require('../middleware/auth');
 const { syncAnnouncementsWithUserProfile } = require('../services/advertiserSearchProfile');
+const { validatePublisherContent } = require('../utils/moderation/contentFilter');
 const { isAllowedRemoteMediaUrl } = require('../utils/remoteMediaUrl');
 
 const router = express.Router();
@@ -60,6 +61,11 @@ router.put('/profile', authenticate, async (req, res) => {
       if (existing) {
         return res.status(400).json({ success: false, error: 'Email già in uso' });
       }
+    }
+
+    const moderation = validatePublisherContent({ bio, stage_name: nickname });
+    if (!moderation.ok) {
+      return res.status(400).json({ success: false, error: moderation.error });
     }
 
     if (avatar_url !== undefined) {

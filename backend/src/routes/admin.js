@@ -345,6 +345,125 @@ router.delete('/discount-codes/:id', authenticate, requireAdmin, async (req, res
   }
 });
 
+// ==========================================
+// BOOST OPTIONS
+// ==========================================
+
+function slugifyBoostName(name) {
+  return String(name || 'boost')
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[^a-z0-9]+/g, '_')
+    .replace(/^_+|_+$/g, '')
+    .slice(0, 48) || 'boost';
+}
+
+router.get('/boost-options', authenticate, requireAdmin, async (req, res) => {
+  try {
+    const boosts = await prisma.boostOption.findMany({
+      orderBy: [{ sort_order: 'asc' }, { price: 'asc' }],
+    });
+    res.json({ success: true, data: boosts });
+  } catch (error) {
+    console.error('Errore lista boost:', error);
+    res.status(500).json({ success: false, error: 'Errore server' });
+  }
+});
+
+router.post('/boost-options', authenticate, requireAdmin, async (req, res) => {
+  try {
+    const {
+      slug,
+      name,
+      description,
+      price,
+      duration_hours,
+      multiplier,
+      icon,
+      is_active,
+      sort_order,
+    } = req.body;
+
+    if (!name) {
+      return res.status(400).json({ success: false, error: 'Nome boost richiesto' });
+    }
+
+    const finalSlug = (slug || slugifyBoostName(name)).toLowerCase();
+
+    const boost = await prisma.boostOption.create({
+      data: {
+        slug: finalSlug,
+        name,
+        description: description || null,
+        price: parseFloat(price) || 0,
+        duration_hours: Number.parseInt(duration_hours, 10) || 24,
+        multiplier: parseFloat(multiplier) || 1.5,
+        icon: icon || null,
+        is_active: is_active !== false,
+        sort_order: Number.parseInt(sort_order, 10) || 0,
+      },
+    });
+
+    res.json({ success: true, data: boost });
+  } catch (error) {
+    console.error('Errore creazione boost:', error);
+    if (error.code === 'P2002') {
+      return res.status(400).json({ success: false, error: 'Slug boost già esistente' });
+    }
+    res.status(500).json({ success: false, error: 'Errore server' });
+  }
+});
+
+router.put('/boost-options/:id', authenticate, requireAdmin, async (req, res) => {
+  try {
+    const { id } = req.params;
+    const {
+      slug,
+      name,
+      description,
+      price,
+      duration_hours,
+      multiplier,
+      icon,
+      is_active,
+      sort_order,
+    } = req.body;
+
+    const boost = await prisma.boostOption.update({
+      where: { id },
+      data: {
+        ...(slug !== undefined && { slug: String(slug).toLowerCase() }),
+        ...(name !== undefined && { name }),
+        ...(description !== undefined && { description }),
+        ...(price !== undefined && { price: parseFloat(price) }),
+        ...(duration_hours !== undefined && {
+          duration_hours: Number.parseInt(duration_hours, 10) || 24,
+        }),
+        ...(multiplier !== undefined && { multiplier: parseFloat(multiplier) || 1.5 }),
+        ...(icon !== undefined && { icon }),
+        ...(is_active !== undefined && { is_active }),
+        ...(sort_order !== undefined && { sort_order: Number.parseInt(sort_order, 10) || 0 }),
+      },
+    });
+
+    res.json({ success: true, data: boost });
+  } catch (error) {
+    console.error('Errore aggiornamento boost:', error);
+    res.status(500).json({ success: false, error: 'Errore server' });
+  }
+});
+
+router.delete('/boost-options/:id', authenticate, requireAdmin, async (req, res) => {
+  try {
+    const { id } = req.params;
+    await prisma.boostOption.delete({ where: { id } });
+    res.json({ success: true, message: 'Boost eliminato' });
+  } catch (error) {
+    res.status(500).json({ success: false, error: 'Errore server' });
+  }
+});
+
 // POST /api/admin/discount-codes/validate - Valida codice (per frontend)
 router.post('/discount-codes/validate', async (req, res) => {
   try {

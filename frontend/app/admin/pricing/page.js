@@ -10,8 +10,26 @@ import {
 
 import { getApiUrl } from '../../../lib/runtime-api'
 import { buildAuthHref } from '../../../lib/authRedirect'
+import { isPersistedId, normalizeAdminBoost, normalizeAdminPlan } from '../../../lib/pricing'
 
 const API_URL = getApiUrl()
+
+function authHeaders() {
+  const token = typeof window !== 'undefined' ? localStorage.getItem('token') : null
+  return {
+    Authorization: `Bearer ${token}`,
+    'Content-Type': 'application/json',
+  }
+}
+
+async function readApiError(res) {
+  try {
+    const body = await res.json()
+    return body?.error || body?.message || res.statusText
+  } catch {
+    return res.statusText
+  }
+}
 
 export default function PricingAdminPage() {
   const router = useRouter()
@@ -19,25 +37,10 @@ export default function PricingAdminPage() {
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
   
-  // Piani Premium
-  const [plans, setPlans] = useState([
-    { id: 1, name: 'Base', slug: 'base', price: 0, duration_days: 30, features: ['1 annuncio', 'Visibilità standard'], is_active: true },
-    { id: 2, name: 'Premium', slug: 'premium', price: 29.99, duration_days: 30, features: ['5 annunci', 'Visibilità aumentata', 'Badge Premium'], is_active: true },
-    { id: 3, name: 'VIP', slug: 'vip', price: 79.99, duration_days: 30, features: ['Annunci illimitati', 'Top visibilità', 'Badge VIP', 'Supporto prioritario'], is_active: true },
-  ])
-  
-  // Boost
-  const [boosts, setBoosts] = useState([
-    { id: 1, name: 'Boost 24h', price: 9.99, duration_hours: 24, multiplier: 2, is_active: true },
-    { id: 2, name: 'Boost Settimanale', price: 29.99, duration_hours: 168, multiplier: 3, is_active: true },
-    { id: 3, name: 'Highlight', price: 4.99, duration_hours: 72, multiplier: 1.5, is_active: true },
-  ])
-  
-  // Codici Sconto
-  const [discountCodes, setDiscountCodes] = useState([
-    { id: 1, code: 'WELCOME20', discount_percent: 20, max_uses: 100, used_count: 12, expires_at: '2025-12-31', is_active: true },
-    { id: 2, code: 'VIP50', discount_percent: 50, max_uses: 10, used_count: 3, expires_at: '2025-06-30', is_active: true },
-  ])
+  const [plans, setPlans] = useState([])
+  const [boosts, setBoosts] = useState([])
+  const [discountCodes, setDiscountCodes] = useState([])
+  const [saveError, setSaveError] = useState(null)
   
   // Form nuovo codice
   const [newCode, setNewCode] = useState({
@@ -77,30 +80,132 @@ export default function PricingAdminPage() {
 
   const loadData = async () => {
     setLoading(true)
+    setSaveError(null)
     try {
-      // In produzione, carica da API
-      // const [plansRes, boostsRes, codesRes] = await Promise.all([...])
-      
-      // Per ora usa dati locali salvati in localStorage
-      const savedPlans = localStorage.getItem('admin_plans')
-      const savedBoosts = localStorage.getItem('admin_boosts')
-      const savedCodes = localStorage.getItem('admin_discount_codes')
-      
-      if (savedPlans) setPlans(JSON.parse(savedPlans))
-      if (savedBoosts) setBoosts(JSON.parse(savedBoosts))
-      if (savedCodes) setDiscountCodes(JSON.parse(savedCodes))
+      const headers = authHeaders()
+      const [plansRes, boostsRes, codesRes] = await Promise.all([
+        fetch(`${API_URL}/admin/plans`, { headers }),
+        fetch(`${API_URL}/admin/boost-options`, { headers }),
+        fetch(`${API_URL}/admin/discount-codes`, { headers }),
+      ])
+
+      if (plansRes.ok) {
+        const json = await plansRes.json()
+        setPlans((json.data || []).map(normalizeAdminPlan))
+      } else {
+        throw new Error(await readApiError(plansRes))
+      }
+
+      if (boostsRes.ok) {
+        const json = await boostsRes.json()
+        setBoosts((json.data || []).map(normalizeAdminBoost))
+      } else if (boostsRes.status !== 404) {
+        throw new Error(await readApiError(boostsRes))
+      }
+
+      if (codesRes.ok) {
+        const json = await codesRes.json()
+        const rows = (json.data || []).map((code) => ({
+          ...code,
+          expires_at: code.expires_at ? String(code.expires_at).slice(0, 10) : '',
+        }))
+        setDiscountCodes(rows)
+      }
     } catch (error) {
-      console.error('Errore:', error)
+      console.error('Errore caricamento prezzi:', error)
+      setSaveError(error.message || 'Errore caricamento')
     } finally {
       setLoading(false)
     }
   }
 
-  const saveAll = () => {
-    localStorage.setItem('admin_plans', JSON.stringify(plans))
-    localStorage.setItem('admin_boosts', JSON.stringify(boosts))
-    localStorage.setItem('admin_discount_codes', JSON.stringify(discountCodes))
-    alert('✅ Configurazione salvata!')
+  const saveAll = async () => {
+    setSaving(true)
+    setSaveError(null)
+    const headers = authHeaders()
+    try {
+      for (const plan of plans) {
+        const body = {
+          name: plan.name,
+          price: plan.price,
+          duration_days: plan.duration_days,
+          duration: plan.duration_days,
+          features: plan.features,
+          is_active: plan.is_active,
+          plan_type: plan.plan_type || 'monthly',
+          daily_exits: plan.daily_exits || 0,
+        }
+
+        if (isPersistedId(plan.id)) {
+          const res = await fetch(`${API_URL}/admin/plans/${plan.id}`, {
+            method: 'PUT',
+            headers,
+            body: JSON.stringify(body),
+          })
+          if (!res.ok) throw new Error(await readApiError(res))
+        } else {
+          const res = await fetch(`${API_URL}/admin/plans`, {
+            method: 'POST',
+            headers,
+            body: JSON.stringify(body),
+          })
+          if (!res.ok) throw new Error(await readApiError(res))
+        }
+      }
+
+      for (const boost of boosts) {
+        const body = {
+          slug: boost.slug,
+          name: boost.name,
+          description: boost.description,
+          price: boost.price,
+          duration_hours: boost.duration_hours,
+          multiplier: boost.multiplier,
+          icon: boost.icon,
+          is_active: boost.is_active,
+          sort_order: boost.sort_order,
+        }
+
+        if (isPersistedId(boost.id)) {
+          const res = await fetch(`${API_URL}/admin/boost-options/${boost.id}`, {
+            method: 'PUT',
+            headers,
+            body: JSON.stringify(body),
+          })
+          if (!res.ok) throw new Error(await readApiError(res))
+        } else {
+          const res = await fetch(`${API_URL}/admin/boost-options`, {
+            method: 'POST',
+            headers,
+            body: JSON.stringify(body),
+          })
+          if (!res.ok) throw new Error(await readApiError(res))
+        }
+      }
+
+      for (const code of discountCodes) {
+        if (!isPersistedId(code.id)) continue
+        const res = await fetch(`${API_URL}/admin/discount-codes/${code.id}`, {
+          method: 'PUT',
+          headers,
+          body: JSON.stringify({
+            is_active: code.is_active,
+            max_uses: code.max_uses,
+            expires_at: code.expires_at || null,
+          }),
+        })
+        if (!res.ok) throw new Error(await readApiError(res))
+      }
+
+      await loadData()
+      alert('✅ Tariffe salvate e pubblicate online.')
+    } catch (error) {
+      console.error('Errore salvataggio:', error)
+      setSaveError(error.message || 'Salvataggio fallito')
+      alert(`Errore: ${error.message || 'salvataggio fallito'}`)
+    } finally {
+      setSaving(false)
+    }
   }
 
   const updatePlan = (id, field, value) => {
@@ -116,42 +221,60 @@ export default function PricingAdminPage() {
   }
 
   const addPlan = () => {
-    const newPlan = {
-      id: Date.now(),
+    const newPlan = normalizeAdminPlan({
+      id: `temp-${Date.now()}`,
       name: 'Nuovo Piano',
-      slug: 'nuovo-piano',
       price: 0,
-      duration_days: 30,
+      duration: 30,
       features: [],
-      is_active: true
-    }
-    setPlans(prev => [...prev, newPlan])
+      is_active: true,
+    })
+    setPlans((prev) => [...prev, newPlan])
     setEditingPlan(newPlan.id)
   }
 
-  const deletePlan = (id) => {
-    if (confirm('Eliminare questo piano?')) {
-      setPlans(prev => prev.filter(p => p.id !== id))
+  const deletePlan = async (id) => {
+    if (!confirm('Eliminare questo piano?')) return
+    if (isPersistedId(id)) {
+      const res = await fetch(`${API_URL}/admin/plans/${id}`, {
+        method: 'DELETE',
+        headers: authHeaders(),
+      })
+      if (!res.ok) {
+        alert(`Errore: ${await readApiError(res)}`)
+        return
+      }
     }
+    setPlans((prev) => prev.filter((p) => p.id !== id))
   }
 
   const addBoost = () => {
-    const newBoost = {
-      id: Date.now(),
+    const newBoost = normalizeAdminBoost({
+      id: `temp-${Date.now()}`,
+      slug: `boost_${Date.now()}`,
       name: 'Nuovo Boost',
       price: 0,
       duration_hours: 24,
       multiplier: 1.5,
-      is_active: true
-    }
-    setBoosts(prev => [...prev, newBoost])
+      is_active: true,
+    })
+    setBoosts((prev) => [...prev, newBoost])
     setEditingBoost(newBoost.id)
   }
 
-  const deleteBoost = (id) => {
-    if (confirm('Eliminare questo boost?')) {
-      setBoosts(prev => prev.filter(b => b.id !== id))
+  const deleteBoost = async (id) => {
+    if (!confirm('Eliminare questo boost?')) return
+    if (isPersistedId(id)) {
+      const res = await fetch(`${API_URL}/admin/boost-options/${id}`, {
+        method: 'DELETE',
+        headers: authHeaders(),
+      })
+      if (!res.ok) {
+        alert(`Errore: ${await readApiError(res)}`)
+        return
+      }
     }
+    setBoosts((prev) => prev.filter((b) => b.id !== id))
   }
 
   const generateCode = () => {
@@ -163,34 +286,57 @@ export default function PricingAdminPage() {
     setNewCode(prev => ({ ...prev, code }))
   }
 
-  const addDiscountCode = () => {
+  const addDiscountCode = async () => {
     if (!newCode.code) {
       alert('Inserisci un codice')
       return
     }
-    
-    const code = {
-      id: Date.now(),
-      ...newCode,
-      used_count: 0,
-      is_active: true
+
+    const res = await fetch(`${API_URL}/admin/discount-codes`, {
+      method: 'POST',
+      headers: authHeaders(),
+      body: JSON.stringify({
+        code: newCode.code,
+        discount_percent: newCode.discount_percent,
+        max_uses: newCode.max_uses,
+        expires_at: newCode.expires_at || null,
+      }),
+    })
+
+    if (!res.ok) {
+      alert(`Errore: ${await readApiError(res)}`)
+      return
     }
-    
-    setDiscountCodes(prev => [...prev, code])
+
+    const json = await res.json()
+    const created = {
+      ...json.data,
+      expires_at: json.data?.expires_at ? String(json.data.expires_at).slice(0, 10) : '',
+    }
+    setDiscountCodes((prev) => [created, ...prev])
     setNewCode({ code: '', discount_percent: 10, max_uses: 100, expires_at: '' })
     setShowNewCodeForm(false)
   }
 
-  const deleteCode = (id) => {
-    if (confirm('Eliminare questo codice?')) {
-      setDiscountCodes(prev => prev.filter(c => c.id !== id))
+  const deleteCode = async (id) => {
+    if (!confirm('Eliminare questo codice?')) return
+    if (isPersistedId(id)) {
+      const res = await fetch(`${API_URL}/admin/discount-codes/${id}`, {
+        method: 'DELETE',
+        headers: authHeaders(),
+      })
+      if (!res.ok) {
+        alert(`Errore: ${await readApiError(res)}`)
+        return
+      }
     }
+    setDiscountCodes((prev) => prev.filter((c) => c.id !== id))
   }
 
   const toggleCodeActive = (id) => {
-    setDiscountCodes(prev => prev.map(c => 
-      c.id === id ? { ...c, is_active: !c.is_active } : c
-    ))
+    setDiscountCodes((prev) =>
+      prev.map((c) => (c.id === id ? { ...c, is_active: !c.is_active } : c))
+    )
   }
 
   if (loading) {
@@ -214,15 +360,24 @@ export default function PricingAdminPage() {
           </div>
           <button
             onClick={saveAll}
-            className="flex items-center gap-2 bg-pink-500 text-white px-4 py-2 rounded-lg font-medium hover:bg-pink-600 transition"
+            disabled={saving}
+            className="flex items-center gap-2 bg-pink-500 text-white px-4 py-2 rounded-lg font-medium hover:bg-pink-600 transition disabled:opacity-60"
           >
-            <Save size={18} />
-            Salva Tutto
+            {saving ? <Loader2 size={18} className="animate-spin" /> : <Save size={18} />}
+            {saving ? 'Salvataggio…' : 'Salva Tutto'}
           </button>
         </div>
       </header>
 
       <div className="max-w-6xl mx-auto px-4 py-6">
+        {saveError && (
+          <p className="mb-4 text-sm text-red-600 bg-red-50 border border-red-100 rounded-lg px-3 py-2">
+            {saveError}
+          </p>
+        )}
+        <p className="mb-4 text-sm text-gray-600">
+          Le modifiche vengono salvate sul database e sono visibili subito in abbonamenti e checkout.
+        </p>
         {/* Tabs */}
         <div className="flex gap-2 mb-6">
           {[

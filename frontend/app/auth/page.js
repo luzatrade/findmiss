@@ -13,6 +13,7 @@ import {
   parseAuthRedirect,
   resolvePostAuthPath,
 } from '../../lib/authRedirect'
+import { canPublishContent } from '../../lib/roles'
 
 const API_URL = getApiUrl()
 
@@ -22,6 +23,8 @@ export default function AuthPage() {
   const parsedRedirect = parseAuthRedirect(searchParams)
   const initialRegister = searchParams.get('register') === '1'
   const initialRoleParam = searchParams.get('role')
+  const wantsAdvertiserSignup =
+    searchParams.get('register') === '1' && searchParams.get('role') === 'advertiser'
 
   const [mode, setMode] = useState(initialRegister ? 'register' : 'login')
   const [email, setEmail] = useState('')
@@ -42,6 +45,7 @@ export default function AuthPage() {
   const [acceptedAdultDeclaration, setAcceptedAdultDeclaration] = useState(false)
   const [acceptedTerms, setAcceptedTerms] = useState(false)
   const [acceptedVexatiousClauses, setAcceptedVexatiousClauses] = useState(false)
+  const [showVisitorPublisherHint, setShowVisitorPublisherHint] = useState(false)
 
   const resetFields = () => {
     setEmail('')
@@ -86,6 +90,22 @@ export default function AuthPage() {
     } catch {
       storedRole = 'user'
     }
+    if (wantsAdvertiserSignup && storedRole === 'user') {
+      setShowVisitorPublisherHint(true)
+      setMode('register')
+      return
+    }
+    setShowVisitorPublisherHint(false)
+    if (wantsAdvertiserSignup && canPublishContent(storedRole)) {
+      router.replace(
+        resolvePostAuthPath({
+          redirect: parsedRedirect,
+          isRegister: false,
+          role: storedRole,
+        })
+      )
+      return
+    }
     router.replace(
       resolvePostAuthPath({
         redirect: parsedRedirect,
@@ -93,7 +113,7 @@ export default function AuthPage() {
         role: storedRole,
       })
     )
-  }, [initialRegister, parsedRedirect, router])
+  }, [initialRegister, parsedRedirect, router, wantsAdvertiserSignup])
 
   const persistAuth = (data) => {
     localStorage.setItem('token', data.token)
@@ -332,6 +352,27 @@ export default function AuthPage() {
           <div className="mb-4 bg-green-50 border border-green-200 rounded-xl p-4 flex items-center gap-2 text-green-700 text-sm animate-fade-in">
             <Check size={18} />
             {success}
+          </div>
+        )}
+
+        {showVisitorPublisherHint && (
+          <div className="mb-4 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-950 space-y-2">
+            <p>
+              Hai già un account <strong>visitatore</strong>. Per pubblicare annunci serve un account{' '}
+              <strong>inserzionista</strong> (anche con un&apos;altra email).
+            </p>
+            <button
+              type="button"
+              className="text-pink-600 font-semibold hover:underline"
+              onClick={() => {
+                localStorage.removeItem('token')
+                localStorage.removeItem('refreshToken')
+                localStorage.removeItem('user')
+                window.location.reload()
+              }}
+            >
+              Esci e registrati come inserzionista
+            </button>
           </div>
         )}
 

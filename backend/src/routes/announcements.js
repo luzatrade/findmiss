@@ -9,6 +9,7 @@ const {
   getFallbackAnnouncementById
 } = require('../data/fallbackData');
 const { isDemoFallbackEnabled } = require('../config/demoMode');
+const { stripAnnouncementPricing } = require('../utils/announcementPublicView');
 
 const router = express.Router();
 const prisma = new PrismaClient();
@@ -69,7 +70,6 @@ router.get('/', optionalAuth, async (req, res) => {
             description: 'Incontri piacevoli in centro Milano',
             age: 25,
             city: 'Milano',
-            price: 150,
             verified: true,
             vip: true,
             availableNow: true,
@@ -84,7 +84,6 @@ router.get('/', optionalAuth, async (req, res) => {
             description: 'Discreta e raffinata',
             age: 23,
             city: 'Roma',
-            price: 120,
             verified: true,
             vip: false,
             availableNow: false,
@@ -134,13 +133,6 @@ router.get('/', optionalAuth, async (req, res) => {
     if (has_natural_photo === 'true') where.has_natural_photo = true;
     if (is_available_now === 'true') where.is_available_now = true;
     if (available_overnight === 'true') where.available_overnight = true;
-
-    // Filtri prezzi
-    if (price_min || price_max) {
-      where.price_1hour = {};
-      if (price_min) where.price_1hour.gte = parseFloat(price_min);
-      if (price_max) where.price_1hour.lte = parseFloat(price_max);
-    }
 
     // Filtri caratteristiche fisiche
     if (age_min || age_max) {
@@ -201,10 +193,9 @@ router.get('/', optionalAuth, async (req, res) => {
 
     switch (sort) {
       case 'price_asc':
-        orderBy = [{ price_1hour: 'asc' }];
-        break;
       case 'price_desc':
-        orderBy = [{ price_1hour: 'desc' }];
+        // Ordinamento per tariffa disabilitato (policy hosting scenario A)
+        orderBy = [{ created_at: 'desc' }];
         break;
       case 'popular':
         orderBy = [{ views_count: 'desc' }];
@@ -253,7 +244,7 @@ router.get('/', optionalAuth, async (req, res) => {
 
     res.json({
       success: true,
-      data: sortedAnnouncements,
+      data: stripAnnouncementPricing(sortedAnnouncements),
       pagination: { page: parseInt(page), limit: take, total, pages: Math.ceil(total / take) }
     });
 
@@ -317,7 +308,7 @@ router.get('/my', authenticate, async (req, res) => {
       }
     });
 
-    res.json({ success: true, data: announcements });
+    res.json({ success: true, data: stripAnnouncementPricing(announcements) });
   } catch (error) {
     console.error('Errore fetch annunci utente:', error);
     res.status(500).json({ success: false, error: 'Errore server' });
@@ -512,7 +503,7 @@ router.get('/:id', optionalAuth, async (req, res) => {
       userLiked
     };
 
-    res.json({ success: true, data: response });
+    res.json({ success: true, data: stripAnnouncementPricing(response) });
 
   } catch (error) {
     console.error('Errore fetch annuncio:', error);

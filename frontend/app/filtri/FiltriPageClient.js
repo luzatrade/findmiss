@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { getApiUrl, getApiOrigin, toAbsoluteMediaUrl } from '../../lib/runtime-api';
 import { FALLBACK_ANNOUNCEMENTS } from '../../lib/fallback-announcements';
+import { stripAnnouncementPricing } from '../../lib/announcementPublicView';
 import { isDemoFallbackEnabled } from '../../lib/demoMode';
 import { buildAuthHref } from '../../lib/authRedirect';
 
@@ -94,17 +95,19 @@ export default function FiltriPageClient() {
       const result = await response.json();
       
       if (result && result.success && Array.isArray(result.data)) {
-        const transformed = result.data.map(a => ({
-          id: a.id,
-          title: a.title || a.stage_name || 'Senza titolo',
-          description: a.description || '',
-          age: a.age || 0,
-          city: a.city?.name || 'N/D',
-          verified: a.is_verified || false,
-          vip: a.is_vip || false,
-          category: a.category?.slug || 'miss',
-          image: toAbsoluteMediaUrl(a.media?.[0]?.url || a.media?.[0]?.thumbnail_url, apiOrigin),
-        }));
+        const transformed = result.data.map(a =>
+          stripAnnouncementPricing({
+            id: a.id,
+            title: a.title || a.stage_name || 'Senza titolo',
+            description: a.description || '',
+            age: a.age || 0,
+            city: a.city?.name || 'N/D',
+            verified: a.is_verified || false,
+            vip: a.is_vip || false,
+            category: a.category?.slug || 'miss',
+            image: toAbsoluteMediaUrl(a.media?.[0]?.url || a.media?.[0]?.thumbnail_url, apiOrigin),
+          })
+        );
         setAnnouncements(transformed);
       } else {
         throw new Error('Formato dati non valido');

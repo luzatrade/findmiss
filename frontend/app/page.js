@@ -17,6 +17,7 @@ import { FALLBACK_ANNOUNCEMENTS } from '../lib/fallback-announcements'
 import { isDemoFallbackEnabled } from '../lib/demoMode'
 import { MEDIA_SIZES } from '../lib/media'
 import { useInboxAlerts } from '../lib/useInboxAlerts'
+import { stripAnnouncementPricing } from '../lib/announcementPublicView'
 
 // Nuove categorie
 const CATEGORIES = [
@@ -80,7 +81,7 @@ export default function HomePage() {
             const services = a.services
               ? (typeof a.services === 'string' ? JSON.parse(a.services) : a.services)
               : null
-            return {
+            return stripAnnouncementPricing({
               id: a.id,
               title: a.title || a.stage_name || 'Senza titolo',
               age: a.age || 0,
@@ -103,7 +104,7 @@ export default function HomePage() {
               piercings: Boolean(services?.piercings),
               category: a.category?.slug || 'miss',
               services,
-            }
+            })
           })
           setAnnouncements(transformed)
         } else if (isDemoFallbackEnabled()) {

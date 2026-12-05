@@ -435,7 +435,7 @@ export default function AdminPage() {
                           </div>
                           <div>
                             <p className="font-medium text-gray-900 text-sm">{ann.title || ann.stage_name}</p>
-                            <p className="text-xs text-gray-500">{ann.age} anni • €{ann.price_1hour}/h</p>
+                            <p className="text-xs text-gray-500">{ann.age} anni</p>
                           </div>
                         </div>
                       </td>

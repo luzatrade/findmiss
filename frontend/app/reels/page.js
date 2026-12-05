@@ -448,7 +448,7 @@ export default function ReelsPage() {
         description: uploadData.description || uploadData.title,
         city_id: uploadData.city_id,
         category_id: uploadData.category_id,
-        price_1hour: 100,
+        price_1hour: null,
         age: 25,
         has_video: true,
         ...buildPublisherTermsPayload(),

@@ -15,6 +15,7 @@ import { buildWhatsAppUrl } from '../../../lib/whatsappMessage'
 import ReportListingModal from '../../../components/ReportListingModal'
 import { useSearchParams } from 'next/navigation'
 import { LEGAL_CONTACT_EMAIL } from '../../../lib/legal'
+import { stripAnnouncementPricing } from '../../../lib/announcementPublicView'
 
 const API_URL = getApiUrl()
 
@@ -47,7 +48,7 @@ export default function AnnouncementDetailClient({ id }) {
       const data = await res.json()
       
       if (data.success && data.data) {
-        const a = data.data
+        const a = stripAnnouncementPricing(data.data)
         setAnnouncement({
           id: a.id,
           title: a.title || a.stage_name || 'Senza titolo',

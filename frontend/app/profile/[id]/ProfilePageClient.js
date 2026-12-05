@@ -11,6 +11,7 @@ import { shareProfile } from '../../../lib/share'
 import { buildAuthHref } from '../../../lib/authRedirect'
 import { buildWhatsAppUrl } from '../../../lib/whatsappMessage'
 import ReportListingModal from '../../../components/ReportListingModal'
+import { stripAnnouncementPricing } from '../../../lib/announcementPublicView'
 
 const API_URL = getApiUrl()
 
@@ -44,7 +45,7 @@ const ProfilePageClient = ({ id }) => {
         const data = await response.json()
         
         if (data.success && data.data) {
-          const a = data.data
+          const a = stripAnnouncementPricing(data.data)
           const reelMedia = a.media?.find((m) => m.is_reel && m.type === 'video') || null
           const imageMedia = (a.media || []).filter((m) => m.type === 'image')
           const gallerySources = imageMedia.length > 0 ? imageMedia : (a.media || [])

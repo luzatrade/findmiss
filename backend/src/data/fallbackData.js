@@ -1,3 +1,5 @@
+const { stripAnnouncementPricing } = require('../utils/announcementPublicView');
+
 const FALLBACK_CITIES = [
   {
     id: 'city-milano',
@@ -234,12 +236,12 @@ function getFallbackAnnouncements(options = {}) {
   if (categorySlug) {
     items = items.filter((item) => item.category?.slug === categorySlug);
   }
-  return clone(items);
+  return stripAnnouncementPricing(clone(items));
 }
 
 function getFallbackAnnouncementById(id) {
   const match = FALLBACK_ANNOUNCEMENTS.find((item) => item.id === String(id));
-  return match ? clone(match) : null;
+  return match ? stripAnnouncementPricing(clone(match)) : null;
 }
 
 function getFallbackCities(options = {}) {

@@ -18,6 +18,7 @@ import {
 import { useToast } from '../../../../components/ToastProvider'
 import { syncStoredUserFromProfile } from '../../../../lib/syncStoredUser'
 import { canPublishContent, PUBLISHER_DENIED_MESSAGE } from '../../../../lib/roles'
+import MediaUploadNotice from '../../../../components/MediaUploadNotice'
 
 const API_URL = getApiUrl()
 
@@ -321,8 +322,9 @@ export default function EditAnnouncementPage({ params }) {
 
         {/* Foto */}
         <section className="bg-white rounded-2xl border border-gray-200 p-5 shadow-sm">
-          <h2 className="font-semibold text-gray-900 mb-4">Foto</h2>
-          
+          <h2 className="font-semibold text-gray-900 mb-3">Foto</h2>
+          <MediaUploadNotice className="mb-4" />
+
           {/* Foto esistenti */}
           <div className="grid grid-cols-4 gap-3 mb-4">
             {existingMedia.map((media, index) => (

@@ -17,6 +17,7 @@ import {
   formatMediaUploadError,
 } from '../../../lib/mediaUploadFeedback'
 import PublisherContentCheckbox from '../../../components/PublisherContentCheckbox'
+import MediaUploadNotice from '../../../components/MediaUploadNotice'
 import { buildPublisherTermsPayload } from '../../../lib/listingReports'
 
 const API_URL = getApiUrl()
@@ -309,6 +310,8 @@ export default function CreateStoryPage() {
             <h2 className="text-2xl font-bold mb-2">Crea una Storia</h2>
             <p className="text-gray-400">Le storie scompaiono dopo 24 ore</p>
           </div>
+
+          <MediaUploadNotice variant="dark" className="mb-2" />
 
           <div className="space-y-4">
             <button

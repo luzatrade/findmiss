@@ -19,6 +19,7 @@ import { buildAuthHref } from '../../lib/authRedirect'
 import { syncStoredUserFromProfile } from '../../lib/syncStoredUser'
 import { canPublishContent, PUBLISHER_DENIED_MESSAGE } from '../../lib/roles'
 import { useToast } from '../../components/ToastProvider'
+import MediaUploadNotice from '../../components/MediaUploadNotice'
 import { buildMediaUploadSuccessMessage } from '../../lib/mediaUploadFeedback'
 
 const API_URL = getApiUrl()
@@ -365,6 +366,7 @@ export default function MyAnnouncementsPage() {
       </header>
 
       <div className="max-w-6xl mx-auto p-4 space-y-6">
+        <MediaUploadNotice />
         {searchProfileIncomplete && (
           <div className="bg-purple-50 border border-purple-200 text-purple-900 rounded-xl p-4 text-sm">
             Per comparire nei <strong>filtri di ricerca</strong> (capelli, servizi, disponibilità, ecc.),

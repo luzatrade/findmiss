@@ -188,6 +188,28 @@ app.get('/api/test', (req, res) => {
   res.json({ status: 'ok', message: 'API funzionante!' });
 });
 
+/** Verifica deploy (commit Git su Railway/Vercel). */
+app.get('/api/build-info', (req, res) => {
+  res.json({
+    status: 'ok',
+    gitCommit:
+      process.env.RAILWAY_GIT_COMMIT_SHA ||
+      process.env.VERCEL_GIT_COMMIT_SHA ||
+      process.env.GIT_COMMIT ||
+      null,
+    gitBranch:
+      process.env.RAILWAY_GIT_BRANCH ||
+      process.env.VERCEL_GIT_COMMIT_REF ||
+      null,
+    nodeEnv: process.env.NODE_ENV || 'development',
+    features: {
+      stripPublicPricing: true,
+      adminDeleteAnnouncements: true,
+      legalContactEmail: 'support@findmiss.it',
+    },
+  });
+});
+
 // Error handler globale
 app.use((err, req, res, next) => {
   console.error('Errore server:', err);

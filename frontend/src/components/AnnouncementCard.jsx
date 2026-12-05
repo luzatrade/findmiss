@@ -57,11 +57,7 @@ export default function AnnouncementCard({ announcement, onClick }) {
           <span>{announcement.city?.name || 'Italia'}</span>
         </div>
 
-        <div className="flex items-center justify-between">
-          <span className="text-pink-500 font-bold">
-            €{announcement.price_1hour || '---'}/h
-          </span>
-          
+        <div className="flex items-center justify-end">
           <div className="flex items-center text-gray-500 text-xs">
             <Star size={12} className="mr-1" />
             <span>{announcement.views_count} views</span>

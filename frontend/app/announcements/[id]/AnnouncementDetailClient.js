@@ -14,9 +14,9 @@ import { buildAuthHref } from '../../../lib/authRedirect'
 import { buildWhatsAppUrl } from '../../../lib/whatsappMessage'
 import ReportListingModal from '../../../components/ReportListingModal'
 import { useSearchParams } from 'next/navigation'
+import { LEGAL_CONTACT_EMAIL } from '../../../lib/legal'
 
 const API_URL = getApiUrl()
-const SUPPORT_EMAIL = 'supportfindmiss@gmail.com'
 
 export default function AnnouncementDetailClient({ id }) {
   const router = useRouter()
@@ -54,10 +54,6 @@ export default function AnnouncementDetailClient({ id }) {
           stage_name: a.stage_name || '',
           age: a.age || 0,
           city: a.city?.name || 'N/D',
-          price: a.price_1hour ? Number(a.price_1hour) : 0,
-          price_30min: a.price_30min ? Number(a.price_30min) : null,
-          price_2hour: a.price_2hour ? Number(a.price_2hour) : null,
-          price_night: a.price_night ? Number(a.price_night) : null,
           verified: a.is_verified || false,
           vip: a.is_vip || false,
           rating: 4.8,
@@ -251,10 +247,6 @@ export default function AnnouncementDetailClient({ id }) {
                 </span>
               </div>
             </div>
-            <div className="text-right">
-              <div className="text-3xl font-bold text-pink-500">€{announcement.price}</div>
-              <div className="text-sm text-gray-500">all&apos;ora</div>
-            </div>
           </div>
           
           {/* Stats */}
@@ -284,35 +276,6 @@ export default function AnnouncementDetailClient({ id }) {
         <div className="bg-white rounded-2xl border border-gray-200 p-5 shadow-sm">
           <h2 className="text-lg font-bold text-gray-900 mb-3">Descrizione</h2>
           <p className="text-gray-600 leading-relaxed whitespace-pre-line">{announcement.description}</p>
-        </div>
-
-        {/* Prices */}
-        <div className="bg-white rounded-2xl border border-gray-200 p-5 shadow-sm">
-          <h2 className="text-lg font-bold text-gray-900 mb-3">Tariffe</h2>
-          <div className="grid grid-cols-2 gap-3">
-            {announcement.price_30min && (
-              <div className="bg-gray-50 rounded-xl p-4">
-                <div className="text-sm text-gray-500">30 minuti</div>
-                <div className="text-xl font-bold text-pink-500">€{announcement.price_30min}</div>
-              </div>
-            )}
-            <div className="bg-gray-50 rounded-xl p-4">
-              <div className="text-sm text-gray-500">1 ora</div>
-              <div className="text-xl font-bold text-pink-500">€{announcement.price}</div>
-            </div>
-            {announcement.price_2hour && (
-              <div className="bg-gray-50 rounded-xl p-4">
-                <div className="text-sm text-gray-500">2 ore</div>
-                <div className="text-xl font-bold text-pink-500">€{announcement.price_2hour}</div>
-              </div>
-            )}
-            {announcement.price_night && (
-              <div className="bg-gray-50 rounded-xl p-4">
-                <div className="text-sm text-gray-500">Notte</div>
-                <div className="text-xl font-bold text-pink-500">€{announcement.price_night}</div>
-              </div>
-            )}
-          </div>
         </div>
 
         {/* Features */}
@@ -355,8 +318,8 @@ export default function AnnouncementDetailClient({ id }) {
           </button>
           <p className="text-xs text-gray-500 text-center">
             Assistenza:{' '}
-            <a href={`mailto:${SUPPORT_EMAIL}`} className="text-pink-600 hover:underline">
-              {SUPPORT_EMAIL}
+            <a href={`mailto:${LEGAL_CONTACT_EMAIL}`} className="text-pink-600 hover:underline">
+              {LEGAL_CONTACT_EMAIL}
             </a>
           </p>
         </div>

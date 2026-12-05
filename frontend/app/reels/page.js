@@ -899,11 +899,6 @@ export default function ReelsPage() {
             <Eye size={14} />
             {currentReel.reel_views || 0} views
           </span>
-          {currentReel.price_1hour && (
-            <span className="text-pink-400 font-bold">
-              €{currentReel.price_1hour}/h
-            </span>
-          )}
         </div>
       </div>
       )}

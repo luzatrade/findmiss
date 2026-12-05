@@ -94,10 +94,7 @@ export default function AnnouncementCard({ announcement, onClick }) {
           <span>{announcement.city?.name || 'Italia'}</span>
         </div>
         
-        <div className="flex items-center justify-between pt-1">
-          <span className="text-pink-500 font-bold text-lg">
-            €{announcement.price_1hour || '---'}/h
-          </span>
+        <div className="flex items-center justify-end pt-1">
           <div className="flex items-center gap-3 text-gray-400 text-xs">
             <span className="flex items-center gap-1">
               <Heart size={12} className="text-pink-400" />

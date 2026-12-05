@@ -1,5 +1,5 @@
 export const LEGAL_BRAND_NAME = 'Findmiss'
-export const LEGAL_CONTACT_EMAIL = 'supportfindmiss@gmail.com'
+export const LEGAL_CONTACT_EMAIL = 'support@findmiss.it'
 export const TERMS_VERSION = '1.1'
 export const LEGAL_LAST_UPDATED = 'Dicembre 2026'
 

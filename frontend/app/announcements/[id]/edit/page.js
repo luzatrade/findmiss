@@ -205,10 +205,10 @@ export default function EditAnnouncementPage({ params }) {
           category_id: formData.category_id,
           city_id: formData.city_id,
           age: formData.age ? Number(formData.age) : null,
-          price_30min: formData.price_30min ? Number(formData.price_30min) : null,
-          price_1hour: formData.price_1hour ? Number(formData.price_1hour) : null,
-          price_2hour: formData.price_2hour ? Number(formData.price_2hour) : null,
-          price_night: formData.price_night ? Number(formData.price_night) : null,
+          price_30min: null,
+          price_1hour: null,
+          price_2hour: null,
+          price_night: null,
           working_hours_start: formData.working_hours_start,
           working_hours_end: formData.working_hours_end,
         })
@@ -458,50 +458,6 @@ export default function EditAnnouncementPage({ params }) {
                 onChange={(e) => updateField('description', e.target.value)}
                 rows={4}
                 className="w-full rounded-xl border border-gray-200 px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-pink-500/40 resize-none"
-              />
-            </div>
-          </div>
-        </section>
-
-        {/* Prezzi */}
-        <section className="bg-white rounded-2xl border border-gray-200 p-5 shadow-sm space-y-4">
-          <h2 className="font-semibold text-gray-900">Tariffe</h2>
-          
-          <div className="grid grid-cols-2 gap-4">
-            <div>
-              <label className="text-sm font-medium text-gray-700 block mb-1">30 min (€)</label>
-              <input
-                type="number"
-                value={formData.price_30min}
-                onChange={(e) => updateField('price_30min', e.target.value)}
-                className="w-full rounded-xl border border-gray-200 px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-pink-500/40"
-              />
-            </div>
-            <div>
-              <label className="text-sm font-medium text-gray-700 block mb-1">1 ora (€)</label>
-              <input
-                type="number"
-                value={formData.price_1hour}
-                onChange={(e) => updateField('price_1hour', e.target.value)}
-                className="w-full rounded-xl border border-gray-200 px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-pink-500/40"
-              />
-            </div>
-            <div>
-              <label className="text-sm font-medium text-gray-700 block mb-1">2 ore (€)</label>
-              <input
-                type="number"
-                value={formData.price_2hour}
-                onChange={(e) => updateField('price_2hour', e.target.value)}
-                className="w-full rounded-xl border border-gray-200 px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-pink-500/40"
-              />
-            </div>
-            <div>
-              <label className="text-sm font-medium text-gray-700 block mb-1">Notte (€)</label>
-              <input
-                type="number"
-                value={formData.price_night}
-                onChange={(e) => updateField('price_night', e.target.value)}
-                className="w-full rounded-xl border border-gray-200 px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-pink-500/40"
               />
             </div>
           </div>

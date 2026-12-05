@@ -105,7 +105,7 @@ export function citySeoFields(city) {
     name,
     slug,
     title: `Annunci a ${name}`,
-    description: `Scopri annunci e profili a ${name}${city.region ? ` (${city.region})` : ''} su Find Miss. Filtra per categoria, prezzo e disponibilità in tempo reale.`,
+    description: `Scopri annunci e profili a ${name}${city.region ? ` (${city.region})` : ''} su Find Miss. Filtra per categoria e disponibilità in tempo reale.`,
     path: `/citta/${slug}`,
     keywords: [
       `annunci ${name}`,
@@ -291,7 +291,7 @@ export function filtriMetadataFromSearchParams(searchParams = {}) {
     return buildMetadata({
       title: 'Filtri e ricerca annunci',
       description:
-        'Cerca annunci e profili in Italia su Find Miss: filtra per città, categoria, età e prezzo dalla pagina di ricerca.',
+        'Cerca annunci e profili in Italia su Find Miss: filtra per città, categoria ed età dalla pagina di ricerca.',
       path: '/filtri',
       keywords: ['ricerca annunci', 'filtri', 'profili Italia', 'Find Miss'],
     })

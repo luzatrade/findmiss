@@ -480,12 +480,6 @@ export default function MyAnnouncementsPage() {
                           </span>
                           <span>•</span>
                           <span>{announcement.age} anni</span>
-                          {announcement.price_1hour && (
-                            <>
-                              <span>•</span>
-                              <span className="text-pink-500 font-semibold">€{announcement.price_1hour}/h</span>
-                            </>
-                          )}
                         </div>
 
                         {/* Stats */}

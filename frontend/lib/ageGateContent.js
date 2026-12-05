@@ -1,10 +1,13 @@
-/** Testi gate 18+ — annunci adulti, niente pornografia esplicita (copy legale). */
+/** Testi gate 18+ — hosting annunci adulti (scenario A: no pornografia esplicita). */
+
+import { LEGAL_CONTACT_EMAIL } from './legal'
 
 export const AGE_GATE_TITLE = 'Avviso di accesso riservato ai maggiorenni'
 
 export const AGE_GATE_INTRO = [
-  'Questo portale ospita annunci e contenuti destinati esclusivamente a un pubblico adulto (maggiori di 18 anni).',
-  'In conformità alle regole della piattaforma, è severamente vietata la pubblicazione di immagini o video a carattere pornografico o sessualmente esplicito.',
+  'Questo portale ospita annunci e profili destinati esclusivamente a un pubblico adulto (maggiori di 18 anni).',
+  'L’accesso dei visitatori si basa sulla dichiarazione di maggiore età (non costituisce verifica documentale né age verification ai sensi AGCOM per contenuti pornografici).',
+  'È severamente vietata la pubblicazione di immagini o video a carattere pornografico, osceno o sessualmente esplicito.',
 ]
 
 export const AGE_GATE_DECLARATIONS = [
@@ -16,7 +19,7 @@ export const AGE_GATE_DECLARATIONS = [
   {
     num: '2',
     title: 'Consapevolezza sui contenuti:',
-    text: 'Sono consapevole che il sito contiene annunci di incontri tra adulti e materiale a carattere erotico/sensuale non esplicito, e acconsento liberamente alla navigazione.',
+    text: 'Sono consapevole che il sito ospita annunci e profili pubblicati da terzi in ambito adulto, nel rispetto del regolamento che esclude pornografia esplicita, e acconsento liberamente alla navigazione.',
   },
   {
     num: '3',
@@ -44,6 +47,6 @@ export const AGE_GATE_ADMIN_PARAGRAPHS = [
   {
     label: 'Segnalazioni e Tutela dei Minori:',
     text: 'La piattaforma applica una politica di tolleranza zero verso qualsiasi contenuto che coinvolga o rappresenti minori, con rimozione immediata e segnalazione alle Autorità competenti. Per segnalare abusi, violazioni del copyright o contenuti illeciti, scrivi a:',
-    email: 'supportfindmiss@gmail.com',
+    email: LEGAL_CONTACT_EMAIL,
   },
 ]

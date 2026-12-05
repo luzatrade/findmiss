@@ -86,13 +86,7 @@ const ProfilePageClient = ({ id }) => {
                     : null,
                 }
               : null,
-            services: [
-              a.price_30min && { name: 'Incontro 30 min', price: Number(a.price_30min), duration: '30min' },
-              a.price_1hour && { name: 'Incontro 1 ora', price: Number(a.price_1hour), duration: '1h' },
-              a.price_2hour && { name: 'Incontro 2 ore', price: Number(a.price_2hour), duration: '2h' },
-              a.price_night && { name: 'Pernottamento', price: Number(a.price_night), duration: 'Notte' },
-              a.price_videochat && { name: 'Videochat', price: Number(a.price_videochat), duration: 'Variabile' },
-            ].filter(Boolean),
+            services: [],
             availability: a.working_hours_start && a.working_hours_end 
               ? [{ day: 'Disponibilità', time: `${a.working_hours_start} - ${a.working_hours_end}` }]
               : [{ day: 'Orari', time: 'Su appuntamento' }],
@@ -564,27 +558,6 @@ const ProfilePageClient = ({ id }) => {
             </div>
 
             <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-4 space-y-3">
-              <h3 className="font-semibold text-sm text-gray-800">Servizi e tariffe</h3>
-              <div className="space-y-2 text-sm">
-                {profile.services.map((service, index) => (
-                  <div
-                    key={service.name + index}
-                    className="flex items-center justify-between py-2 border-b border-gray-100 last:border-0"
-                  >
-                    <div>
-                      <p className="font-medium text-gray-800">{service.name}</p>
-                      <p className="text-xs text-gray-500">Durata: {service.duration}</p>
-                    </div>
-                    <div className="text-right">
-                      <p className="font-semibold text-pink-500">{service.price}€</p>
-                      <p className="text-xs text-gray-500">a sessione</p>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </div>
-
-            <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-4 space-y-3">
               <h3 className="font-semibold text-sm text-gray-800">Orari</h3>
               <div className="space-y-2 text-sm">
                 {profile.availability.map((slot, index) => (
@@ -711,27 +684,6 @@ const ProfilePageClient = ({ id }) => {
             <p className="text-sm text-gray-700 leading-relaxed whitespace-pre-line">
               {profile.about}
             </p>
-          </section>
-
-          <section className="bg-white rounded-xl shadow-sm border border-gray-200 p-4 space-y-3">
-            <h3 className="font-semibold text-sm text-gray-800">Servizi e tariffe</h3>
-            <div className="space-y-2 text-sm">
-              {profile.services.map((service, index) => (
-                <div
-                  key={service.name + index}
-                  className="flex items-center justify-between py-2 border-b border-gray-100 last:border-0"
-                >
-                  <div>
-                    <p className="font-medium text-gray-800">{service.name}</p>
-                    <p className="text-xs text-gray-500">Durata: {service.duration}</p>
-                  </div>
-                  <div className="text-right">
-                    <p className="font-semibold text-pink-500">{service.price}€</p>
-                    <p className="text-xs text-gray-500">a sessione</p>
-                  </div>
-                </div>
-              ))}
-            </div>
           </section>
 
           <section className="bg-white rounded-xl shadow-sm border border-gray-200 p-4 space-y-3">

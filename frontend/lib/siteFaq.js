@@ -1,4 +1,6 @@
 /** FAQ pubbliche allineate a policy e termini esistenti (nessun dato inventato). */
+import { LEGAL_CONTACT_EMAIL } from './legal'
+
 export const SITE_FAQ = [
   {
     question: 'Chi può usare Find Miss?',
@@ -23,7 +25,7 @@ export const SITE_FAQ = [
   {
     question: 'Come segnalo contenuti o comportamenti inappropriati?',
     answer:
-      'Apri il profilo dell\'annuncio e usa il pulsante «Segnala annuncio», oppure scrivi a supportfindmiss@gmail.com con il link del profilo (/profile/…). Non tolleriamo contenuti illegali, nudità esplicita o materiale pornografico.',
+      `Apri il profilo dell'annuncio e usa il pulsante «Segnala annuncio», oppure scrivi a ${LEGAL_CONTACT_EMAIL} con il link del profilo (/profile/…). Non tolleriamo contenuti illegali, nudità esplicita, materiale pornografico o contenuti che favoriscano la prostituzione in violazione della Legge n. 75/1958.`,
   },
   {
     question: 'Dove trovo privacy e termini di servizio?',

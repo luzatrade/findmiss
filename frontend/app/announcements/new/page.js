@@ -157,12 +157,6 @@ export default function NewAnnouncementPage() {
       }
     }
     
-    if (stepNum === 3) {
-      if (!formData.price_1hour || Number(formData.price_1hour) < 30) {
-        newErrors.price_1hour = 'Prezzo orario obbligatorio (min 30€)'
-      }
-    }
-    
     if (stepNum === 4) {
       if (photos.length === 0) newErrors.photos = 'Carica almeno una foto'
       if (!termsAccepted) {
@@ -318,11 +312,11 @@ export default function NewAnnouncementPage() {
           category_id: selectedCategory.id,
           city_id: formData.city_id,
           age: Number(formData.age),
-          price_30min: formData.price_30min ? Number(formData.price_30min) : null,
-          price_1hour: Number(formData.price_1hour),
-          price_2hour: formData.price_2hour ? Number(formData.price_2hour) : null,
-          price_night: formData.price_night ? Number(formData.price_night) : null,
-          price_videochat: formData.price_videochat ? Number(formData.price_videochat) : null,
+          price_30min: null,
+          price_1hour: null,
+          price_2hour: null,
+          price_night: null,
+          price_videochat: null,
           working_hours_start: formData.working_hours_start,
           working_hours_end: formData.working_hours_end,
           phone_visible: formData.phone_visible === true,
@@ -648,12 +642,12 @@ export default function NewAnnouncementPage() {
           </div>
         )}
 
-        {/* Step 3: Dettagli e prezzi */}
+        {/* Step 3: Disponibilità */}
         {step === 3 && (
           <div className="space-y-6">
             <div className="text-center mb-6">
-              <h2 className="text-xl font-bold text-gray-900 mb-2">Prezzi e dettagli</h2>
-              <p className="text-gray-500 text-sm">Imposta le tue tariffe e orari.</p>
+              <h2 className="text-xl font-bold text-gray-900 mb-2">Disponibilità</h2>
+              <p className="text-gray-500 text-sm">Indica quando sei raggiungibile. Il sito non pubblica tariffe né compensi.</p>
               <p className="text-xs text-gray-500 mt-2">
                 Capelli, servizi e disponibilità per i <strong>filtri di ricerca</strong> si impostano in{' '}
                 <Link href="/profile/edit" className="text-pink-600 font-medium hover:underline">
@@ -661,72 +655,6 @@ export default function NewAnnouncementPage() {
                 </Link>
                 . Il telefono si inserisce nello <strong>step Informazioni base</strong>.
               </p>
-            </div>
-            
-            {/* Prezzi */}
-            <div className="bg-white rounded-2xl border border-gray-200 p-5 space-y-4">
-              <h3 className="font-semibold text-gray-900">Tariffe</h3>
-              
-              <div className="grid grid-cols-2 gap-4">
-                <div className="space-y-1">
-                  <label className="text-sm font-medium text-gray-700">30 minuti (€)</label>
-                  <input
-                    type="number"
-                    value={formData.price_30min}
-                    onChange={(e) => updateField('price_30min', e.target.value)}
-                    className="w-full rounded-xl border border-gray-200 px-4 py-3 text-sm"
-                    placeholder="70"
-                  />
-                </div>
-                <div className="space-y-1">
-                  <label className="text-sm font-medium text-gray-700">1 ora (€) *</label>
-                  <input
-                    type="number"
-                    value={formData.price_1hour}
-                    onChange={(e) => updateField('price_1hour', e.target.value)}
-                    className={`w-full rounded-xl border px-4 py-3 text-sm ${
-                      errors.price_1hour ? 'border-red-400' : 'border-gray-200'
-                    }`}
-                    placeholder="130"
-                  />
-                  {errors.price_1hour && (
-                    <p className="text-xs text-red-500">{errors.price_1hour}</p>
-                  )}
-                </div>
-                <div className="space-y-1">
-                  <label className="text-sm font-medium text-gray-700">2 ore (€)</label>
-                  <input
-                    type="number"
-                    value={formData.price_2hour}
-                    onChange={(e) => updateField('price_2hour', e.target.value)}
-                    className="w-full rounded-xl border border-gray-200 px-4 py-3 text-sm"
-                    placeholder="220"
-                  />
-                </div>
-                <div className="space-y-1">
-                  <label className="text-sm font-medium text-gray-700">Notte (€)</label>
-                  <input
-                    type="number"
-                    value={formData.price_night}
-                    onChange={(e) => updateField('price_night', e.target.value)}
-                    className="w-full rounded-xl border border-gray-200 px-4 py-3 text-sm"
-                    placeholder="500"
-                  />
-                </div>
-              </div>
-
-              {(formData.category_slug === 'virtual' || formData.category_id) && categories.find(c => c.id === formData.category_id)?.slug === 'virtual' && (
-                <div className="space-y-1">
-                  <label className="text-sm font-medium text-gray-700">Videochat (€/min)</label>
-                  <input
-                    type="number"
-                    value={formData.price_videochat}
-                    onChange={(e) => updateField('price_videochat', e.target.value)}
-                    className="w-full rounded-xl border border-gray-200 px-4 py-3 text-sm"
-                    placeholder="3"
-                  />
-                </div>
-              )}
             </div>
 
             {/* Orari */}

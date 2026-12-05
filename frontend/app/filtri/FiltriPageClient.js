@@ -100,7 +100,6 @@ export default function FiltriPageClient() {
           description: a.description || '',
           age: a.age || 0,
           city: a.city?.name || 'N/D',
-          price: a.price_1hour ? Number(a.price_1hour) : 0,
           verified: a.is_verified || false,
           vip: a.is_vip || false,
           category: a.category?.slug || 'miss',
@@ -259,8 +258,7 @@ export default function FiltriPageClient() {
                     <MapPin className="w-3 h-3 mr-1 text-pink-500" />
                     <span className="truncate">{announcement.city}</span>
                   </div>
-                  <div className="flex justify-between items-center pt-1">
-                    <span className="text-sm font-bold text-pink-500">{announcement.price}€/h</span>
+                  <div className="flex justify-end items-center pt-1">
                     <div className="flex space-x-1">
                       <button
                         type="button"

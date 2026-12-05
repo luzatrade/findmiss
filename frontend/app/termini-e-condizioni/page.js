@@ -86,19 +86,19 @@ export default function TerminiECondizioniPage() {
               2.1 Requisiti soggettivi e maggiore età
             </h3>
             <p>
-              L&apos;accesso alla navigazione è riservato ai maggiorenni (18+) previa dichiarazione al
-              gate di ingresso. La registrazione e la pubblicazione di annunci, foto, video, storie o reel
-              sono riservate agli inserzionisti maggiorenni. È vietato creare account per conto di terzi o
-              di minori.
+              L&apos;accesso alla navigazione è riservato <strong>esclusivamente</strong> ai maggiorenni
+              (18+) previa dichiarazione al gate di ingresso. La registrazione e la pubblicazione di annunci,
+              foto, video, storie o reel sono riservate agli inserzionisti maggiorenni. È vietato creare
+              account per conto di terzi o di minori.
             </p>
             <p className="mt-3">
-              Gli <strong>inserzionisti</strong> devono completare, prima di pubblicare o caricare
-              contenuti sulla piattaforma, la <strong>verifica della maggiore età tramite documento</strong>{' '}
-              d&apos;identità o passaporto (lettura della data di nascita). Nella configurazione standard
-              del servizio <strong>non</strong> è richiesto il riconoscimento facciale. Le immagini del
-              documento sono elaborate solo in memoria temporanea e non vengono conservate, come descritto
-              nell&apos;{' '}
-              <Link href="/privacy-policy#sezione-2-verifica" className="text-pink-600 hover:underline">
+              Gli <strong>inserzionisti</strong> devono completare, prima di pubblicare o caricare contenuti
+              sulla piattaforma, la <strong>verifica della maggiore età tramite documento</strong>{' '}
+              d&apos;identità o passaporto (lettura della data di nascita),{' '}
+              <strong>senza riconoscimento facciale</strong>. Le immagini del documento sono elaborate{' '}
+              <strong>esclusivamente in memoria temporanea</strong> per la verifica e non vengono conservate,
+              come descritto nell&apos;{' '}
+              <Link href="/privacy-policy" className="text-pink-600 hover:underline">
                 Informativa Privacy
               </Link>
               .
@@ -108,10 +108,11 @@ export default function TerminiECondizioniPage() {
               2.2 Ruolo della Piattaforma (Hosting Provider)
             </h3>
             <p>
-              {LEGAL_BRAND_NAME} opera quale fornitore di servizi di hosting ai sensi del Regolamento (UE)
-              2022/2065 (DSA) e del D.Lgs. 70/2003. Gli annunci sono generati e pubblicati direttamente
-              dagli inserzionisti, fermo restando il diritto del Gestore di effettuare controlli volontari a
-              campione e rimuovere contenuti non conformi.
+              <strong>{LEGAL_BRAND_NAME}</strong> opera quale fornitore di servizi di hosting ai sensi del
+              Regolamento (UE) 2022/2065 (DSA) e del D.Lgs. 70/2003,{' '}
+              <strong>senza svolgere attività di intermediazione o organizzazione di incontri</strong>. Gli
+              annunci sono generati e pubblicati direttamente dagli inserzionisti, fermo restando il diritto
+              del Gestore di effettuare controlli volontari a campione e rimuovere contenuti non conformi.
             </p>
 
             <h3 id="sezione-2-3" className="text-lg font-semibold text-gray-900 mt-6 scroll-mt-24">
@@ -171,10 +172,12 @@ export default function TerminiECondizioniPage() {
               3.2 Dichiarazione di manleva
             </h3>
             <p>
-              L&apos;utente si impegna a manlevare e tenere indenne il Gestore da qualsiasi pretesa,
+              Nei limiti consentiti dalla legge e salvo i casi di dolo o colpa grave del Gestore,
+              l&apos;utente si impegna a manlevare e tenere indenne il Gestore da qualsiasi pretesa,
               danno, sanzione amministrativa e spesa legale derivante da violazioni del presente
-              regolamento (inclusa la pubblicazione di nudità esplicita o materiale pornografico), da
-              violazione di diritti di terzi o da false dichiarazioni sull&apos;età.
+              regolamento (inclusa la pubblicazione di nudità esplicita, materiale pornografico o
+              listini/tariffe vietati), da violazione di diritti di terzi o da false dichiarazioni
+              sull&apos;età.
             </p>
 
             <h3 id="sezione-3-3" className="text-lg font-semibold text-gray-900 mt-6 scroll-mt-24">

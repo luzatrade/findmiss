@@ -22,6 +22,15 @@ const nextConfig = {
     ],
     unoptimized: true,
   },
+  async redirects() {
+    return [
+      {
+        source: '/sicurezza',
+        destination: '/conformita-contenuti',
+        permanent: true,
+      },
+    ]
+  },
 }
 
 module.exports = nextConfig

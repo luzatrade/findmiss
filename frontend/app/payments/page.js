@@ -9,90 +9,22 @@ import {
 
 import { getApiUrl } from '../../lib/runtime-api'
 import { buildAuthHref } from '../../lib/authRedirect'
+import { normalizePublicPlan } from '../../lib/pricing'
 
 const API_URL = getApiUrl()
 
-// Piani disponibili
-const PLANS = [
-  {
-    id: 'basic',
-    name: 'Base',
-    price: 0,
-    period: 'Gratuito',
-    icon: Star,
-    color: 'gray',
-    features: [
-      { text: '1 annuncio attivo', included: true },
-      { text: '5 foto per annuncio', included: true },
-      { text: 'Visibilità standard', included: true },
-      { text: 'Posizione in classifica', included: false },
-      { text: 'Badge Verificato', included: false },
-      { text: 'Statistiche avanzate', included: false },
-    ],
-  },
-  {
-    id: 'premium',
-    name: 'Premium',
-    price: 29.99,
-    period: '/mese',
-    icon: Zap,
-    color: 'purple',
-    popular: true,
-    features: [
-      { text: '5 annunci attivi', included: true },
-      { text: '20 foto per annuncio', included: true },
-      { text: 'Visibilità aumentata', included: true },
-      { text: 'Top 10 in classifica', included: true },
-      { text: 'Badge Verificato', included: true },
-      { text: 'Statistiche avanzate', included: false },
-    ],
-  },
-  {
-    id: 'vip',
-    name: 'VIP',
-    price: 59.99,
-    period: '/mese',
-    icon: Crown,
-    color: 'amber',
-    features: [
-      { text: 'Annunci illimitati', included: true },
-      { text: 'Foto illimitate', included: true },
-      { text: 'Massima visibilità', included: true },
-      { text: 'Sempre in cima', included: true },
-      { text: 'Badge VIP esclusivo', included: true },
-      { text: 'Statistiche complete', included: true },
-    ],
-  },
-]
-
-// Boost disponibili
-const BOOSTS = [
-  {
-    id: 'boost_24h',
-    name: 'Boost 24 ore',
-    description: 'Visibilità aumentata per 24 ore',
-    price: 4.99,
-    icon: Rocket,
-  },
-  {
-    id: 'boost_week',
-    name: 'Boost Settimanale',
-    description: 'Top della pagina per 7 giorni',
-    price: 19.99,
-    icon: TrendingUp,
-  },
-  {
-    id: 'highlight',
-    name: 'Evidenzia',
-    description: 'Bordo colorato per 3 giorni',
-    price: 2.99,
-    icon: Sparkles,
-  },
-]
+function planIconComponent(plan) {
+  if (plan.color === 'amber') return Crown
+  if (plan.color === 'purple') return Zap
+  return Star
+}
 
 export default function PaymentsPage() {
   const router = useRouter()
-  const [currentPlan, setCurrentPlan] = useState('basic')
+  const [plans, setPlans] = useState([])
+  const [boosts, setBoosts] = useState([])
+  const [loadError, setLoadError] = useState(null)
+  const [currentPlan, setCurrentPlan] = useState(null)
   const [selectedPlan, setSelectedPlan] = useState(null)
   const [loading, setLoading] = useState(true)
   const [processing, setProcessing] = useState(false)
@@ -106,11 +38,45 @@ export default function PaymentsPage() {
       return
     }
     
-    // Simula caricamento piano attuale
-    setTimeout(() => {
-      setLoading(false)
-    }, 500)
-  }, [])
+    async function loadPricing() {
+      try {
+        const [plansRes, boostsRes] = await Promise.all([
+          fetch(`${API_URL}/premium-plans`),
+          fetch(`${API_URL}/boost-options/boosts`),
+        ])
+
+        if (plansRes.ok) {
+          const json = await plansRes.json()
+          const rows = (json.data || []).map((plan, index) => normalizePublicPlan(plan, index))
+          setPlans(rows)
+          if (rows.length > 0) setCurrentPlan((prev) => prev || rows[0].id)
+        } else {
+          throw new Error('Impossibile caricare i piani')
+        }
+
+        if (boostsRes.ok) {
+          const json = await boostsRes.json()
+          setBoosts(
+            (json.data || []).map((boost) => ({
+              id: boost.slug || boost.id,
+              slug: boost.slug,
+              name: boost.name,
+              description: boost.description || '',
+              price: Number(boost.price) || 0,
+              icon: boost.icon,
+            }))
+          )
+        }
+      } catch (error) {
+        console.error('Errore caricamento prezzi:', error)
+        setLoadError(error.message || 'Errore caricamento tariffe')
+      } finally {
+        setLoading(false)
+      }
+    }
+
+    loadPricing()
+  }, [router])
 
   const handleSelectPlan = (planId) => {
     setSelectedPlan(planId)
@@ -168,7 +134,7 @@ export default function PaymentsPage() {
               currentPlan === 'vip' ? 'text-amber-600' : 
               currentPlan === 'premium' ? 'text-purple-600' : 'text-gray-600'
             }`}>
-              {PLANS.find(p => p.id === currentPlan)?.name}
+              {plans.find((p) => p.id === currentPlan)?.name || '—'}
             </span>
           </div>
         </div>
@@ -218,6 +184,12 @@ export default function PaymentsPage() {
         </div>
 
         {/* Plans Tab */}
+        {loadError && (
+          <p className="text-center text-sm text-red-600 bg-red-50 border border-red-100 rounded-xl py-3 px-4">
+            {loadError}
+          </p>
+        )}
+
         {activeTab === 'plans' && (
           <>
             {/* Header */}
@@ -228,8 +200,8 @@ export default function PaymentsPage() {
 
             {/* Plans Grid */}
             <div className="grid md:grid-cols-3 gap-4">
-              {PLANS.map(plan => {
-                const Icon = plan.icon
+              {plans.map(plan => {
+                const Icon = planIconComponent(plan)
                 const isCurrentPlan = currentPlan === plan.id
                 const isSelected = selectedPlan === plan.id
                 
@@ -318,10 +290,11 @@ export default function PaymentsPage() {
                 <div className="max-w-4xl mx-auto flex items-center justify-between gap-4">
                   <div>
                     <p className="font-semibold text-gray-900">
-                      Piano {PLANS.find(p => p.id === selectedPlan)?.name}
+                      Piano {plans.find((p) => p.id === selectedPlan)?.name}
                     </p>
                     <p className="text-sm text-gray-500">
-                      €{PLANS.find(p => p.id === selectedPlan)?.price}/mese
+                      €{plans.find((p) => p.id === selectedPlan)?.price}
+                      {plans.find((p) => p.id === selectedPlan)?.period || ''}
                     </p>
                   </div>
                   <button
@@ -356,8 +329,7 @@ export default function PaymentsPage() {
             </div>
 
             <div className="space-y-4">
-              {BOOSTS.map(boost => {
-                const Icon = boost.icon
+              {boosts.map((boost) => {
                 return (
                   <div
                     key={boost.id}
@@ -365,7 +337,11 @@ export default function PaymentsPage() {
                   >
                     <div className="flex items-center gap-4">
                       <div className="w-12 h-12 bg-pink-100 rounded-xl flex items-center justify-center">
-                        <Icon className="w-6 h-6 text-pink-500" />
+                        {boost.icon ? (
+                          <span className="text-xl leading-none" aria-hidden>{boost.icon}</span>
+                        ) : (
+                          <Rocket className="w-6 h-6 text-pink-500" />
+                        )}
                       </div>
                       <div>
                         <h3 className="font-semibold text-gray-900">{boost.name}</h3>

@@ -31,48 +31,43 @@ router.get('/', async (req, res) => {
       orderBy: { price: 'asc' }
     });
 
-    res.json({ success: true, data: plans });
+    res.json({
+      success: true,
+      data: plans.map((plan) => ({
+        ...plan,
+        price: Number(plan.price),
+      })),
+    });
   } catch (error) {
     console.error('Error fetching premium plans:', error);
     res.status(500).json({ success: false, error: 'Errore server' });
   }
 });
 
-// GET /api/boost-options - Get all boost options
+function serializeBoostOption(row) {
+  return {
+    id: row.id,
+    slug: row.slug,
+    name: row.name,
+    description: row.description,
+    price: Number(row.price),
+    duration_hours: row.duration_hours,
+    multiplier: row.multiplier,
+    icon: row.icon,
+    is_active: row.is_active,
+    sort_order: row.sort_order,
+  };
+}
+
+// GET /api/boost-options/boosts - Opzioni boost attive (pubblico)
 router.get('/boosts', async (req, res) => {
   try {
-    // Return static boost options for now
-    const boosts = [
-      {
-        id: 1,
-        name: 'Boost 24h',
-        description: 'Aumenta la visibilità del tuo annuncio per 24 ore',
-        price: 9.99,
-        duration_hours: 24,
-        multiplier: 2,
-        icon: '⚡'
-      },
-      {
-        id: 2,
-        name: 'Boost Settimanale',
-        description: 'Posizionamento premium per 7 giorni',
-        price: 29.99,
-        duration_hours: 168,
-        multiplier: 3,
-        icon: '🚀'
-      },
-      {
-        id: 3,
-        name: 'Highlight',
-        description: 'Bordo colorato e badge speciale',
-        price: 4.99,
-        duration_hours: 72,
-        multiplier: 1.5,
-        icon: '✨'
-      }
-    ];
+    const boosts = await prisma.boostOption.findMany({
+      where: { is_active: true },
+      orderBy: [{ sort_order: 'asc' }, { price: 'asc' }],
+    });
 
-    res.json({ success: true, data: boosts });
+    res.json({ success: true, data: boosts.map(serializeBoostOption) });
   } catch (error) {
     console.error('Error fetching boost options:', error);
     res.status(500).json({ success: false, error: 'Errore server' });
@@ -186,15 +181,37 @@ router.post('/boost', authenticate, async (req, res) => {
       return res.status(404).json({ success: false, error: 'Annuncio non trovato' });
     }
 
-    const boostPrices = { '24h': 9.99, 'weekly': 29.99, 'highlight': 4.99 };
-    const boostDurations = { '24h': 24, 'weekly': 168, 'highlight': 72 };
+    const boostKey = boost_type || req.body.boost_option_id || req.body.boost_slug;
+    if (!boostKey) {
+      return res.status(400).json({ success: false, error: 'boost_type richiesto' });
+    }
 
-    const price = boostPrices[boost_type] || 9.99;
-    const durationHours = boostDurations[boost_type] || 24;
+    const legacyMap = {
+      '24h': 'boost_24h',
+      weekly: 'boost_week',
+      boost_24h: 'boost_24h',
+      boost_week: 'boost_week',
+      highlight: 'highlight',
+    };
+    const lookupSlug = legacyMap[boostKey] || boostKey;
+
+    const boost = await prisma.boostOption.findFirst({
+      where: {
+        is_active: true,
+        OR: [{ slug: lookupSlug }, { id: lookupSlug }],
+      },
+    });
+
+    if (!boost) {
+      return res.status(404).json({ success: false, error: 'Boost non trovato' });
+    }
+
+    const price = Number(boost.price);
+    const durationHours = boost.duration_hours || 24;
     const now = new Date();
     const boostExpiresAt = new Date(now);
     boostExpiresAt.setHours(boostExpiresAt.getHours() + durationHours);
-    const isTopPageBoost = boost_type === 'weekly';
+    const isTopPageBoost = boost.slug === 'boost_week' || durationHours >= 168;
 
     // Create payment
     const payment = await prisma.payment.create({
@@ -206,7 +223,8 @@ router.post('/boost', authenticate, async (req, res) => {
         status: 'completed',
         completed_at: now,
         metadata: serializeMetadata({
-          boost_type,
+          boost_type: boost.slug,
+          boost_option_id: boost.id,
           duration_hours: durationHours,
           announcement_id,
           top_page_boost: isTopPageBoost

@@ -125,6 +125,13 @@ app.use('/api/upload', uploadRoutes);
 const ageVerificationRoutes = require('./routes/ageVerification');
 app.use('/api/age-verification', ageVerificationRoutes);
 
+const paymentsRoutes = require('./routes/payments');
+app.post(
+  '/api/payments/webhook',
+  express.raw({ type: 'application/json' }),
+  paymentsRoutes.stripeWebhookHandler
+);
+
 app.use(express.json({ limit: '50mb' }));
 app.use(express.urlencoded({ extended: true, limit: '50mb' }));
 
@@ -137,7 +144,6 @@ const reelsRoutes = require('./routes/reels');
 const citiesRoutes = require('./routes/cities');
 const categoriesRoutes = require('./routes/categories');
 const authRoutes = require('./routes/auth');
-const paymentsRoutes = require('./routes/payments');
 const sessionsRoutes = require('./routes/sessions');
 const adminRoutes = require('./routes/admin');
 const liveRoutes = require('./routes/live');

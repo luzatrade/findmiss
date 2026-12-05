@@ -4,7 +4,7 @@
 
 ## Pubblico e sicurezza
 - Solo utenti con almeno 18 anni. Verifica età all'ingresso.
-- Contenuti pubblicati da inserzionisti (no pornografia esplicita); segnalazioni: supportfindmiss@gmail.com o pulsante «Segnala annuncio» sul profilo
+- Contenuti pubblicati da inserzionisti (no pornografia esplicita); segnalazioni: support@findmiss.it o pulsante «Segnala annuncio» sul profilo
 - Non indicizzare aree account, chat, admin, creazione annunci (vedi /robots.txt).
 
 ## Pagine informative (indicizzabili)

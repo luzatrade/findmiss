@@ -9,7 +9,6 @@ export default function Suggestions() {
       name: 'Giulia',
       age: 23,
       city: 'Roma',
-      price: 120,
       image: 'https://picsum.photos/150x200?random=20',
       verified: true,
       vip: false,
@@ -21,7 +20,6 @@ export default function Suggestions() {
       name: 'Alessia',
       age: 27,
       city: 'Milano',
-      price: 180,
       image: 'https://picsum.photos/150x200?random=21',
       verified: true,
       vip: true,
@@ -33,7 +31,6 @@ export default function Suggestions() {
       name: 'Chiara',
       age: 25,
       city: 'Torino',
-      price: 140,
       image: 'https://picsum.photos/150x200?random=22',
       verified: false,
       vip: false,
@@ -45,7 +42,6 @@ export default function Suggestions() {
       name: 'Martina',
       age: 22,
       city: 'Bologna',
-      price: 100,
       image: 'https://picsum.photos/150x200?random=23',
       verified: true,
       vip: false,
@@ -82,8 +78,7 @@ export default function Suggestions() {
                   <MapPin size={10} className="mr-1" />
                   <span className="truncate">{girl.city}</span>
                 </div>
-                <div className="flex items-center justify-between mt-2">
-                  <span className="text-pink-500 font-bold text-sm">{girl.price}€</span>
+                <div className="flex items-center justify-end mt-2">
                   <div className="flex items-center text-xs text-gray-500">
                     <Star size={10} className="text-yellow-500 fill-yellow-500 mr-1" />
                     {girl.rating}

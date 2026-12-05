@@ -72,8 +72,9 @@ export default function ComeFunzionaPage() {
           <section className="bg-white rounded-2xl border border-gray-200 p-5 shadow-sm">
             <h2 className="text-base font-semibold text-gray-900 mb-2">5. Accesso e pubblicazione</h2>
             <p>
-              La consultazione degli annunci richiede la conferma dell&apos;età (18+). Per pubblicare annunci serve la
-              registrazione tramite la pagina di accesso. Account, chat e pagamenti restano riservati agli utenti autenticati.
+              La consultazione richiede la dichiarazione di maggiore età (18+) al gate. Per pubblicare annunci serve
+              registrazione, accettazione del regolamento e verifica documentale dell&apos;inserzionista (senza riconoscimento
+              facciale nella configurazione standard). Find Miss è hosting di annunci: non organizza incontri né pubblica tariffe.
             </p>
           </section>
           <p>

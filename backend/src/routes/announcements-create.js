@@ -7,6 +7,11 @@ const { TERMS_VERSION } = require('../config/terms');
 const { recordListingSecurityLog } = require('../services/listingSecurityLog');
 const { getClientIp } = require('../utils/clientIp');
 const { requireAdultVerified } = require('../middleware/requireAdultVerified');
+const {
+  nullAnnouncementPricingInData,
+  stripAnnouncementPricing,
+} = require('../utils/announcementPublicView');
+const { deleteAnnouncementForUser } = require('../services/deleteAnnouncement');
 
 const router = express.Router();
 const prisma = new PrismaClient();
@@ -89,11 +94,11 @@ router.post('/', authenticate, requireAdvertiser, requireAdultVerified, async (r
       language: language || null,
       nationality: nationality || null,
       smoker: smoker !== undefined ? smoker : null,
-      price_30min: price_30min ? parseFloat(price_30min) : null,
-      price_1hour: price_1hour ? parseFloat(price_1hour) : null,
-      price_2hour: price_2hour ? parseFloat(price_2hour) : null,
-      price_night: price_night ? parseFloat(price_night) : null,
-      price_videochat: price_videochat ? parseFloat(price_videochat) : null,
+      price_30min: null,
+      price_1hour: null,
+      price_2hour: null,
+      price_night: null,
+      price_videochat: null,
       is_available_now: is_available_now || false,
       available_overnight: available_overnight || false,
       working_hours_start: working_hours_start || null,
@@ -127,7 +132,7 @@ router.post('/', authenticate, requireAdvertiser, requireAdultVerified, async (r
       termsVersion: terms_version || TERMS_VERSION,
     });
 
-    res.json({ success: true, data: announcement });
+    res.json({ success: true, data: stripAnnouncementPricing(announcement) });
   } catch (error) {
     console.error('Errore creazione annuncio:', error);
     res.status(500).json({ success: false, error: 'Errore server' });
@@ -154,7 +159,7 @@ router.put('/:id', authenticate, requireAdvertiser, async (req, res) => {
       return res.status(403).json({ success: false, error: 'Accesso negato' });
     }
 
-    const updateData = { ...req.body };
+    const updateData = nullAnnouncementPricingInData({ ...req.body });
     delete updateData.id;
     delete updateData.user_id;
     delete updateData.status; // Solo admin può cambiare status
@@ -177,33 +182,25 @@ router.put('/:id', authenticate, requireAdvertiser, async (req, res) => {
       }
     });
 
-    res.json({ success: true, data: announcement });
+    res.json({ success: true, data: stripAnnouncementPricing(announcement) });
   } catch (error) {
     console.error('Errore aggiornamento annuncio:', error);
     res.status(500).json({ success: false, error: 'Errore server' });
   }
 });
 
-// DELETE /api/announcements/:id - Elimina annuncio
+// DELETE /api/announcements/:id - (duplicato su create router; logica condivisa)
 router.delete('/:id', authenticate, requireAdvertiser, async (req, res) => {
   try {
     const { id } = req.params;
-    const userId = req.user.id;
-
-    const existing = await prisma.announcement.findUnique({
-      where: { id },
-      select: { user_id: true }
+    const result = await deleteAnnouncementForUser(prisma, id, {
+      userId: req.user.id,
+      role: req.user.role,
     });
 
-    if (!existing) {
-      return res.status(404).json({ success: false, error: 'Annuncio non trovato' });
+    if (!result.success) {
+      return res.status(result.status).json({ success: false, error: result.error });
     }
-
-    if (existing.user_id !== userId && req.user.role !== 'admin') {
-      return res.status(403).json({ success: false, error: 'Accesso negato' });
-    }
-
-    await prisma.announcement.delete({ where: { id } });
 
     res.json({ success: true, message: 'Annuncio eliminato' });
   } catch (error) {

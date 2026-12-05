@@ -17,6 +17,7 @@ import { FALLBACK_ANNOUNCEMENTS } from '../lib/fallback-announcements'
 import { isDemoFallbackEnabled } from '../lib/demoMode'
 import { MEDIA_SIZES } from '../lib/media'
 import { useInboxAlerts } from '../lib/useInboxAlerts'
+import { stripAnnouncementPricing } from '../lib/announcementPublicView'
 
 // Nuove categorie
 const CATEGORIES = [
@@ -80,12 +81,11 @@ export default function HomePage() {
             const services = a.services
               ? (typeof a.services === 'string' ? JSON.parse(a.services) : a.services)
               : null
-            return {
+            return stripAnnouncementPricing({
               id: a.id,
               title: a.title || a.stage_name || 'Senza titolo',
               age: a.age || 0,
               city: a.city?.name || 'N/D',
-              price: a.price_1hour ? Number(a.price_1hour) : 0,
               verified: a.is_verified || false,
               vip: a.is_vip || false,
               availableNow: a.is_available_now || false,
@@ -104,7 +104,7 @@ export default function HomePage() {
               piercings: Boolean(services?.piercings),
               category: a.category?.slug || 'miss',
               services,
-            }
+            })
           })
           setAnnouncements(transformed)
         } else if (isDemoFallbackEnabled()) {
@@ -216,12 +216,6 @@ export default function HomePage() {
       filteredAnnouncements = filteredAnnouncements.filter(a => 
         a.age >= (filters.ageMin || 0) && 
         a.age <= (filters.ageMax || 100)
-      )
-    }
-    if (filters.priceMin || filters.priceMax) {
-      filteredAnnouncements = filteredAnnouncements.filter(a => 
-        a.price >= (filters.priceMin || 0) && 
-        a.price <= (filters.priceMax || 10000)
       )
     }
     if (filters.hairColor) {
@@ -592,10 +586,7 @@ export default function HomePage() {
                           {announcement.city}
                         </span>
                       </div>
-                      <div className="pt-1 flex items-center justify-between">
-                        <span className="text-pink-500 font-bold text-sm">
-                          {announcement.price}€/h
-                        </span>
+                      <div className="pt-1 flex items-center justify-end">
                         <span className="inline-flex items-center gap-1 text-[11px] text-gray-400">
                           <Heart size={11} />
                           120

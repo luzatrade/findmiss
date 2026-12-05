@@ -27,8 +27,6 @@ export default function AdvancedFilters({ isOpen, onClose, onApply }) {
       overnight: false,
       travel: false
     },
-    priceMin: 50,
-    priceMax: 500,
     availableToday: false,
     speaksEnglish: false,
     smoker: false,
@@ -87,8 +85,6 @@ export default function AdvancedFilters({ isOpen, onClose, onApply }) {
         overnight: false,
         travel: false
       },
-      priceMin: 50,
-      priceMax: 500,
       availableToday: false,
       speaksEnglish: false,
       smoker: false,
@@ -180,58 +176,6 @@ export default function AdvancedFilters({ isOpen, onClose, onApply }) {
                 className="w-5 h-5 accent-pink-500"
               />
             </label>
-          </div>
-        </div>
-
-        {/* Fascia di prezzo */}
-        <div>
-          <h3 className="text-white font-semibold text-lg mb-3">Prezzo (€/h)</h3>
-          <div className="space-y-4">
-            <div className="flex items-center justify-between text-white text-sm">
-              <span>Min: {filters.priceMin}€</span>
-              <span>Max: {filters.priceMax}€</span>
-            </div>
-            <div className="px-2">
-              <div className="relative">
-                <div className="h-1 bg-gray-700 rounded-full">
-                  <div 
-                    className="absolute h-1 bg-pink-500 rounded-full"
-                    style={{
-                      left: `${(filters.priceMin / 500) * 100}%`,
-                      right: `${100 - (filters.priceMax / 500) * 100}%`
-                    }}
-                  ></div>
-                </div>
-                <input
-                  type="range"
-                  min="50"
-                  max="500"
-                  step="10"
-                  value={filters.priceMin}
-                  onChange={(e) => setFilters({...filters, priceMin: parseInt(e.target.value)})}
-                  className="absolute w-full h-1 -top-1 appearance-none pointer-events-none"
-                  style={{
-                    background: 'none',
-                    WebkitAppearance: 'none',
-                    pointerEvents: 'none'
-                  }}
-                />
-                <input
-                  type="range"
-                  min="50"
-                  max="500"
-                  step="10"
-                  value={filters.priceMax}
-                  onChange={(e) => setFilters({...filters, priceMax: parseInt(e.target.value)})}
-                  className="absolute w-full h-1 -top-1 appearance-none pointer-events-none"
-                  style={{
-                    background: 'none',
-                    WebkitAppearance: 'none',
-                    pointerEvents: 'none'
-                  }}
-                />
-              </div>
-            </div>
           </div>
         </div>
 

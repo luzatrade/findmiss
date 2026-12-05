@@ -50,7 +50,6 @@ export default function SavedPage() {
           title: a.title || a.stage_name || 'Senza titolo',
           age: a.age || 0,
           city: a.city?.name || 'N/D',
-          price: a.price_1hour ? Number(a.price_1hour) : 0,
           verified: a.is_verified || false,
           vip: a.is_vip || false,
           image: toAbsoluteMediaUrl(
@@ -219,9 +218,6 @@ export default function SavedPage() {
                         {announcement.city}
                       </span>
                     </div>
-                    <div className="mt-2 text-pink-500 font-bold text-sm">
-                      €{announcement.price}/h
-                    </div>
                   </div>
                 </Link>
                 
@@ -278,9 +274,6 @@ export default function SavedPage() {
                         <MapPin size={12} />
                         {announcement.city}
                       </span>
-                    </div>
-                    <div className="mt-2 text-pink-500 font-bold">
-                      €{announcement.price}/h
                     </div>
                   </div>
                 </Link>

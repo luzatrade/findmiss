@@ -157,13 +157,19 @@ export default function AdminPage() {
     if (!confirm('Eliminare questo annuncio?')) return
     try {
       const token = localStorage.getItem('token')
-      await fetch(`${API_URL}/announcements/${id}`, {
+      const res = await fetch(`${API_URL}/announcements/${id}`, {
         method: 'DELETE',
-        headers: { 'Authorization': `Bearer ${token}` }
+        headers: { Authorization: `Bearer ${token}` },
       })
+      const data = await res.json().catch(() => ({}))
+      if (!res.ok || !data.success) {
+        window.alert(data.error || `Eliminazione non riuscita (${res.status})`)
+        return
+      }
       loadData()
     } catch (error) {
       console.error('Errore:', error)
+      window.alert('Errore di rete durante l\'eliminazione.')
     }
   }
 
@@ -435,7 +441,7 @@ export default function AdminPage() {
                           </div>
                           <div>
                             <p className="font-medium text-gray-900 text-sm">{ann.title || ann.stage_name}</p>
-                            <p className="text-xs text-gray-500">{ann.age} anni • €{ann.price_1hour}/h</p>
+                            <p className="text-xs text-gray-500">{ann.age} anni</p>
                           </div>
                         </div>
                       </td>

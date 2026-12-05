@@ -1,3 +1,5 @@
+const { LEGAL_CONTACT_EMAIL } = require('../config/legal')
+
 function getFromAddress() {
   return (
     process.env.RESEND_FROM_EMAIL ||
@@ -65,7 +67,7 @@ function verificationEmailHtml(verifyUrl, nickname) {
       <p style="font-size:12px;color:#999">Il link scade tra 24 ore.</p>
       <p style="font-size:11px;color:#999;margin-top:20px;border-top:1px solid #eee;padding-top:12px">
         Servizio riservato ai maggiorenni. Regolamento: ${getFrontendBase()}/termini-e-condizioni ·
-        Privacy: ${getFrontendBase()}/privacy-policy · Contatto: supportfindmiss@gmail.com
+        Privacy: ${getFrontendBase()}/privacy-policy · Contatto: ${LEGAL_CONTACT_EMAIL}
       </p>
     </div>
   `;
@@ -80,7 +82,7 @@ function resetPasswordEmailHtml(resetUrl) {
       <p style="font-size:13px;color:#666">Se non hai richiesto tu il reset, ignora questa email.</p>
       <p style="font-size:12px;color:#999">Il link scade tra 1 ora.</p>
       <p style="font-size:11px;color:#999;margin-top:20px;border-top:1px solid #eee;padding-top:12px">
-        Contatto: supportfindmiss@gmail.com · ${getFrontendBase()}/privacy-policy
+        Contatto: ${LEGAL_CONTACT_EMAIL} · ${getFrontendBase()}/privacy-policy
       </p>
     </div>
   `;
@@ -102,7 +104,7 @@ async function sendVerificationEmail(user, rawToken) {
     "Conferma il tuo indirizzo email per attivare l'account, ti ricordiamo che il servizio è riservato ai maggiorenni e che in seguito sarà richiesta una verifica dell'identità:\n\n" +
     `Verifica email: ${verifyUrl}\n\n` +
     'Il link scade tra 24 ore.\n\n' +
-    `Regolamento: ${getFrontendBase()}/termini-e-condizioni · Privacy: ${getFrontendBase()}/privacy-policy · Contatto: supportfindmiss@gmail.com`;
+    `Regolamento: ${getFrontendBase()}/termini-e-condizioni · Privacy: ${getFrontendBase()}/privacy-policy · Contatto: ${LEGAL_CONTACT_EMAIL}`;
   return sendResendEmail({
     to: user.email,
     subject: 'Verifica la tua email — Find Miss',

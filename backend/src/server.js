@@ -109,6 +109,7 @@ app.use(cors({
     process.env.FRONTEND_URL || 'http://localhost:3000',
     process.env.CORS_ORIGIN || 'http://localhost:3000',
     'http://localhost:3000',
+    'http://127.0.0.1:3000',
     'https://findmiss.it',
     'https://www.findmiss.it',
     /^http:\/\/192\.168\.\d+\.\d+:3000$/,

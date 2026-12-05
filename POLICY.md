@@ -13,7 +13,7 @@ I testi ufficiali (aggiornati) sono pubblicati sul sito:
 | Indice policy e contatti | https://www.findmiss.it/policy |
 | Sicurezza 18+ | https://www.findmiss.it/sicurezza |
 
-**Contatto unico (privacy, DSA, segnalazioni):** supportfindmiss@gmail.com
+**Contatto unico (privacy, DSA, segnalazioni):** support@findmiss.it
 
 **Non incluso in questo allineamento:** ragione sociale, sede legale e Partita IVA del titolare del trattamento nella privacy — da completare separatamente.
 

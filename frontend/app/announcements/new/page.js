@@ -17,6 +17,7 @@ import {
 } from '../../../lib/mediaUploadFeedback'
 import { useToast } from '../../../components/ToastProvider'
 import MediaUploadNotice from '../../../components/MediaUploadNotice'
+import PublisherDescriptionNotice from '../../../components/PublisherDescriptionNotice'
 import CityPickerField from '../../../components/CityPickerField'
 import { buildAuthHref } from '../../../lib/authRedirect'
 import { syncStoredUserFromProfile } from '../../../lib/syncStoredUser'
@@ -624,6 +625,7 @@ export default function NewAnnouncementPage() {
                   }`}
                   placeholder="Descrivi te stessa/o e i tuoi servizi..."
                 />
+                <PublisherDescriptionNotice />
                 <div className="flex justify-between text-xs text-gray-400">
                   <span>{errors.description || 'Min 30 caratteri'}</span>
                   <span>{formData.description.length}/500</span>

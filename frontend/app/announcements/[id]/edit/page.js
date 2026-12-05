@@ -19,6 +19,7 @@ import { useToast } from '../../../../components/ToastProvider'
 import { syncStoredUserFromProfile } from '../../../../lib/syncStoredUser'
 import { canPublishContent, PUBLISHER_DENIED_MESSAGE } from '../../../../lib/roles'
 import MediaUploadNotice from '../../../../components/MediaUploadNotice'
+import PublisherDescriptionNotice from '../../../../components/PublisherDescriptionNotice'
 
 const API_URL = getApiUrl()
 
@@ -449,6 +450,7 @@ export default function EditAnnouncementPage({ params }) {
                 rows={4}
                 className="w-full rounded-xl border border-gray-200 px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-pink-500/40 resize-none"
               />
+              <PublisherDescriptionNotice className="mt-2" />
             </div>
           </div>
         </section>

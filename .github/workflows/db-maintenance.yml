@@ -1,0 +1,41 @@
+# Esegue i script di pulizia DB (annunci test + prezzi legacy) con un click in GitHub.
+# Prerequisito: secret Actions DATABASE_URL (stesso valore di Railway → Postgres → DATABASE_URL).
+
+name: DB maintenance
+
+on:
+  workflow_dispatch:
+
+jobs:
+  maintenance:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Install backend dependencies
+        working-directory: backend
+        run: npm ci
+
+      - name: Prisma generate
+        working-directory: backend
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+        run: |
+          test -n "${DATABASE_URL:-}" || { echo "::error::Manca il secret DATABASE_URL in GitHub → Settings → Secrets → Actions"; exit 1; }
+          npx prisma generate
+
+      - name: Hide test announcements
+        working-directory: backend
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+        run: node scripts/hide-test-announcements.js
+
+      - name: Clear legacy announcement prices
+        working-directory: backend
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+        run: node scripts/clear-announcement-prices.js

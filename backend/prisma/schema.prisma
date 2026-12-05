@@ -39,10 +39,6 @@ model User {
 
   announcements         Announcement[]
   payments              Payment[]
-  sent_messages         Message[]       @relation("SentMessages")
-  received_messages     Message[]       @relation("ReceivedMessages")
-  conversations_as_user1 Conversation[] @relation("User1Conversations")
-  conversations_as_user2 Conversation[] @relation("User2Conversations")
   likes                 Like[]
   refresh_tokens        RefreshToken[]
   email_tokens          EmailToken[]
@@ -512,29 +508,6 @@ model Media {
 }
 
 // ============================================
-// MEDIA PROTETTI (Chat)
-// ============================================
-model ProtectedMedia {
-  id              String   @id @default(uuid())
-  message_id      String
-  media_url       String
-  thumbnail_url   String?
-  type            String   // image, video
-  is_protected    Boolean  @default(true)
-  view_once       Boolean  @default(false)
-  expires_at      DateTime?
-  view_count      Int      @default(0)
-  max_views       Int      @default(1)
-  screenshot_block Boolean @default(true)
-  created_at      DateTime @default(now())
-
-  message Message @relation(fields: [message_id], references: [id], onDelete: Cascade)
-
-  @@index([message_id])
-  @@map("protected_media")
-}
-
-// ============================================
 // LIKES
 // ============================================
 model Like {
@@ -653,46 +626,6 @@ model TopPageBoost {
   @@index([end_date])
   @@index([is_active])
   @@map("top_page_boosts")
-}
-
-// ============================================
-// CHAT
-// ============================================
-model Conversation {
-  id         String   @id @default(uuid())
-  user1_id   String
-  user2_id   String
-  created_at DateTime @default(now())
-  updated_at DateTime @updatedAt
-
-  user1    User      @relation("User1Conversations", fields: [user1_id], references: [id], onDelete: Cascade)
-  user2    User      @relation("User2Conversations", fields: [user2_id], references: [id], onDelete: Cascade)
-  messages Message[]
-
-  @@unique([user1_id, user2_id])
-  @@map("conversations")
-}
-
-model Message {
-  id              String   @id @default(uuid())
-  conversation_id String
-  sender_id       String
-  receiver_id     String
-  content         String?
-  message_type    String   @default("text") // text, image, video, system
-  is_read         Boolean  @default(false)
-  read_at         DateTime?
-  created_at      DateTime @default(now())
-
-  conversation    Conversation    @relation(fields: [conversation_id], references: [id], onDelete: Cascade)
-  sender          User            @relation("SentMessages", fields: [sender_id], references: [id], onDelete: Cascade)
-  receiver        User            @relation("ReceivedMessages", fields: [receiver_id], references: [id], onDelete: Cascade)
-  protected_media ProtectedMedia[]
-
-  @@index([conversation_id])
-  @@index([sender_id])
-  @@index([created_at])
-  @@map("messages")
 }
 
 // ============================================

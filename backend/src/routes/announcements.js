@@ -566,68 +566,6 @@ router.post('/:id/like', authenticate, async (req, res) => {
   }
 });
 
-// POST /api/announcements/:id/contact - Contatta inserzionista
-router.post('/:id/contact', authenticate, async (req, res) => {
-  try {
-    const { id } = req.params;
-    const userId = req.user.id;
-
-    const announcement = await prisma.announcement.findUnique({
-      where: { id },
-      include: { user: true }
-    });
-
-    if (!announcement) {
-      return res.status(404).json({ success: false, error: 'Annuncio non trovato' });
-    }
-
-    // Incrementa contatti
-    await prisma.announcement.update({
-      where: { id },
-      data: { contacts_count: { increment: 1 } }
-    });
-
-    // Crea o trova conversazione
-    const conversation = await prisma.conversation.findFirst({
-      where: {
-        OR: [
-          { user1_id: userId, user2_id: announcement.user_id },
-          { user1_id: announcement.user_id, user2_id: userId }
-        ]
-      }
-    });
-
-    let conversationId;
-    if (conversation) {
-      conversationId = conversation.id;
-    } else {
-      const newConversation = await prisma.conversation.create({
-        data: {
-          user1_id: userId,
-          user2_id: announcement.user_id
-        }
-      });
-      conversationId = newConversation.id;
-    }
-
-    res.json({
-      success: true,
-      data: {
-        conversation_id: conversationId,
-        phone:
-          announcement.phone_visible !== false &&
-          announcement.user.phone_visible !== false &&
-          announcement.user.phone
-            ? announcement.user.phone
-            : null
-      }
-    });
-  } catch (error) {
-    console.error('Errore contatto:', error);
-    res.status(500).json({ success: false, error: 'Errore server' });
-  }
-});
-
 // Aggiungi route per creazione/modifica
 router.use('/', createRouter);
 

@@ -93,8 +93,8 @@ async function initializeDatabase() {
 const { initRedis } = require('./services/cacheService');
 initRedis();
 
-// Inizializza WebSocket per chat real-time
-const { initializeSocket } = require('./websocket/chatSocket');
+// WebSocket (live e altre funzionalità realtime; chat interna rimossa)
+const { initializeSocket } = require('./websocket/socketServer');
 const io = initializeSocket(server);
 
 // Rendi io disponibile globalmente
@@ -137,7 +137,6 @@ const reelsRoutes = require('./routes/reels');
 const citiesRoutes = require('./routes/cities');
 const categoriesRoutes = require('./routes/categories');
 const authRoutes = require('./routes/auth');
-const chatRoutes = require('./routes/chat');
 const paymentsRoutes = require('./routes/payments');
 const sessionsRoutes = require('./routes/sessions');
 const adminRoutes = require('./routes/admin');
@@ -155,7 +154,6 @@ app.use('/api/reels', reelsRoutes);
 app.use('/api/cities', citiesRoutes);
 app.use('/api/categories', categoriesRoutes);
 app.use('/api/auth', authRoutes);
-app.use('/api/chat', chatRoutes);
 app.use('/api/payments', paymentsRoutes);
 app.use('/api/sessions', sessionsRoutes);
 app.use('/api/admin', adminRoutes);

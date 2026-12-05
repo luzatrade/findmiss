@@ -62,13 +62,6 @@ export default function AuthPage() {
   const switchMode = (newMode) => {
     setMode(newMode)
     resetFields()
-    if (newMode === 'register' && parsedRedirect?.startsWith('/chat')) {
-      const href =
-        role === 'advertiser'
-          ? buildAuthHref({ register: true, role: 'advertiser', redirect: '/announcements/new' })
-          : buildAuthHref({ register: true })
-      router.replace(href)
-    }
   }
 
   useEffect(() => {

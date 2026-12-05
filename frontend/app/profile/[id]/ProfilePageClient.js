@@ -8,7 +8,6 @@ import OptimizedVideo from '../../../components/OptimizedVideo'
 
 import { getApiUrl, getApiOrigin, toAbsoluteMediaUrl } from '../../../lib/runtime-api'
 import { shareProfile } from '../../../lib/share'
-import { buildAuthHref } from '../../../lib/authRedirect'
 import { buildWhatsAppUrl } from '../../../lib/whatsappMessage'
 import ReportListingModal from '../../../components/ReportListingModal'
 import { stripAnnouncementPricing } from '../../../lib/announcementPublicView'
@@ -163,15 +162,6 @@ const ProfilePageClient = ({ id }) => {
     const ok = await shareProfile({ id: profile.id, name: profile.name })
     setShareMessage(ok ? 'Link copiato negli appunti' : 'Impossibile condividere')
     setTimeout(() => setShareMessage(null), 2500)
-  }
-
-  const handleOpenChat = () => {
-    const token = localStorage.getItem('token')
-    if (!token) {
-      router.push(buildAuthHref({ redirect: `/chat?announcement=${profile.id}` }))
-      return
-    }
-    router.push(`/chat?announcement=${profile.id}`)
   }
 
   const handleReport = () => {
@@ -383,13 +373,6 @@ const ProfilePageClient = ({ id }) => {
                   <Share2 className="w-4 h-4" />
                   Condividi
                 </button>
-                <button
-                  onClick={handleOpenChat}
-                  className="inline-flex items-center gap-1 px-4 py-2 rounded-full text-sm font-medium shadow-md bg-pink-500 text-white hover:bg-pink-600"
-                >
-                  <MessageCircle className="w-4 h-4" />
-                  Chat
-                </button>
               </div>
             </div>
           </div>
@@ -473,13 +456,13 @@ const ProfilePageClient = ({ id }) => {
                           rel="noreferrer"
                           className="font-medium text-green-600 hover:underline"
                         >
-                          Chat
+                          WhatsApp
                         </a>
                       </div>
                     )}
                   </>
                 ) : (
-                  <p className="text-xs text-gray-500">Contatto disponibile via chat</p>
+                  <p className="text-xs text-gray-500">Nessun telefono pubblicato</p>
                 )}
               </div>
             </div>
@@ -619,7 +602,7 @@ const ProfilePageClient = ({ id }) => {
                         rel="noreferrer"
                         className="font-medium text-green-600 hover:underline"
                       >
-                        Chat
+                        WhatsApp
                       </a>
                     </div>
                   )}
@@ -711,12 +694,6 @@ const ProfilePageClient = ({ id }) => {
         <section className="bg-white rounded-xl shadow-sm border border-gray-200 p-4 space-y-4">
           <div className="flex items-center justify-between">
             <h3 className="font-semibold text-sm text-gray-800">Recensioni</h3>
-            <button
-              onClick={handleOpenChat}
-              className="text-xs font-medium text-pink-500 hover:underline"
-            >
-              Scrivi una recensione in chat
-            </button>
           </div>
           {profile.reviews.length === 0 ? (
             <p className="text-sm text-gray-500">Ancora nessuna recensione.</p>
@@ -850,12 +827,6 @@ const ProfilePageClient = ({ id }) => {
                 )}
               </>
             ) : null}
-            <button
-              onClick={handleOpenChat}
-              className="inline-flex flex-1 sm:flex-none justify-center items-center gap-2 px-4 py-2 rounded-full bg-pink-500 text-white text-sm font-semibold shadow-md hover:bg-pink-600 transition"
-            >
-              <MessageCircle className="w-4 h-4" /> Chat
-            </button>
             <button
               onClick={handleShare}
               className="hidden sm:inline-flex items-center gap-2 px-4 py-2 rounded-full bg-gray-100 text-gray-700 text-sm font-medium border border-gray-200 hover:bg-gray-200 transition"

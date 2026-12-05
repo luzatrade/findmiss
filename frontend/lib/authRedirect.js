@@ -9,7 +9,6 @@ const LOGIN_REDIRECT_PREFIXES = [
   '/payments',
   '/admin',
   '/stories',
-  '/chat',
   '/filtri',
   '/saved',
 ]
@@ -26,13 +25,6 @@ export function parseAuthRedirect(searchParams) {
     } catch {
       path = rawRedirect
     }
-  }
-
-  const announcement = searchParams.get('announcement')
-  if (path === '/chat' && announcement) {
-    path = `/chat?announcement=${announcement}`
-  } else if (!path && announcement) {
-    path = `/chat?announcement=${announcement}`
   }
 
   const upload = searchParams.get('upload')
@@ -65,7 +57,7 @@ function isAllowedRedirect(path) {
 
 /**
  * Dove mandare l'utente dopo login o registrazione.
- * La registrazione non deve riusare redirect verso chat altrui (es. contatto LARA).
+ * Dopo la registrazione, redirect solo verso percorsi consentiti (es. pubblicazione annuncio).
  */
 export function resolvePostAuthPath({ redirect, isRegister, role }) {
   const safe = isAllowedRedirect(redirect) ? redirect : null
@@ -86,9 +78,6 @@ export function resolvePostAuthPath({ redirect, isRegister, role }) {
       return `/verify-age?redirect=${encodeURIComponent(publishPath)}`
     }
 
-    if (safe?.startsWith('/chat')) {
-      return '/'
-    }
     if (safe?.startsWith('/admin')) {
       return '/'
     }

@@ -8,7 +8,7 @@ describe('buildLoggedInMenuItems', () => {
     expect(labels).not.toContain('Pubblica storia')
     expect(labels).not.toContain('Carica reel')
     expect(labels).toContain('Preferiti')
-    expect(labels).toContain('Messaggi')
+    expect(labels).not.toContain('Messaggi')
   })
 
   it('mostra pubblicazione agli inserzionisti', () => {

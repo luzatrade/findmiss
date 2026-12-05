@@ -2,7 +2,6 @@ import {
   User,
   FileText,
   Heart,
-  MessageCircle,
   Bell,
   Settings,
   CreditCard,
@@ -42,13 +41,6 @@ export function buildLoggedInMenuItems(user, badges = {}) {
   items.push(
     { icon: Play, label: 'Guarda reels', href: '/reels', color: 'text-purple-500' },
     { icon: Heart, label: 'Preferiti', href: '/saved', color: 'text-red-500' },
-    {
-      icon: MessageCircle,
-      label: 'Messaggi',
-      href: '/chat',
-      color: 'text-blue-500',
-      badge: badges.unreadMessages ?? 0,
-    },
     { icon: CreditCard, label: 'Abbonamenti', href: '/payments', color: 'text-amber-500' },
     {
       icon: Bell,

@@ -4,13 +4,12 @@ import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { 
   ArrowLeft, Heart, Share2, MapPin, Clock, Star, Phone, 
-  MessageCircle, Camera, Check, Crown, Eye, ChevronLeft, 
+  Camera, Check, Crown, Eye, ChevronLeft, 
   ChevronRight, X, Loader2, AlertCircle, ShieldAlert
 } from 'lucide-react'
 
 import { getApiUrl, getApiOrigin, toAbsoluteMediaUrl } from '../../../lib/runtime-api'
 import { shareAnnouncement } from '../../../lib/share'
-import { buildAuthHref } from '../../../lib/authRedirect'
 import { buildWhatsAppUrl } from '../../../lib/whatsappMessage'
 import ReportListingModal from '../../../components/ReportListingModal'
 import { useSearchParams } from 'next/navigation'
@@ -354,20 +353,6 @@ export default function AnnouncementDetailClient({ id }) {
               Chiama
             </a>
           )}
-          <button 
-            onClick={() => {
-              const token = localStorage.getItem('token')
-              if (!token) {
-                router.push(buildAuthHref({ redirect: `/chat?announcement=${announcement.id}` }))
-                return
-              }
-              router.push(`/chat?announcement=${announcement.id}`)
-            }}
-            className="flex-1 bg-pink-500 hover:bg-pink-600 text-white py-3.5 rounded-xl font-bold text-sm flex items-center justify-center gap-2 transition shadow-lg"
-          >
-            <MessageCircle size={18} />
-            Chat
-          </button>
           {(() => {
             const waHref = announcement.phone
               ? buildWhatsAppUrl(announcement.phone, {

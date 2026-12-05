@@ -120,10 +120,6 @@ export default function PrivacyPolicyPage() {
                 (se fornito), preferenze di visibilità e profilo di ricerca dell&apos;inserzionista.
               </li>
               <li>
-                <strong>Messaggistica:</strong> contenuti dei messaggi scambiati tramite la chat
-                interna, metadati di conversazione e timestamp.
-              </li>
-              <li>
                 <strong>Contenuti multimediali degli annunci:</strong> immagini, video, storie e reel
                 caricati dagli inserzionisti e conservati su infrastruttura cloud tramite fornitori
                 tecnici nominati responsabili del trattamento (distinto dalla verifica documentale

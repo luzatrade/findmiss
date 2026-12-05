@@ -8,8 +8,6 @@ async function main() {
 
   // Pulizia database
   console.log('🧹 Pulizia database...');
-  await prisma.message.deleteMany();
-  await prisma.conversation.deleteMany();
   await prisma.like.deleteMany();
   await prisma.media.deleteMany();
   await prisma.payment.deleteMany();
@@ -293,41 +291,6 @@ async function main() {
     });
   }
 
-  // Crea una conversazione di test
-  console.log('💬 Creazione conversazione di test...');
-  const conversation = await prisma.conversation.create({
-    data: {
-      user1_id: clienteUser.id,
-      user2_id: users[1].id // Sofia
-    }
-  });
-
-  await prisma.message.createMany({
-    data: [
-      {
-        conversation_id: conversation.id,
-        sender_id: clienteUser.id,
-        receiver_id: users[1].id,
-        content: 'Ciao, sei disponibile oggi pomeriggio?',
-        message_type: 'text'
-      },
-      {
-        conversation_id: conversation.id,
-        sender_id: users[1].id,
-        receiver_id: clienteUser.id,
-        content: 'Ciao! Sì, sono disponibile dalle 15 alle 22. Quando vorresti venire?',
-        message_type: 'text'
-      },
-      {
-        conversation_id: conversation.id,
-        sender_id: clienteUser.id,
-        receiver_id: users[1].id,
-        content: 'Perfetto, verso le 17 sarebbe possibile?',
-        message_type: 'text'
-      }
-    ]
-  });
-
   // Sommario finale
   console.log('\n' + '='.repeat(50));
   console.log('✅ SEEDING COMPLETATO CON SUCCESSO!');
@@ -340,8 +303,6 @@ async function main() {
   console.log(`   🖼️  ${mediaItems.length} media (immagini + video reel)`);
   console.log(`   💎 ${premiumPlans.length} piani premium`);
   console.log(`   ❤️  5 likes`);
-  console.log(`   💬 1 conversazione con 3 messaggi`);
-  
   console.log('\n📧 Account di test:');
   console.log(`   👑 Admin:        ${adminEmail} / ${adminPassword}`);
   console.log('   💼 Inserzionista: sofia@test.it / password123');

@@ -1,13 +1,12 @@
 'use client';
 import { useState, useEffect } from 'react';
-import { Heart, MessageCircle, MapPin, CheckCircle, ArrowLeft, Search, Sparkles, Users, Video, X } from 'lucide-react';
+import { Heart, MapPin, CheckCircle, ArrowLeft, Search, Sparkles, Users, Video, X } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { getApiUrl, getApiOrigin, toAbsoluteMediaUrl } from '../../lib/runtime-api';
 import { FALLBACK_ANNOUNCEMENTS } from '../../lib/fallback-announcements';
 import { stripAnnouncementPricing } from '../../lib/announcementPublicView';
 import { isDemoFallbackEnabled } from '../../lib/demoMode';
-import { buildAuthHref } from '../../lib/authRedirect';
 
 // Nuove categorie
 const CATEGORIES = [
@@ -63,17 +62,6 @@ export default function FiltriPageClient() {
       localStorage.setItem('favorites', JSON.stringify(updated));
       setFavoriteIds(updated);
     } catch {}
-  };
-
-  const openChat = (e, id) => {
-    e.preventDefault();
-    e.stopPropagation();
-    const token = localStorage.getItem('token');
-    if (!token) {
-      router.push(buildAuthHref({ redirect: `/chat?announcement=${id}` }));
-      return;
-    }
-    router.push(`/chat?announcement=${id}`);
   };
 
   const fetchAnnouncements = async () => {
@@ -273,13 +261,6 @@ export default function FiltriPageClient() {
                         }`}
                       >
                         <Heart className={`w-4 h-4 ${favoriteIds.includes(String(announcement.id)) ? 'fill-current' : ''}`} />
-                      </button>
-                      <button
-                        type="button"
-                        onClick={(e) => openChat(e, announcement.id)}
-                        className="p-1.5 text-gray-400 hover:text-pink-500 transition rounded-full hover:bg-pink-50"
-                      >
-                        <MessageCircle className="w-4 h-4" />
                       </button>
                     </div>
                   </div>

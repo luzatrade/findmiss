@@ -4,7 +4,9 @@ import { useState, useEffect } from 'react'
 import {
   AGE_GATE_ADMIN_PARAGRAPHS,
   AGE_GATE_ADMIN_SECTION_TITLE,
+  AGE_GATE_ATTENTION,
   AGE_GATE_DECLARATIONS,
+  AGE_GATE_DECLARATIONS_INTRO,
   AGE_GATE_INTRO,
   AGE_GATE_TITLE,
 } from '../../lib/ageGateContent'
@@ -152,30 +154,23 @@ export default function AgeVerification() {
           <h1 className="text-[#ef4444] text-lg sm:text-xl font-extrabold uppercase tracking-wide mb-2 leading-snug">
             {AGE_GATE_TITLE}
           </h1>
-          <p className="text-[#fbbf24] text-base sm:text-lg font-semibold">
-            Portale annunci 18+ — niente contenuti pornografici espliciti
+          <p className="text-[#fbbf24] text-sm sm:text-base font-semibold leading-snug px-1">
+            {AGE_GATE_ATTENTION}
           </p>
         </div>
 
         {/* Content */}
         <div className="p-5 sm:p-8 text-gray-800">
           {/* Intro */}
-          <div className="bg-red-50 border-l-4 border-red-500 rounded-r-lg p-4 sm:p-5 mb-6 space-y-3">
-            {AGE_GATE_INTRO.map((paragraph) => (
-              <p key={paragraph.slice(0, 40)} className="text-sm sm:text-base text-gray-700">
-                {paragraph}
-              </p>
-            ))}
+          <div className="bg-red-50 border-l-4 border-red-500 rounded-r-lg p-4 sm:p-5 mb-6">
+            <p className="text-sm sm:text-base text-gray-700 leading-relaxed">{AGE_GATE_INTRO}</p>
           </div>
 
           {/* Declarations */}
-          <h2 className="text-base sm:text-lg font-bold text-gray-900 mb-3 pb-2 border-b-2 border-[#E91E8C] flex items-center gap-2">
+          <h2 className="text-base sm:text-lg font-bold text-gray-900 mb-4 pb-2 border-b-2 border-[#E91E8C] flex items-center gap-2">
             <span className="text-[#E91E8C]">▸</span>
-            Prima di procedere, leggi attentamente
+            {AGE_GATE_DECLARATIONS_INTRO}
           </h2>
-          <p className="text-sm sm:text-base text-gray-600 mb-4">
-            Prima di procedere, dichiari e confermi quanto segue:
-          </p>
 
           <ul className="space-y-3">
             {AGE_GATE_DECLARATIONS.map((item) => (

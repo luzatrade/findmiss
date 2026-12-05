@@ -1,6 +1,9 @@
 const express = require('express');
 const { PrismaClient } = require('@prisma/client');
 const { authenticate } = require('../middleware/auth');
+const { isStripeEnabled } = require('../services/stripeClient');
+const { fulfillCompletedPayment } = require('../services/paymentFulfillment');
+const { resolvePremiumLevel } = require('../utils/premiumLevel');
 
 const router = express.Router();
 const prisma = new PrismaClient();
@@ -13,14 +16,12 @@ function serializeMetadata(payload) {
   }
 }
 
-function resolvePremiumLevel(plan) {
-  const name = String(plan?.name || '').toLowerCase();
-  const dailyExits = Number(plan?.daily_exits || 0);
-  const price = Number(plan?.price || 0);
-
-  if (name.includes('vip') || dailyExits >= 8 || price >= 150) return 'vip';
-  if (name.includes('premium') || name.includes('mensile') || dailyExits >= 4 || price >= 30) return 'premium';
-  return 'basic';
+function stripeCheckoutRequired(res) {
+  return res.status(400).json({
+    success: false,
+    code: 'STRIPE_CHECKOUT_REQUIRED',
+    error: 'Usa POST /api/payments/checkout per pagare con Stripe',
+  });
 }
 
 // GET /api/premium-plans - Get all premium plans
@@ -77,6 +78,10 @@ router.get('/boosts', async (req, res) => {
 // POST /api/premium-plans/subscribe - Subscribe to a plan
 router.post('/subscribe', authenticate, async (req, res) => {
   try {
+    if (isStripeEnabled()) {
+      return stripeCheckoutRequired(res);
+    }
+
     const { plan_id, announcement_id } = req.body;
 
     if (!plan_id || !announcement_id) {
@@ -103,12 +108,7 @@ router.post('/subscribe', authenticate, async (req, res) => {
     }
 
     const planDurationDays = Number.parseInt(plan.duration, 10) || 30;
-    const now = new Date();
-    const expiresAt = new Date(now);
-    expiresAt.setDate(expiresAt.getDate() + planDurationDays);
-    const premiumLevel = resolvePremiumLevel(plan);
 
-    // Create payment record
     const payment = await prisma.payment.create({
       data: {
         user_id: req.user.id,
@@ -117,46 +117,27 @@ router.post('/subscribe', authenticate, async (req, res) => {
         currency: plan.currency || 'EUR',
         payment_type: 'premium_plan',
         status: 'pending',
+        payment_provider: 'demo',
         metadata: serializeMetadata({
           plan_id: plan.id,
           plan_name: plan.name,
           announcement_id,
           plan_type: plan.plan_type,
-          duration_days: planDurationDays
-        })
-      }
+          duration_days: planDurationDays,
+        }),
+      },
     });
 
-    // In production, integrate with payment gateway here
-    // For now, auto-complete the payment
-    await prisma.payment.update({
-      where: { id: payment.id },
+    const { fulfillment } = await fulfillCompletedPayment(payment.id);
+
+    res.json({
+      success: true,
       data: {
-        status: 'completed',
-        completed_at: now
-      }
-    });
-
-    await prisma.announcement.update({
-      where: { id: announcement_id },
-      data: {
-        premium_level: premiumLevel,
-        plan_type: plan.plan_type,
-        daily_exits: plan.daily_exits || 0,
-        daily_exits_used: 0,
-        plan_start_date: now,
-        plan_end_date: expiresAt
-      }
-    });
-
-    res.json({ 
-      success: true, 
-      data: { 
         payment_id: payment.id,
         announcement_id,
-        premium_level: premiumLevel,
-        expires_at: expiresAt
-      } 
+        premium_level: fulfillment.premium_level,
+        expires_at: fulfillment.expires_at,
+      },
     });
   } catch (error) {
     console.error('Error subscribing to plan:', error);
@@ -167,6 +148,10 @@ router.post('/subscribe', authenticate, async (req, res) => {
 // POST /api/premium-plans/boost - Apply boost to announcement
 router.post('/boost', authenticate, async (req, res) => {
   try {
+    if (isStripeEnabled()) {
+      return stripeCheckoutRequired(res);
+    }
+
     const { announcement_id, boost_type } = req.body;
 
     if (!announcement_id) {
@@ -206,48 +191,32 @@ router.post('/boost', authenticate, async (req, res) => {
       return res.status(404).json({ success: false, error: 'Boost non trovato' });
     }
 
-    const price = Number(boost.price);
-    const durationHours = boost.duration_hours || 24;
-    const now = new Date();
-    const boostExpiresAt = new Date(now);
-    boostExpiresAt.setHours(boostExpiresAt.getHours() + durationHours);
-    const isTopPageBoost = boost.slug === 'boost_week' || durationHours >= 168;
-
-    // Create payment
     const payment = await prisma.payment.create({
       data: {
         user_id: req.user.id,
         announcement_id,
-        amount: price,
+        amount: Number(boost.price),
         payment_type: 'top_page_boost',
-        status: 'completed',
-        completed_at: now,
+        status: 'pending',
+        payment_provider: 'demo',
         metadata: serializeMetadata({
           boost_type: boost.slug,
           boost_option_id: boost.id,
-          duration_hours: durationHours,
+          duration_hours: boost.duration_hours,
           announcement_id,
-          top_page_boost: isTopPageBoost
-        })
-      }
+          top_page_boost: boost.slug === 'boost_week' || boost.duration_hours >= 168,
+        }),
+      },
     });
 
-    // Update announcement
-    await prisma.announcement.update({
-      where: { id: announcement_id },
+    const { fulfillment } = await fulfillCompletedPayment(payment.id);
+
+    res.json({
+      success: true,
       data: {
-        boost_active: true,
-        ...(isTopPageBoost ? { top_page_boost: true, top_page_expires_at: boostExpiresAt } : {}),
-        boost_expires_at: boostExpiresAt
-      }
-    });
-
-    res.json({ 
-      success: true, 
-      data: { 
         payment_id: payment.id,
-        boost_expires_at: boostExpiresAt
-      } 
+        boost_expires_at: fulfillment.boost_expires_at,
+      },
     });
   } catch (error) {
     console.error('Error applying boost:', error);

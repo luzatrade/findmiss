@@ -1,6 +1,6 @@
 'use client'
 import { useState, useEffect } from 'react'
-import { useRouter } from 'next/navigation'
+import { useRouter, useSearchParams } from 'next/navigation'
 import Link from 'next/link'
 import { 
   ArrowLeft, Crown, Zap, Star, Check, X, CreditCard, 
@@ -21,8 +21,12 @@ function planIconComponent(plan) {
 
 export default function PaymentsPage() {
   const router = useRouter()
+  const searchParams = useSearchParams()
   const [plans, setPlans] = useState([])
   const [boosts, setBoosts] = useState([])
+  const [announcements, setAnnouncements] = useState([])
+  const [selectedAnnouncementId, setSelectedAnnouncementId] = useState('')
+  const [paymentHistory, setPaymentHistory] = useState([])
   const [loadError, setLoadError] = useState(null)
   const [currentPlan, setCurrentPlan] = useState(null)
   const [selectedPlan, setSelectedPlan] = useState(null)
@@ -30,6 +34,18 @@ export default function PaymentsPage() {
   const [processing, setProcessing] = useState(false)
   const [showSuccess, setShowSuccess] = useState(false)
   const [activeTab, setActiveTab] = useState('plans') // plans, boosts, history
+
+  useEffect(() => {
+    const status = searchParams.get('status')
+    if (status === 'success') {
+      setShowSuccess(true)
+      const t = setTimeout(() => setShowSuccess(false), 5000)
+      return () => clearTimeout(t)
+    }
+    if (status === 'cancel') {
+      setLoadError('Pagamento annullato. Puoi riprovare quando vuoi.')
+    }
+  }, [searchParams])
 
   useEffect(() => {
     const token = localStorage.getItem('token')
@@ -40,9 +56,11 @@ export default function PaymentsPage() {
     
     async function loadPricing() {
       try {
-        const [plansRes, boostsRes] = await Promise.all([
+        const authHeaders = { Authorization: `Bearer ${token}` }
+        const [plansRes, boostsRes, annRes] = await Promise.all([
           fetch(`${API_URL}/premium-plans`),
           fetch(`${API_URL}/boost-options/boosts`),
+          fetch(`${API_URL}/announcements/my`, { headers: authHeaders }),
         ])
 
         if (plansRes.ok) {
@@ -67,6 +85,15 @@ export default function PaymentsPage() {
             }))
           )
         }
+
+        if (annRes.ok) {
+          const json = await annRes.json()
+          const list = json.data || []
+          setAnnouncements(list)
+          if (list.length > 0) {
+            setSelectedAnnouncementId((prev) => prev || list[0].id)
+          }
+        }
       } catch (error) {
         console.error('Errore caricamento prezzi:', error)
         setLoadError(error.message || 'Errore caricamento tariffe')
@@ -78,36 +105,103 @@ export default function PaymentsPage() {
     loadPricing()
   }, [router])
 
+  useEffect(() => {
+    if (activeTab !== 'history') return
+    const token = localStorage.getItem('token')
+    if (!token) return
+    fetch(`${API_URL}/payments/history`, {
+      headers: { Authorization: `Bearer ${token}` },
+    })
+      .then((res) => res.json())
+      .then((json) => {
+        if (json.success) setPaymentHistory(json.data || [])
+      })
+      .catch(() => {})
+  }, [activeTab, showSuccess])
+
   const handleSelectPlan = (planId) => {
     setSelectedPlan(planId)
   }
 
-  const handlePurchase = async () => {
-    if (!selectedPlan) return
-    
+  const startStripeCheckout = async (body) => {
+    const token = localStorage.getItem('token')
+    if (!selectedAnnouncementId) {
+      alert('Seleziona l’annuncio da abbonare o boostare.')
+      return
+    }
     setProcessing(true)
-    
-    // Simula processo di pagamento
-    await new Promise(resolve => setTimeout(resolve, 2000))
-    
-    setCurrentPlan(selectedPlan)
-    setSelectedPlan(null)
-    setProcessing(false)
-    setShowSuccess(true)
-    
-    setTimeout(() => setShowSuccess(false), 3000)
+    setLoadError(null)
+    try {
+      const res = await fetch(`${API_URL}/payments/checkout`, {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${token}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          ...body,
+          announcement_id: selectedAnnouncementId,
+        }),
+      })
+      const json = await res.json()
+      if (!res.ok || !json.success) {
+        throw new Error(json.error || 'Impossibile avviare il pagamento')
+      }
+      if (json.data?.url) {
+        window.location.href = json.data.url
+        return
+      }
+      throw new Error('URL checkout mancante')
+    } catch (error) {
+      console.error(error)
+      setLoadError(error.message || 'Errore pagamento')
+      setProcessing(false)
+    }
   }
 
-  const handleBoostPurchase = async (boostId) => {
-    setProcessing(true)
-    
-    // Simula acquisto boost
-    await new Promise(resolve => setTimeout(resolve, 1500))
-    
-    setProcessing(false)
-    setShowSuccess(true)
-    setTimeout(() => setShowSuccess(false), 3000)
+  const handlePurchase = async () => {
+    if (!selectedPlan) return
+    await startStripeCheckout({
+      payment_type: 'premium_plan',
+      plan_id: selectedPlan,
+    })
   }
+
+  const handleBoostPurchase = async (boostSlug) => {
+    await startStripeCheckout({
+      payment_type: 'top_page_boost',
+      boost_type: boostSlug,
+    })
+  }
+
+  const announcementPicker = (
+    <div className="bg-white rounded-2xl border border-gray-200 p-4">
+      <label className="block text-sm font-medium text-gray-700 mb-2">
+        Annuncio da collegare al pagamento
+      </label>
+      {announcements.length === 0 ? (
+        <p className="text-sm text-amber-700">
+          Nessun annuncio.{' '}
+          <Link href="/announcements/new" className="underline font-medium">
+            Creane uno
+          </Link>{' '}
+          prima di acquistare.
+        </p>
+      ) : (
+        <select
+          value={selectedAnnouncementId}
+          onChange={(e) => setSelectedAnnouncementId(e.target.value)}
+          className="w-full rounded-xl border border-gray-200 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-pink-500"
+        >
+          {announcements.map((ann) => (
+            <option key={ann.id} value={ann.id}>
+              {ann.stage_name || ann.title || ann.id}
+            </option>
+          ))}
+        </select>
+      )}
+    </div>
+  )
 
   if (loading) {
     return (
@@ -192,6 +286,7 @@ export default function PaymentsPage() {
 
         {activeTab === 'plans' && (
           <>
+            {announcementPicker}
             {/* Header */}
             <div className="text-center">
               <h2 className="text-2xl font-bold text-gray-900 mb-2">Scegli il tuo piano</h2>
@@ -310,7 +405,7 @@ export default function PaymentsPage() {
                     ) : (
                       <>
                         <CreditCard size={20} />
-                        Acquista ora
+                        Paga con Stripe
                       </>
                     )}
                   </button>
@@ -323,6 +418,7 @@ export default function PaymentsPage() {
         {/* Boosts Tab */}
         {activeTab === 'boosts' && (
           <>
+            {announcementPicker}
             <div className="text-center">
               <h2 className="text-2xl font-bold text-gray-900 mb-2">Boost il tuo annuncio</h2>
               <p className="text-gray-500">Aumenta la visibilità istantaneamente</p>
@@ -383,11 +479,29 @@ export default function PaymentsPage() {
             </div>
 
             <div className="bg-white rounded-2xl border border-gray-200 overflow-hidden">
-              <div className="text-center py-12">
-                <Eye className="w-12 h-12 text-gray-300 mx-auto mb-4" />
-                <p className="text-gray-500">Nessun acquisto recente</p>
-                <p className="text-sm text-gray-400 mt-1">I tuoi acquisti appariranno qui</p>
-              </div>
+              {paymentHistory.length === 0 ? (
+                <div className="text-center py-12">
+                  <Eye className="w-12 h-12 text-gray-300 mx-auto mb-4" />
+                  <p className="text-gray-500">Nessun acquisto recente</p>
+                </div>
+              ) : (
+                <ul className="divide-y divide-gray-100">
+                  {paymentHistory.map((payment) => (
+                    <li key={payment.id} className="px-4 py-3 flex justify-between gap-3 text-sm">
+                      <div>
+                        <p className="font-medium text-gray-900">
+                          {payment.payment_type === 'premium_plan' ? 'Piano premium' : 'Boost'}
+                          {payment.announcement?.stage_name
+                            ? ` · ${payment.announcement.stage_name}`
+                            : ''}
+                        </p>
+                        <p className="text-gray-500 capitalize">{payment.status}</p>
+                      </div>
+                      <p className="font-semibold text-gray-900">€{Number(payment.amount).toFixed(2)}</p>
+                    </li>
+                  ))}
+                </ul>
+              )}
             </div>
           </>
         )}

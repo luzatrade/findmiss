@@ -8,6 +8,12 @@ NODE_ENV=production
 PORT=3001
 CORS_ORIGIN=https://findmiss.it,https://www.findmiss.it,https://findmiss.vercel.app
 
+# Stripe (solo backend Railway)
+STRIPE_SECRET_KEY=
+STRIPE_WEBHOOK_SECRET=
+# STRIPE_SUCCESS_URL=https://www.findmiss.it/payments?status=success
+# STRIPE_CANCEL_URL=https://www.findmiss.it/payments?status=cancel
+
 # Rate limit API (opzionale)
 # AUTH_RATE_LIMIT_MAX=12
 # AUTH_RATE_LIMIT_WINDOW_MS=900000

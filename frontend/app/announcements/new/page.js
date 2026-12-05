@@ -16,6 +16,7 @@ import {
   formatMediaUploadError,
 } from '../../../lib/mediaUploadFeedback'
 import { useToast } from '../../../components/ToastProvider'
+import MediaUploadNotice from '../../../components/MediaUploadNotice'
 import CityPickerField from '../../../components/CityPickerField'
 import { buildAuthHref } from '../../../lib/authRedirect'
 import { syncStoredUserFromProfile } from '../../../lib/syncStoredUser'
@@ -695,6 +696,8 @@ export default function NewAnnouncementPage() {
                   </span>
                 )}
               </div>
+
+              <MediaUploadNotice className="mb-1" />
 
               <label className="flex flex-col items-center justify-center gap-3 border-2 border-dashed border-gray-200 hover:border-pink-300 rounded-xl py-8 cursor-pointer bg-gray-50 transition">
                 <div className="w-14 h-14 bg-pink-100 rounded-full flex items-center justify-center">

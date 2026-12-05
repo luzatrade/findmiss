@@ -23,6 +23,7 @@ import { uploadPublicMediaFile, purgeRemoteBlobIfNeeded } from '../../../lib/med
 import { formatMediaUploadError } from '../../../lib/mediaUploadFeedback'
 import { useToast } from '../../../components/ToastProvider'
 import AdvertiserFilterProfileFields from '../../../components/AdvertiserFilterProfileFields'
+import MediaUploadNotice from '../../../components/MediaUploadNotice'
 import { buildFilterProfilePayload } from '../../../lib/announcementFilterProfile'
 import { DEFAULT_SERVICE_FLAGS } from '../../../lib/filterFieldOptions'
 import { canPublishContent } from '../../../lib/roles'
@@ -430,6 +431,9 @@ export default function EditProfilePage() {
 
         {/* Avatar */}
         <section className="bg-white rounded-2xl border border-gray-200 p-6 shadow-sm">
+          {canPublishContent(userRole) && (
+            <MediaUploadNotice className="mb-4" />
+          )}
           {canPublishContent(userRole) && (
             <input
               ref={avatarInputRef}

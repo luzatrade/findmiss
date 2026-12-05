@@ -28,6 +28,7 @@ import {
 import { syncStoredUserFromProfile } from '../../lib/syncStoredUser'
 import { canPublishContent, PUBLISHER_DENIED_MESSAGE } from '../../lib/roles'
 import PublisherContentCheckbox from '../../components/PublisherContentCheckbox'
+import MediaUploadNotice from '../../components/MediaUploadNotice'
 import { buildPublisherTermsPayload } from '../../lib/listingReports'
 import { VideoTrimRequiredError } from '../../lib/mediaUpload'
 import VideoTrimModal from '../../components/VideoTrimModal'
@@ -997,6 +998,7 @@ export default function ReelsPage() {
 
               {/* Video Upload */}
               <div>
+                <MediaUploadNotice variant="dark" className="mb-3" />
                 <label className="block text-sm font-medium text-gray-300 mb-2">
                   Video *
                 </label>

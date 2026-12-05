@@ -1,0 +1,44 @@
+# Ridistribuisce backend Railway su ogni push a main (cartella backend).
+# Secrets in GitHub → Settings → Actions: RAILWAY_TOKEN, RAILWAY_PROJECT_ID,
+# opzionale RAILWAY_SERVICE_NAME (default: backend).
+
+name: Deploy production
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'backend/**'
+      - '.github/workflows/deploy-production.yml'
+
+  workflow_dispatch:
+
+jobs:
+  railway-backend:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Install Railway CLI
+        run: npm install -g @railway/cli@4.11.0
+
+      - name: Deploy backend to Railway
+        env:
+          RAILWAY_TOKEN: ${{ secrets.RAILWAY_TOKEN }}
+          PROJECT_ID: ${{ secrets.RAILWAY_PROJECT_ID }}
+          SERVICE_NAME: ${{ secrets.RAILWAY_SERVICE_NAME }}
+        run: |
+          set -euo pipefail
+          test -n "${RAILWAY_TOKEN:-}" || { echo "::warning::RAILWAY_TOKEN mancante — deploy Railway saltato"; exit 0; }
+          test -n "${PROJECT_ID:-}" || { echo "::warning::RAILWAY_PROJECT_ID mancante — deploy Railway saltato"; exit 0; }
+          SERVICE="${SERVICE_NAME:-backend}"
+          railway environment edit -p "$PROJECT_ID" \
+            --service-config "$SERVICE" source.rootDirectory /backend \
+            -m "deploy-production workflow: root /backend" || true
+          cd backend
+          railway up --detach -p "$PROJECT_ID" -s "$SERVICE"
+          echo "Railway deploy avviato per servizio $SERVICE"

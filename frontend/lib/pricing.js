@@ -1,5 +1,62 @@
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i
 
+/** Codici tecnici salvati nel DB (seed) → testo mostrato in admin e in /payments */
+export const PREMIUM_FEATURE_LABELS_IT = {
+  boost: 'Boost visibilità annunci',
+  priority: 'Priorità in elenco e ricerca',
+  analytics: 'Statistiche avanzate',
+  top_page: 'Posizionamento in prima pagina',
+  badge_vip: 'Badge VIP sul profilo',
+  support_priority: 'Supporto prioritario',
+  visibility: 'Visibilità aumentata',
+  stats: 'Statistiche di base',
+}
+
+/** Inserimento rapido in admin (chiave interna + etichetta italiana) */
+export const PREMIUM_FEATURE_CATALOG = [
+  { key: 'boost', label: PREMIUM_FEATURE_LABELS_IT.boost },
+  { key: 'priority', label: PREMIUM_FEATURE_LABELS_IT.priority },
+  { key: 'analytics', label: PREMIUM_FEATURE_LABELS_IT.analytics },
+  { key: 'top_page', label: PREMIUM_FEATURE_LABELS_IT.top_page },
+  { key: 'badge_vip', label: PREMIUM_FEATURE_LABELS_IT.badge_vip },
+  { key: 'support_priority', label: PREMIUM_FEATURE_LABELS_IT.support_priority },
+]
+
+const ITALIAN_TO_KEY = Object.fromEntries(
+  Object.entries(PREMIUM_FEATURE_LABELS_IT).map(([key, label]) => [label.toLowerCase(), key])
+)
+
+export function featureLabelItalian(feature) {
+  const raw = String(feature || '').trim()
+  if (!raw) return ''
+  const asKey = raw.toLowerCase()
+  if (PREMIUM_FEATURE_LABELS_IT[asKey]) return PREMIUM_FEATURE_LABELS_IT[asKey]
+  return raw
+}
+
+/** Per textarea admin: mostra sempre italiano */
+export function featuresToDisplayLines(features) {
+  return parsePlanFeatures(features).map(featureLabelItalian)
+}
+
+/** Salva nel DB le etichette italiane (leggibili ovunque) */
+export function featuresFromDisplayInput(text) {
+  return String(text || '')
+    .split('\n')
+    .map((line) => line.trim())
+    .filter(Boolean)
+}
+
+export function appendCatalogFeature(currentFeatures, catalogKey) {
+  const label = PREMIUM_FEATURE_LABELS_IT[catalogKey]
+  if (!label) return currentFeatures
+  const lines = featuresToDisplayLines(currentFeatures)
+  if (lines.some((line) => line.toLowerCase() === label.toLowerCase())) {
+    return lines
+  }
+  return [...lines, label]
+}
+
 export function isPersistedId(id) {
   return typeof id === 'string' && UUID_RE.test(id)
 }
@@ -67,6 +124,9 @@ export function normalizePublicPlan(plan, index) {
     period,
     color,
     popular: index === 1,
-    features: features.map((text) => ({ text, included: true })),
+    features: features.map((item) => ({
+      text: featureLabelItalian(item),
+      included: true,
+    })),
   }
 }

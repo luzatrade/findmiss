@@ -5,7 +5,7 @@ import { buildAuthHref } from '../lib/authRedirect'
 import Link from 'next/link'
 import { 
   X, User, Heart, Bell, Settings, HelpCircle, LogOut, LogIn, UserPlus, 
-  Briefcase, MessageCircle, CreditCard, Shield, Play, Circle
+  Briefcase, CreditCard, Shield, Play, Circle
 } from 'lucide-react'
 import { useInboxAlerts } from '../lib/useInboxAlerts'
 import MenuAlertsBanner from './MenuAlertsBanner'
@@ -21,7 +21,6 @@ export default function UserMenu({ isOpen, onClose }) {
   const [isLoggedIn, setIsLoggedIn] = useState(false)
   const {
     unreadNotifications,
-    unreadMessages,
     hasAlerts,
     refresh: refreshAlerts,
   } = useInboxAlerts({ active: isOpen, pollMs: isOpen ? 30000 : 0 })
@@ -84,7 +83,7 @@ export default function UserMenu({ isOpen, onClose }) {
           <div className="flex items-center gap-2">
             <h2 className="text-xl font-bold text-gray-900">Menu</h2>
             {isLoggedIn && hasAlerts && (
-              <UnreadBadge count={unreadNotifications + unreadMessages} />
+              <UnreadBadge count={unreadNotifications} />
             )}
           </div>
           <button 
@@ -174,7 +173,6 @@ export default function UserMenu({ isOpen, onClose }) {
 
               <MenuAlertsBanner
                 unreadNotifications={unreadNotifications}
-                unreadMessages={unreadMessages}
                 onNavigate={onClose}
               />
 
@@ -186,7 +184,7 @@ export default function UserMenu({ isOpen, onClose }) {
                 >
                   <div className="font-bold">Vuoi pubblicare annunci?</div>
                   <p className="text-sm text-pink-100 mt-1">
-                    L&apos;account visitatore serve solo a cercare e scrivere. Per storie e reel serve
+                    L&apos;account visitatore serve solo a cercare e salvare preferiti. Per storie e reel serve
                     l&apos;account inserzionista.
                   </p>
                 </button>
@@ -217,17 +215,6 @@ export default function UserMenu({ isOpen, onClose }) {
               >
                 <Heart size={24} className="text-red-500" />
                 <span className="text-gray-900 font-medium">Preferiti</span>
-              </button>
-
-              <button 
-                onClick={() => handleNavigation('/chat')}
-                className="w-full bg-gray-50 hover:bg-gray-100 p-4 rounded-xl flex items-center justify-between gap-4 transition"
-              >
-                <div className="flex items-center gap-4">
-                  <MessageCircle size={24} className="text-blue-500" />
-                  <span className="text-gray-900 font-medium">Messaggi</span>
-                </div>
-                <UnreadBadge count={unreadMessages} />
               </button>
 
               <button 

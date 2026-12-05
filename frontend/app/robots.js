@@ -10,7 +10,6 @@ export default function robots() {
           '/admin',
           '/admin/',
           '/auth',
-          '/chat',
           '/settings',
           '/saved',
           '/my-announcements',

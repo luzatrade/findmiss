@@ -51,7 +51,7 @@ model User {
   live_streams          LiveStream[]
   stories               Story[]
   listing_security_logs ListingSecurityLog[]
-  legal_consents        UserLegalConsent[]
+  legal_consents        LegalConsent[]
 
   @@map("users")
 }
@@ -247,7 +247,7 @@ model Announcement {
   live_streams LiveStream[]
   stories Story[]
   listing_security_logs ListingSecurityLog[]
-  listing_reports ListingReport[]
+  content_reports ContentReport[]
 
   @@index([city_id])
   @@index([category_id])
@@ -433,40 +433,41 @@ model ListingSecurityLog {
   @@map("listing_security_logs")
 }
 
-model ListingReport {
-  id              String   @id @default(uuid())
-  announcement_id String
-  reporter_ip     String?
-  reason          String
-  details         String?
-  status          String   @default("pending")
-  created_at      DateTime @default(now())
-  updated_at      DateTime @updatedAt
+model ContentReport {
+  id           String    @id @default(uuid())
+  profile_id   String
+  reporter_ip  String?
+  user_agent   String?
+  reason       String
+  notes        String?
+  status       String    @default("pending")
+  created_at   DateTime  @default(now())
+  resolved_at  DateTime?
+  updated_at   DateTime  @updatedAt
 
-  announcement Announcement @relation(fields: [announcement_id], references: [id], onDelete: Cascade)
+  announcement Announcement @relation(fields: [profile_id], references: [id], onDelete: Cascade)
 
-  @@index([announcement_id])
+  @@index([profile_id])
   @@index([status])
   @@index([created_at])
-  @@map("listing_reports")
+  @@map("content_reports")
 }
 
-model UserLegalConsent {
-  id                           String   @id @default(uuid())
-  user_id                      String
-  terms_version                String   @default("1.0")
+model LegalConsent {
+  id                            String   @id @default(uuid())
+  user_id                       String
+  terms_version                 String   @default("1.2")
+  accepted_1341_1342            Boolean  @default(false)
   accepted_adult_declaration_at DateTime?
-  accepted_terms_at            DateTime
-  accepted_vexatious_clauses_at DateTime
-  ip_address                   String?
-  user_agent                   String?
-  created_at                   DateTime @default(now())
+  ip_address                    String?
+  user_agent                    String?
+  created_at                    DateTime @default(now())
 
   user User @relation(fields: [user_id], references: [id], onDelete: Cascade)
 
   @@index([user_id])
   @@index([created_at])
-  @@map("user_legal_consents")
+  @@map("legal_consents")
 }
 
 // ============================================

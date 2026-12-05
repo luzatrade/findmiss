@@ -12,6 +12,8 @@ const {
   stripAnnouncementPricing,
 } = require('../utils/announcementPublicView');
 const { deleteAnnouncementForUser } = require('../services/deleteAnnouncement');
+const { validatePublisherContent } = require('../utils/moderation/contentFilter');
+const { recordLegalConsent } = require('../services/userLegalConsent');
 
 const router = express.Router();
 const prisma = new PrismaClient();
@@ -69,6 +71,15 @@ router.post('/', authenticate, requireAdvertiser, requireAdultVerified, async (r
         success: false,
         error: 'Accettazione termini richiesta per pubblicare',
       });
+    }
+
+    const moderation = validatePublisherContent({
+      title,
+      description,
+      stage_name,
+    });
+    if (!moderation.ok) {
+      return res.status(400).json({ success: false, error: moderation.error });
     }
 
     const acceptedAtIso =
@@ -132,6 +143,12 @@ router.post('/', authenticate, requireAdvertiser, requireAdultVerified, async (r
       termsVersion: terms_version || TERMS_VERSION,
     });
 
+    await recordLegalConsent(prisma, req, {
+      userId,
+      termsVersion: terms_version || TERMS_VERSION,
+      accepted1341_1342: true,
+    });
+
     res.json({ success: true, data: stripAnnouncementPricing(announcement) });
   } catch (error) {
     console.error('Errore creazione annuncio:', error);
@@ -163,6 +180,15 @@ router.put('/:id', authenticate, requireAdvertiser, async (req, res) => {
     delete updateData.id;
     delete updateData.user_id;
     delete updateData.status; // Solo admin può cambiare status
+
+    const moderation = validatePublisherContent({
+      title: updateData.title,
+      description: updateData.description,
+      stage_name: updateData.stage_name,
+    });
+    if (!moderation.ok) {
+      return res.status(400).json({ success: false, error: moderation.error });
+    }
 
     // Converti array in JSON se necessario
     if (updateData.available_for && Array.isArray(updateData.available_for)) {

@@ -11,7 +11,7 @@ I testi ufficiali (aggiornati) sono pubblicati sul sito:
 | Cookie Policy | https://www.findmiss.it/cookie-policy |
 | Conformità contenuti / tutela minori | https://www.findmiss.it/conformita-contenuti |
 | Indice policy e contatti | https://www.findmiss.it/policy |
-| Sicurezza 18+ | https://www.findmiss.it/sicurezza |
+| Sicurezza 18+ / conformità | https://www.findmiss.it/conformita-contenuti |
 
 **Contatto unico (privacy, DSA, segnalazioni):** support@findmiss.it
 

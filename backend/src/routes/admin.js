@@ -710,7 +710,7 @@ router.get('/listing-reports', authenticate, requireAdmin, async (req, res) => {
     const take = Math.min(parseInt(req.query.limit, 10) || 50, 100);
     const where = status ? { status: String(status) } : {};
 
-    const reports = await prisma.listingReport.findMany({
+    const reports = await prisma.contentReport.findMany({
       where,
       orderBy: { created_at: 'desc' },
       take,
@@ -732,8 +732,8 @@ router.get('/listing-reports', authenticate, requireAdmin, async (req, res) => {
 router.get('/listing-reports/summary', authenticate, requireAdmin, async (req, res) => {
   try {
     const reportStatus = String(req.query.status || 'pending');
-    const grouped = await prisma.listingReport.groupBy({
-      by: ['announcement_id'],
+    const grouped = await prisma.contentReport.groupBy({
+      by: ['profile_id'],
       where: { status: reportStatus },
       _count: { _all: true },
     });
@@ -742,7 +742,7 @@ router.get('/listing-reports/summary', authenticate, requireAdmin, async (req, r
       return res.json({ success: true, data: [] });
     }
 
-    const ids = grouped.map((g) => g.announcement_id);
+    const ids = grouped.map((g) => g.profile_id);
     const [announcements, recentReports] = await Promise.all([
       prisma.announcement.findMany({
         where: { id: { in: ids } },
@@ -752,8 +752,8 @@ router.get('/listing-reports/summary', authenticate, requireAdmin, async (req, r
           city: { select: { name: true } },
         },
       }),
-      prisma.listingReport.findMany({
-        where: { announcement_id: { in: ids }, status: reportStatus },
+      prisma.contentReport.findMany({
+        where: { profile_id: { in: ids }, status: reportStatus },
         orderBy: { created_at: 'desc' },
       }),
     ]);
@@ -761,25 +761,25 @@ router.get('/listing-reports/summary', authenticate, requireAdmin, async (req, r
     const annById = Object.fromEntries(announcements.map((a) => [a.id, a]));
     const latestReasonByAnn = {};
     for (const r of recentReports) {
-      if (!latestReasonByAnn[r.announcement_id]) {
-        latestReasonByAnn[r.announcement_id] = r;
+      if (!latestReasonByAnn[r.profile_id]) {
+        latestReasonByAnn[r.profile_id] = r;
       }
     }
 
     const data = grouped
       .map((g) => {
-        const announcement = annById[g.announcement_id];
+        const announcement = annById[g.profile_id];
         if (!announcement) return null;
-        const latest = latestReasonByAnn[g.announcement_id];
+        const latest = latestReasonByAnn[g.profile_id];
         const reporterIps = recentReports
-          .filter((r) => r.announcement_id === g.announcement_id)
+          .filter((r) => r.profile_id === g.profile_id)
           .map((r) => r.reporter_ip)
           .filter(Boolean);
         return {
           announcement,
           report_count: g._count._all,
           latest_reason: latest?.reason || null,
-          latest_details: latest?.details || null,
+          latest_details: latest?.notes || null,
           latest_report_at: latest?.created_at || null,
           reporter_ips: [...new Set(reporterIps)],
         };
@@ -815,9 +815,9 @@ router.post('/listing-reports/takedown', authenticate, requireAdmin, async (req,
         where: { id: announcementId },
         data: { status: 'removed' },
       }),
-      prisma.listingReport.updateMany({
-        where: { announcement_id: announcementId, status: 'pending' },
-        data: { status: 'removed' },
+      prisma.contentReport.updateMany({
+        where: { profile_id: announcementId, status: 'pending' },
+        data: { status: 'removed', resolved_at: new Date() },
       }),
     ]);
 
@@ -862,9 +862,9 @@ router.post('/listing-reports/suspend-owner', authenticate, requireAdmin, async 
         where: { user_id: announcement.user_id },
         data: { status: 'removed' },
       }),
-      prisma.listingReport.updateMany({
+      prisma.contentReport.updateMany({
         where: {
-          announcement_id: { in: ownerAnnouncementIds },
+          profile_id: { in: ownerAnnouncementIds },
           status: 'pending',
         },
         data: { status: 'removed' },
@@ -895,9 +895,9 @@ router.post('/listing-reports/dismiss', authenticate, requireAdmin, async (req, 
       return res.status(400).json({ success: false, error: 'announcement_id richiesto' });
     }
 
-    const reports = await prisma.listingReport.updateMany({
-      where: { announcement_id: announcementId, status: 'pending' },
-      data: { status: 'dismissed' },
+    const reports = await prisma.contentReport.updateMany({
+      where: { profile_id: announcementId, status: 'pending' },
+      data: { status: 'dismissed', resolved_at: new Date() },
     });
 
     res.json({
@@ -920,9 +920,12 @@ router.patch('/listing-reports/:id', authenticate, requireAdmin, async (req, res
       return res.status(400).json({ success: false, error: 'status non valido' });
     }
 
-    const updated = await prisma.listingReport.update({
+    const updated = await prisma.contentReport.update({
       where: { id },
-      data: { status },
+      data: {
+        status,
+        resolved_at: status === 'pending' ? null : new Date(),
+      },
     });
 
     res.json({ success: true, data: updated });

@@ -22,9 +22,13 @@ function getConsentRequestMetadata(req) {
 }
 
 /**
- * Crea l'utente e il record UserLegalConsent in una singola transazione atomica.
+ * Crea l'utente e il record legal_consents in una singola transazione atomica.
  */
-async function createUserWithLegalConsent(prisma, req, { userData, termsVersion, adultDeclarationAt }) {
+async function createUserWithLegalConsent(
+  prisma,
+  req,
+  { userData, termsVersion, adultDeclarationAt, accepted1341_1342 = true }
+) {
   const version = termsVersion || TERMS_VERSION;
   const now = new Date();
   const { ipAddress, userAgent } = getConsentRequestMetadata(req);
@@ -36,13 +40,12 @@ async function createUserWithLegalConsent(prisma, req, { userData, termsVersion,
       select: USER_REGISTER_SELECT,
     });
 
-    await tx.userLegalConsent.create({
+    await tx.legalConsent.create({
       data: {
         user_id: user.id,
         terms_version: version,
+        accepted_1341_1342: Boolean(accepted1341_1342),
         accepted_adult_declaration_at: adultAt,
-        accepted_terms_at: now,
-        accepted_vexatious_clauses_at: now,
         ip_address: ipAddress,
         user_agent: userAgent,
       },
@@ -52,7 +55,25 @@ async function createUserWithLegalConsent(prisma, req, { userData, termsVersion,
   });
 }
 
+/**
+ * Nuovo consenso quando l'inserzionista accetta termini aggiornati (publish flow).
+ */
+async function recordLegalConsent(prisma, req, { userId, termsVersion, accepted1341_1342 = true }) {
+  const { ipAddress, userAgent } = getConsentRequestMetadata(req);
+  return prisma.legalConsent.create({
+    data: {
+      user_id: userId,
+      terms_version: termsVersion || TERMS_VERSION,
+      accepted_1341_1342: Boolean(accepted1341_1342),
+      accepted_adult_declaration_at: new Date(),
+      ip_address: ipAddress,
+      user_agent: userAgent,
+    },
+  });
+}
+
 module.exports = {
   createUserWithLegalConsent,
+  recordLegalConsent,
   getConsentRequestMetadata,
 };

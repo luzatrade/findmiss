@@ -11,6 +11,7 @@ const {
   nullAnnouncementPricingInData,
   stripAnnouncementPricing,
 } = require('../utils/announcementPublicView');
+const { deleteAnnouncementForUser } = require('../services/deleteAnnouncement');
 
 const router = express.Router();
 const prisma = new PrismaClient();
@@ -188,26 +189,18 @@ router.put('/:id', authenticate, requireAdvertiser, async (req, res) => {
   }
 });
 
-// DELETE /api/announcements/:id - Elimina annuncio
+// DELETE /api/announcements/:id - (duplicato su create router; logica condivisa)
 router.delete('/:id', authenticate, requireAdvertiser, async (req, res) => {
   try {
     const { id } = req.params;
-    const userId = req.user.id;
-
-    const existing = await prisma.announcement.findUnique({
-      where: { id },
-      select: { user_id: true }
+    const result = await deleteAnnouncementForUser(prisma, id, {
+      userId: req.user.id,
+      role: req.user.role,
     });
 
-    if (!existing) {
-      return res.status(404).json({ success: false, error: 'Annuncio non trovato' });
+    if (!result.success) {
+      return res.status(result.status).json({ success: false, error: result.error });
     }
-
-    if (existing.user_id !== userId && req.user.role !== 'admin') {
-      return res.status(403).json({ success: false, error: 'Accesso negato' });
-    }
-
-    await prisma.announcement.delete({ where: { id } });
 
     res.json({ success: true, message: 'Annuncio eliminato' });
   } catch (error) {

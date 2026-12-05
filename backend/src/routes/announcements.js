@@ -10,6 +10,7 @@ const {
 } = require('../data/fallbackData');
 const { isDemoFallbackEnabled } = require('../config/demoMode');
 const { stripAnnouncementPricing } = require('../utils/announcementPublicView');
+const { deleteAnnouncementForUser } = require('../services/deleteAnnouncement');
 
 const router = express.Router();
 const prisma = new PrismaClient();
@@ -357,29 +358,18 @@ router.put('/:id/status', authenticate, requireAdvertiser, async (req, res) => {
   }
 });
 
-// DELETE /api/announcements/:id - Elimina annuncio
+// DELETE /api/announcements/:id - Elimina annuncio (proprietario o admin)
 router.delete('/:id', authenticate, requireAdvertiser, async (req, res) => {
   try {
     const { id } = req.params;
-    const userId = req.user.id;
-
-    // Verifica proprietà
-    const announcement = await prisma.announcement.findUnique({
-      where: { id }
+    const result = await deleteAnnouncementForUser(prisma, id, {
+      userId: req.user.id,
+      role: req.user.role,
     });
 
-    if (!announcement || announcement.user_id !== userId) {
-      return res.status(403).json({ success: false, error: 'Non autorizzato' });
+    if (!result.success) {
+      return res.status(result.status).json({ success: false, error: result.error });
     }
-
-    // Elimina media associati
-    await prisma.media.deleteMany({ where: { announcement_id: id } });
-    
-    // Elimina likes
-    await prisma.like.deleteMany({ where: { announcement_id: id } });
-    
-    // Elimina annuncio
-    await prisma.announcement.delete({ where: { id } });
 
     res.json({ success: true, message: 'Annuncio eliminato' });
   } catch (error) {

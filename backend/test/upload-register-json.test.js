@@ -29,6 +29,9 @@ jest.mock('@prisma/client', () => {
         updateMany: jest.fn(),
         create: jest.fn(async ({ data }) => ({ id: 'm1', ...data })),
       },
+      listingSecurityLog: {
+        create: jest.fn(async () => ({ id: 'log-1' })),
+      },
     })),
   };
 });

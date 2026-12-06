@@ -14,6 +14,7 @@ import {
   resolvePostAuthPath,
 } from '../../lib/authRedirect'
 import { canPublishContent } from '../../lib/roles'
+import { ARTS_1341_APPROVED_CLAUSES } from '../../lib/regolamentoAnnunciContent'
 
 const API_URL = getApiUrl()
 
@@ -602,9 +603,8 @@ export default function AuthPage() {
                     className="mt-1 h-4 w-4 rounded border-gray-300 text-pink-500"
                   />
                   <span className="text-xs text-gray-700 leading-snug">
-                    Ai sensi degli artt. 1341 e 1342 c.c., approvo specificamente le clausole § 2.2
-                    (Ruolo della Piattaforma), § 2.4 (Rimozione rapida e sospensione account), § 3.1
-                    (Responsabilità esclusiva dell&apos;utente) e § 3.2 (Dichiarazione di manleva).
+                    Ai sensi degli artt. 1341 e 1342 c.c., approvo specificamente le clausole:{' '}
+                    {ARTS_1341_APPROVED_CLAUSES}
                   </span>
                 </label>
               </div>

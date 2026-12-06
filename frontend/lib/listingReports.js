@@ -48,3 +48,5 @@ export const REASON_LABELS = Object.fromEntries(
 
 export const PUBLISHER_TERMS_LABEL =
   'Dichiaro di aver letto e accettato il Regolamento Annunci, confermo che i testi e le immagini non contengono nudità o materiale esplicito e mi assumo ogni responsabilità legale manlevando il gestore del sito.'
+
+export { PUBLISHER_FORM_GUIDANCE } from './publisherFormGuidance'

@@ -15,6 +15,7 @@ const { deleteAnnouncementForUser } = require('../services/deleteAnnouncement');
 const { validatePublisherContent } = require('../utils/moderation/contentFilter');
 const { recordLegalConsent } = require('../services/userLegalConsent');
 const { assertPhoneVerifiedForPublish } = require('../services/requireVerifiedPhone');
+const { pickAdvertiserAnnouncementUpdate } = require('../utils/advertiserAnnouncementUpdate');
 
 const router = express.Router();
 const prisma = new PrismaClient();
@@ -195,10 +196,30 @@ router.put('/:id', authenticate, requireAdvertiser, async (req, res) => {
       return res.status(403).json({ success: false, error: 'Accesso negato' });
     }
 
-    const updateData = nullAnnouncementPricingInData({ ...req.body });
-    delete updateData.id;
-    delete updateData.user_id;
-    delete updateData.status; // Solo admin può cambiare status
+    const {
+      terms_accepted,
+      terms_accepted_at,
+      terms_version,
+    } = req.body;
+
+    const termsAccepted =
+      terms_accepted === true ||
+      (terms_accepted_at &&
+        terms_accepted_at !== false &&
+        terms_accepted_at !== 'false');
+    if (!termsAccepted) {
+      return res.status(400).json({
+        success: false,
+        error: 'Accettazione termini richiesta per salvare le modifiche',
+      });
+    }
+
+    const acceptedAtIso =
+      typeof terms_accepted_at === 'string' && terms_accepted_at.length > 0
+        ? terms_accepted_at
+        : new Date().toISOString();
+
+    const updateData = pickAdvertiserAnnouncementUpdate(req.body);
 
     const moderation = validatePublisherContent({
       title: updateData.title,
@@ -217,6 +238,13 @@ router.put('/:id', authenticate, requireAdvertiser, async (req, res) => {
       updateData.services = JSON.stringify(updateData.services);
     }
 
+    updateData.uploader_ip = getClientIp(req);
+    updateData.uploader_user_agent = req.headers['user-agent']
+      ? String(req.headers['user-agent']).slice(0, 512)
+      : null;
+    updateData.terms_accepted_at = new Date(acceptedAtIso);
+    updateData.terms_version = terms_version || TERMS_VERSION;
+
     const announcement = await prisma.announcement.update({
       where: { id },
       data: updateData,
@@ -225,6 +253,13 @@ router.put('/:id', authenticate, requireAdvertiser, async (req, res) => {
         city: true,
         media: true
       }
+    });
+
+    await recordListingSecurityLog(prisma, req, {
+      announcementId: announcement.id,
+      userId,
+      termsAcceptedAt: acceptedAtIso,
+      termsVersion: terms_version || TERMS_VERSION,
     });
 
     res.json({ success: true, data: stripAnnouncementPricing(announcement) });

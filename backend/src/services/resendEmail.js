@@ -123,10 +123,40 @@ async function sendPasswordResetEmail(user, rawToken) {
   });
 }
 
+const LISTING_QUARANTINE_TO = 'support@findmiss.it';
+
+function listingQuarantineAlertHtml({ announcementId, reason, reportId }) {
+  const adminHint = `${getFrontendBase()}/admin/segnalazioni`;
+  return `
+    <div style="font-family:sans-serif;max-width:520px;margin:0 auto;color:#111">
+      <h1 style="color:#ec4899;font-size:18px">Quarantena annuncio (DSA)</h1>
+      <p>Un annuncio è stato messo in <strong>pending</strong> in attesa di revisione.</p>
+      <ul style="font-size:14px;line-height:1.5">
+        <li><strong>Annuncio:</strong> ${escapeHtml(announcementId)}</li>
+        <li><strong>Motivo segnalazione:</strong> ${escapeHtml(reason)}</li>
+        <li><strong>Report ID:</strong> ${escapeHtml(reportId)}</li>
+      </ul>
+      <p style="font-size:13px;color:#666">Pannello segnalazioni: ${adminHint}</p>
+    </div>
+  `;
+}
+
+async function sendListingQuarantineAlert({ announcementId, reason, reportId }) {
+  return sendResendEmail({
+    to: LISTING_QUARANTINE_TO,
+    subject: `[Find Miss] Annuncio in quarantena — ${announcementId}`,
+    html: listingQuarantineAlertHtml({ announcementId, reason, reportId }),
+    text:
+      `Annuncio ${announcementId} impostato a pending.\n` +
+      `Motivo: ${reason}\nReport: ${reportId}\n`,
+  });
+}
+
 module.exports = {
   getFrontendBase,
   isEmailConfigured,
   sendVerificationEmail,
   sendPasswordResetEmail,
+  sendListingQuarantineAlert,
   sendResendEmail,
 };

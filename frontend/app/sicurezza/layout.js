@@ -3,7 +3,7 @@ import { buildMetadata } from '../../lib/seo'
 export const metadata = buildMetadata({
   title: 'Sicurezza e tutela 18+',
   description:
-    'Find Miss è per maggiorenni: età minima 18 anni, regole sui contenuti, segnalazioni e contatti per privacy e assistenza.',
+    'Sicurezza Findmiss: hosting DSA, verifica 18+ e OTP, divieto tariffe negli annunci, segnalazioni e log tecnici. Vetrina glamour e lifestyle 18+.',
   path: '/sicurezza',
 })
 

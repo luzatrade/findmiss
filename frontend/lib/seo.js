@@ -7,7 +7,7 @@ export const SITE_NAME = 'Find Miss'
 export const DEFAULT_OG_IMAGE = `${SITE_URL}/og-default.svg`
 
 export const DEFAULT_DESCRIPTION =
-  'Findmiss: portale di annunci per adulti maggiorenni in Italia. Niente nudità esplicita né materiale pornografico. Cerca per città, reels e storie dagli inserzionisti.'
+  'Findmiss: vetrina digitale di annunci glamour, lifestyle, intimo e bikini per maggiorenni in Italia. Hosting tecnico senza intermediazione (DSA). Cerca per città, reels e storie dagli inserzionisti — nessuna tariffa negli annunci.'
 
 export function absoluteUrl(path = '/') {
   if (!path) return SITE_URL
@@ -105,12 +105,12 @@ export function citySeoFields(city) {
     name,
     slug,
     title: `Annunci a ${name}`,
-    description: `Scopri annunci e profili a ${name}${city.region ? ` (${city.region})` : ''} su Find Miss. Filtra per categoria e disponibilità in tempo reale.`,
+    description: `Vetrina annunci glamour e lifestyle a ${name}${city.region ? ` (${city.region})` : ''} su Find Miss. Filtra per categoria e disponibilità — hosting senza intermediazione.`,
     path: `/citta/${slug}`,
     keywords: [
       `annunci ${name}`,
-      `incontri ${name}`,
       `profili ${name}`,
+      `vetrina ${name}`,
       `miss ${name}`,
       city.region || 'Italia',
       'Find Miss',
@@ -143,7 +143,7 @@ export function announcementSeoFields(announcement) {
 
   const description =
     announcement.description ||
-    `${name}${age ? `, ${age} anni` : ''}${city ? ` a ${city}` : ''}. Annuncio su Find Miss.`
+    `${name}${age ? `, ${age} anni` : ''}${city ? ` a ${city}` : ''}. Profilo vetrina glamour su Find Miss.`
 
   const image =
     announcement.media?.[0]?.url ||

@@ -1,6 +1,7 @@
 import { getApiUrl } from './runtime-api'
 import { fetchCitiesForSeo, SITE_URL, absoluteUrl } from './seo'
 import { getItalianCities } from './italianCities'
+import { isListingPubliclyIndexable } from './publicListingSeo'
 
 /** URL pubbliche in sitemap (stesso set usato per ping indicizzazione). */
 export const STATIC_INDEX_PATHS = [
@@ -12,6 +13,7 @@ export const STATIC_INDEX_PATHS = [
   '/policy',
   '/privacy-policy',
   '/faq',
+  '/sicurezza',
   '/come-funziona',
   '/termini-e-condizioni',
   '/cookie-policy',
@@ -34,12 +36,12 @@ export async function fetchActiveAnnouncementsForIndex() {
       if (!data?.success || !Array.isArray(data.data)) break
 
       for (const item of data.data) {
-        if (item?.id != null) {
-          items.push({
-            id: item.id,
-            updatedAt: item.updated_at || item.created_at || null,
-          })
-        }
+        if (item?.id == null) continue
+        if (item.status != null && !isListingPubliclyIndexable(item.status)) continue
+        items.push({
+          id: item.id,
+          updatedAt: item.updated_at || item.created_at || null,
+        })
       }
 
       pages = Number(data.pagination?.pages) || 1

@@ -496,12 +496,16 @@ async function registerRemoteAnnouncementMedia(req, res) {
       await publishReelToPublicFeed(announcement_id);
     }
 
-    await recordListingSecurityLog(prisma, req, {
-      announcementId: announcement_id,
-      userId: req.user.id,
-      termsAcceptedAt: termsGate.termsAcceptedAt,
-      termsVersion: termsGate.termsVersion,
-    });
+    try {
+      await recordListingSecurityLog(prisma, req, {
+        announcementId: announcement_id,
+        userId: req.user.id,
+        termsAcceptedAt: termsGate.termsAcceptedAt,
+        termsVersion: termsGate.termsVersion,
+      });
+    } catch (logError) {
+      console.error('recordListingSecurityLog su register media (non-blocking):', logError);
+    }
 
     return res.json({
       success: true,

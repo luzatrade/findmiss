@@ -405,8 +405,12 @@ export default function NewAnnouncementPage() {
         router.push(paymentsPathAfterAnnouncement(announcement.id))
       } else {
         const message = data.error || 'Errore nella creazione'
-        setErrors({ submit: message })
-        showToast({ type: 'error', message, duration: 5000 })
+        const hint =
+          message === 'Errore server'
+            ? ' Se l’annuncio compare in «I miei annunci», riaprilo e ricarica le foto.'
+            : ''
+        setErrors({ submit: `${message}${hint}` })
+        showToast({ type: 'error', message: `${message}${hint}`, duration: 8000 })
       }
     } catch (err) {
       console.error('Errore:', err)

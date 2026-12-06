@@ -57,7 +57,11 @@ async function validateStoredMediaUrl(url, { type, durationSeconds } = {}) {
     return { ok: false, error: 'URL non valido' };
   }
 
-  if (parsedUrl.hostname.includes('.private.blob.vercel-storage.com')) {
+  const isVercelBlobHost =
+    parsedUrl.hostname.includes('.blob.vercel-storage.com') ||
+    parsedUrl.hostname === 'blob.vercel-storage.com';
+
+  if (isVercelBlobHost) {
     if (isVideo) {
       const duration = Number(durationSeconds);
       if (!Number.isFinite(duration) || duration <= 0 || duration > MAX_VIDEO_DURATION_SEC + 0.5) {
@@ -67,7 +71,8 @@ async function validateStoredMediaUrl(url, { type, durationSeconds } = {}) {
         };
       }
     }
-    return { ok: true, privateBlob: true };
+    // Blob pubblici: consentiti in allowlist; HEAD subito dopo upload può fallire (propagazione CDN).
+    return { ok: true, vercelBlob: true };
   }
 
   let head;

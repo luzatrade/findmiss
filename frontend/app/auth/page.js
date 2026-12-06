@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import Link from 'next/link'
 import { ArrowLeft, Mail, Lock, Phone, User, Eye, EyeOff, Loader2, AlertCircle, Check } from 'lucide-react'
@@ -36,6 +36,10 @@ export default function AuthPage() {
     initialRoleParam === 'advertiser' ? 'advertiser' : 'user'
   )
   const [showPassword, setShowPassword] = useState(false)
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false)
+  const emailInputRef = useRef(null)
+  const passwordInputRef = useRef(null)
+  const confirmPasswordInputRef = useRef(null)
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [error, setError] = useState(null)
   const [success, setSuccess] = useState(null)
@@ -139,9 +143,21 @@ export default function AuthPage() {
     setTimeout(() => goAfterAuth(false, data.user?.role), 500)
   }
 
+  /** Valori dal DOM: l’autofill del browser spesso non scatena onChange in React. */
+  const readCredentialFields = () => {
+    const emailValue = String(emailInputRef.current?.value ?? email).trim()
+    const passwordValue = String(passwordInputRef.current?.value ?? password)
+    const confirmValue = String(confirmPasswordInputRef.current?.value ?? confirmPassword)
+    return { emailValue, passwordValue, confirmValue }
+  }
+
   const handleLogin = async (e) => {
     e.preventDefault()
-    if (!email || !password) {
+    const { emailValue, passwordValue } = readCredentialFields()
+    if (emailValue !== email) setEmail(emailValue)
+    if (passwordValue !== password) setPassword(passwordValue)
+
+    if (!emailValue || !passwordValue) {
       setError('Inserisci email e password')
       return
     }
@@ -153,14 +169,14 @@ export default function AuthPage() {
       const res = await fetch(`${API_URL}/auth/login`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email, password }),
+        body: JSON.stringify({ email: emailValue, password: passwordValue }),
       })
       
       const data = await res.json()
       
       if (!res.ok || !data?.success) {
         if (data?.code === 'EMAIL_NOT_VERIFIED') {
-          setPendingVerifyEmail(data.email || email)
+          setPendingVerifyEmail(data.email || emailValue)
           setError(data.error)
           return
         }
@@ -241,18 +257,22 @@ export default function AuthPage() {
 
   const handleRegister = async (e) => {
     e.preventDefault()
-    
-    if (!email || !password || !nickname) {
+    const { emailValue, passwordValue, confirmValue } = readCredentialFields()
+    if (emailValue !== email) setEmail(emailValue)
+    if (passwordValue !== password) setPassword(passwordValue)
+    if (confirmValue !== confirmPassword) setConfirmPassword(confirmValue)
+
+    if (!emailValue || !passwordValue || !nickname) {
       setError('Compila tutti i campi')
       return
     }
     
-    if (password.length < 8) {
+    if (passwordValue.length < 8) {
       setError('La password deve essere di almeno 8 caratteri')
       return
     }
     
-    if (password !== confirmPassword) {
+    if (passwordValue !== confirmValue) {
       setError('Le password non coincidono')
       return
     }
@@ -276,7 +296,7 @@ export default function AuthPage() {
     setError(null)
     
     try {
-      const data = await registerApi(email, password, nickname, role, {
+      const data = await registerApi(emailValue, passwordValue, nickname, role, {
         acceptedAdultDeclaration: true,
         acceptedTerms: true,
         acceptedVexatiousClauses: true,
@@ -284,7 +304,7 @@ export default function AuthPage() {
       })
 
       if (data.data?.requiresEmailVerification) {
-        setPendingVerifyEmail(data.data.email || email)
+        setPendingVerifyEmail(data.data.email || emailValue)
         setAuthStep('verify-pending')
         setSuccess(data.data.message || 'Controlla la tua email per verificare l\'account.')
         return
@@ -474,9 +494,15 @@ export default function AuthPage() {
             <div className="relative">
               <Mail size={18} className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400" />
               <input
+                ref={emailInputRef}
+                id="auth-email"
+                name="email"
                 type="email"
+                autoComplete="email"
+                inputMode="email"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
+                onInput={(e) => setEmail(e.target.value)}
                 className="w-full pl-11 pr-4 py-3.5 rounded-xl border border-gray-200 text-sm focus:outline-none focus:ring-2 focus:ring-pink-500/40 focus:border-pink-500 bg-white"
                 placeholder="email@esempio.it"
               />
@@ -488,18 +514,39 @@ export default function AuthPage() {
             <div className="relative">
               <Lock size={18} className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400" />
               <input
+                ref={passwordInputRef}
+                id="auth-password"
+                name="password"
                 type={showPassword ? 'text' : 'password'}
+                autoComplete={mode === 'login' ? 'current-password' : 'new-password'}
+                autoCorrect="off"
+                autoCapitalize="none"
+                spellCheck={false}
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
+                onInput={(e) => setPassword(e.target.value)}
                 className="w-full pl-11 pr-12 py-3.5 rounded-xl border border-gray-200 text-sm focus:outline-none focus:ring-2 focus:ring-pink-500/40 focus:border-pink-500 bg-white"
                 placeholder="••••••••"
+                style={showPassword ? { WebkitTextSecurity: 'none' } : undefined}
               />
               <button
                 type="button"
-                onClick={() => setShowPassword(!showPassword)}
-                className="absolute right-4 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600"
+                tabIndex={0}
+                aria-label={showPassword ? 'Nascondi password' : 'Mostra password'}
+                aria-pressed={showPassword}
+                onClick={(event) => {
+                  event.preventDefault()
+                  event.stopPropagation()
+                  const next = !showPassword
+                  const domPassword = passwordInputRef.current?.value
+                  if (domPassword && domPassword !== password) {
+                    setPassword(domPassword)
+                  }
+                  setShowPassword(next)
+                }}
+                className="absolute right-2 top-1/2 z-10 -translate-y-1/2 rounded-lg p-2 text-gray-500 hover:bg-gray-100 hover:text-gray-700 touch-manipulation"
               >
-                {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
+                {showPassword ? <EyeOff size={18} aria-hidden /> : <Eye size={18} aria-hidden />}
               </button>
             </div>
             {mode === 'register' && (
@@ -514,12 +561,34 @@ export default function AuthPage() {
                 <div className="relative">
                   <Lock size={18} className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400" />
                   <input
-                    type="password"
+                    ref={confirmPasswordInputRef}
+                    id="auth-confirm-password"
+                    name="confirm-password"
+                    type={showConfirmPassword ? 'text' : 'password'}
+                    autoComplete="new-password"
+                    autoCorrect="off"
+                    autoCapitalize="none"
+                    spellCheck={false}
                     value={confirmPassword}
                     onChange={(e) => setConfirmPassword(e.target.value)}
-                    className="w-full pl-11 pr-4 py-3.5 rounded-xl border border-gray-200 text-sm focus:outline-none focus:ring-2 focus:ring-pink-500/40 focus:border-pink-500 bg-white"
+                    onInput={(e) => setConfirmPassword(e.target.value)}
+                    className="w-full pl-11 pr-12 py-3.5 rounded-xl border border-gray-200 text-sm focus:outline-none focus:ring-2 focus:ring-pink-500/40 focus:border-pink-500 bg-white"
                     placeholder="••••••••"
+                    style={showConfirmPassword ? { WebkitTextSecurity: 'none' } : undefined}
                   />
+                  <button
+                    type="button"
+                    aria-label={showConfirmPassword ? 'Nascondi conferma password' : 'Mostra conferma password'}
+                    aria-pressed={showConfirmPassword}
+                    onClick={(event) => {
+                      event.preventDefault()
+                      event.stopPropagation()
+                      setShowConfirmPassword(!showConfirmPassword)
+                    }}
+                    className="absolute right-2 top-1/2 z-10 -translate-y-1/2 rounded-lg p-2 text-gray-500 hover:bg-gray-100 hover:text-gray-700 touch-manipulation"
+                  >
+                    {showConfirmPassword ? <EyeOff size={18} aria-hidden /> : <Eye size={18} aria-hidden />}
+                  </button>
                 </div>
               </div>
               

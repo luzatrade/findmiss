@@ -14,6 +14,7 @@ const {
 const { deleteAnnouncementForUser } = require('../services/deleteAnnouncement');
 const { validatePublisherContent } = require('../utils/moderation/contentFilter');
 const { recordLegalConsent } = require('../services/userLegalConsent');
+const { assertPhoneVerifiedForPublish } = require('../services/requireVerifiedPhone');
 
 const router = express.Router();
 const prisma = new PrismaClient();
@@ -80,6 +81,24 @@ router.post('/', authenticate, requireAdvertiser, requireAdultVerified, async (r
     });
     if (!moderation.ok) {
       return res.status(400).json({ success: false, error: moderation.error });
+    }
+
+    const dbUser = await prisma.user.findUnique({
+      where: { id: userId },
+      select: {
+        phone: true,
+        phone_visible: true,
+        phone_verified_at: true,
+        phone_verified_e164: true,
+      },
+    });
+    const phoneCheck = assertPhoneVerifiedForPublish(dbUser || {}, { phone_visible });
+    if (!phoneCheck.ok) {
+      return res.status(400).json({
+        success: false,
+        error: phoneCheck.error,
+        code: phoneCheck.code,
+      });
     }
 
     const acceptedAtIso =

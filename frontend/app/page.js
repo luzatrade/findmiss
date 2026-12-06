@@ -8,6 +8,7 @@ import CitySelector from '../components/CitySelector'
 import CitySearchDropdown from '../components/CitySearchDropdown'
 import AdvancedFilters from '../components/AdvancedFilters'
 import UserMenu from '../components/UserMenu'
+import PublishAnnouncementCta from '../components/PublishAnnouncementCta'
 import NotificationsBell from './components/NotificationsBell'
 import StoriesBar from './components/StoriesBar'
 import { LogoLight } from './components/Logo'
@@ -308,6 +309,7 @@ export default function HomePage() {
               </div>
             )}
             <NotificationsBell />
+            <PublishAnnouncementCta />
             <button
               onClick={() => setShowMenuModal(true)}
               className="relative p-2 rounded-full hover:bg-gray-100 text-gray-700 transition"
@@ -321,18 +323,21 @@ export default function HomePage() {
               )}
             </button>
           </div>
-          <button
-            onClick={() => setShowMenuModal(true)}
-            className="relative sm:hidden p-2 rounded-full hover:bg-gray-100 text-gray-700 transition"
-            aria-label="Apri menu"
-          >
-            <Menu size={22} />
+          <div className="flex sm:hidden items-center gap-1">
+            <PublishAnnouncementCta />
+            <button
+              onClick={() => setShowMenuModal(true)}
+              className="relative p-2 rounded-full hover:bg-gray-100 text-gray-700 transition"
+              aria-label="Apri menu"
+            >
+              <Menu size={22} />
             {alertsLoggedIn && hasAlerts && (
               <span className="absolute top-1 right-1 min-w-[16px] h-4 px-1 rounded-full bg-pink-500 text-[9px] font-bold text-white flex items-center justify-center">
                 {totalUnread > 9 ? '9+' : totalUnread}
               </span>
             )}
-          </button>
+            </button>
+          </div>
         </div>
       </div>
 

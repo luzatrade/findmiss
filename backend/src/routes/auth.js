@@ -41,6 +41,7 @@ function isEmailVerificationRequired() {
 const { TERMS_VERSION } = require('../config/terms');
 const { createUserWithLegalConsent } = require('../services/userLegalConsent');
 const { authSensitiveLimiter, authGeneralLimiter } = require('../middleware/rateLimit');
+const phoneVerificationRoutes = require('./phoneVerification');
 
 function readBodyBoolean(body, camelKey, snakeKey) {
   if (body && body[camelKey] !== undefined) return body[camelKey];
@@ -436,6 +437,8 @@ router.post('/refresh', authGeneralLimiter, async (req, res) => {
     res.status(500).json({ success: false, error: 'Errore server' });
   }
 });
+
+router.use('/phone', phoneVerificationRoutes);
 
 // Logout
 router.post('/logout', authGeneralLimiter, async (req, res) => {

@@ -21,6 +21,7 @@ import PublisherDescriptionNotice from '../../../components/PublisherDescription
 import PhoneVerificationBlock from '../../../components/PhoneVerificationBlock'
 import CityPickerField from '../../../components/CityPickerField'
 import { buildAuthHref } from '../../../lib/authRedirect'
+import { paymentsPathAfterAnnouncement } from '../../../lib/publishAnnouncementNav'
 import { syncStoredUserFromProfile } from '../../../lib/syncStoredUser'
 import { canPublishContent, PUBLISHER_DENIED_MESSAGE } from '../../../lib/roles'
 import { isAdultVerified } from '../../../lib/ageVerification'
@@ -401,8 +402,7 @@ export default function NewAnnouncementPage() {
           duration: 6000,
         })
 
-        const pendingQuery = announcement.status === 'pending' ? '&pending=1' : '&active=1'
-        router.push(`/my-announcements?created=1${pendingQuery}`)
+        router.push(paymentsPathAfterAnnouncement(announcement.id))
       } else {
         const message = data.error || 'Errore nella creazione'
         setErrors({ submit: message })

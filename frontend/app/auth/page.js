@@ -13,6 +13,8 @@ import {
   parseAuthRedirect,
   resolvePostAuthPath,
 } from '../../lib/authRedirect'
+import { canPublishContent } from '../../lib/roles'
+import { ARTS_1341_APPROVED_CLAUSES } from '../../lib/regolamentoAnnunciContent'
 
 const API_URL = getApiUrl()
 
@@ -22,6 +24,8 @@ export default function AuthPage() {
   const parsedRedirect = parseAuthRedirect(searchParams)
   const initialRegister = searchParams.get('register') === '1'
   const initialRoleParam = searchParams.get('role')
+  const wantsAdvertiserSignup =
+    searchParams.get('register') === '1' && searchParams.get('role') === 'advertiser'
 
   const [mode, setMode] = useState(initialRegister ? 'register' : 'login')
   const [email, setEmail] = useState('')
@@ -42,6 +46,7 @@ export default function AuthPage() {
   const [acceptedAdultDeclaration, setAcceptedAdultDeclaration] = useState(false)
   const [acceptedTerms, setAcceptedTerms] = useState(false)
   const [acceptedVexatiousClauses, setAcceptedVexatiousClauses] = useState(false)
+  const [showVisitorPublisherHint, setShowVisitorPublisherHint] = useState(false)
 
   const resetFields = () => {
     setEmail('')
@@ -86,6 +91,22 @@ export default function AuthPage() {
     } catch {
       storedRole = 'user'
     }
+    if (wantsAdvertiserSignup && storedRole === 'user') {
+      setShowVisitorPublisherHint(true)
+      setMode('register')
+      return
+    }
+    setShowVisitorPublisherHint(false)
+    if (wantsAdvertiserSignup && canPublishContent(storedRole)) {
+      router.replace(
+        resolvePostAuthPath({
+          redirect: parsedRedirect,
+          isRegister: false,
+          role: storedRole,
+        })
+      )
+      return
+    }
     router.replace(
       resolvePostAuthPath({
         redirect: parsedRedirect,
@@ -93,7 +114,7 @@ export default function AuthPage() {
         role: storedRole,
       })
     )
-  }, [initialRegister, parsedRedirect, router])
+  }, [initialRegister, parsedRedirect, router, wantsAdvertiserSignup])
 
   const persistAuth = (data) => {
     localStorage.setItem('token', data.token)
@@ -335,6 +356,27 @@ export default function AuthPage() {
           </div>
         )}
 
+        {showVisitorPublisherHint && (
+          <div className="mb-4 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-950 space-y-2">
+            <p>
+              Hai già un account <strong>visitatore</strong>. Per pubblicare annunci serve un account{' '}
+              <strong>inserzionista</strong> (anche con un&apos;altra email).
+            </p>
+            <button
+              type="button"
+              className="text-pink-600 font-semibold hover:underline"
+              onClick={() => {
+                localStorage.removeItem('token')
+                localStorage.removeItem('refreshToken')
+                localStorage.removeItem('user')
+                window.location.reload()
+              }}
+            >
+              Esci e registrati come inserzionista
+            </button>
+          </div>
+        )}
+
         {authStep === 'verify-pending' ? (
           <div className="space-y-4 text-center">
             <p className="text-gray-600 text-sm">
@@ -561,9 +603,8 @@ export default function AuthPage() {
                     className="mt-1 h-4 w-4 rounded border-gray-300 text-pink-500"
                   />
                   <span className="text-xs text-gray-700 leading-snug">
-                    Ai sensi degli artt. 1341 e 1342 c.c., approvo specificamente le clausole § 2.2
-                    (Ruolo della Piattaforma), § 2.4 (Rimozione rapida e sospensione account), § 3.1
-                    (Responsabilità esclusiva dell&apos;utente) e § 3.2 (Dichiarazione di manleva).
+                    Ai sensi degli artt. 1341 e 1342 c.c., approvo specificamente le clausole:{' '}
+                    {ARTS_1341_APPROVED_CLAUSES}
                   </span>
                 </label>
               </div>

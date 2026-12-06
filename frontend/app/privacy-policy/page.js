@@ -235,6 +235,16 @@ export default function PrivacyPolicyPage() {
                 <strong>Segnalazioni:</strong> conservate per il tempo necessario alla gestione della
                 moderazione, alla prevenzione di abusi ripetuti e alla difesa in giudizio.
               </li>
+              <li>
+                <strong>Log tecnici di sicurezza</strong> (indirizzi IP,{' '}
+                <code className="text-xs bg-gray-100 px-1 rounded">user-agent</code>, esito della verifica
+                telefonica OTP, consensi ai sensi degli artt. 1341–1342 c.c. e storico dei contenuti
+                pubblicati o modificati): conservati per <strong>24 mesi</strong> sulla base del{' '}
+                <strong>legittimo interesse</strong> alla sicurezza informatica e alla tutela legale (art.
+                6, par. 1, lett. f) GDPR), <strong>anche in caso di cancellazione anticipata dell&apos;account</strong>
+                , salvo maggior termine necessario per contenziosi in corso o richieste dell&apos;Autorità
+                Giudiziaria.
+              </li>
             </ul>
           </section>
 

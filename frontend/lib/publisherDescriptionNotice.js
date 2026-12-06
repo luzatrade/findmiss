@@ -1,3 +1,7 @@
-/** Avviso sotto il campo descrizione annuncio (testo pubblicato). */
+import { PUBLISHER_FORM_GUIDANCE } from './publisherFormGuidance'
+
+/** @deprecated Usa PUBLISHER_FORM_GUIDANCE; mantenuto per compatibilità testo breve. */
 export const PUBLISHER_DESCRIPTION_NOTICE_TEXT =
-  'Vietati prezzi e tariffe, contenuti pornografici/espliciti, dati di terzi senza consenso e testi contrari alla Legge 75/1958. Sei responsabile di quanto pubblichi.'
+  'Vedi le indicazioni sul form: glamour/intimo/bikini senza intermediazione; vietati contenuti espliciti, tariffe (L. 75/1958) e dati di terzi senza consenso.'
+
+export { PUBLISHER_FORM_GUIDANCE }

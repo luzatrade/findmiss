@@ -28,6 +28,7 @@ import { buildFilterProfilePayload } from '../../../lib/announcementFilterProfil
 import { DEFAULT_SERVICE_FLAGS } from '../../../lib/filterFieldOptions'
 import { canPublishContent } from '../../../lib/roles'
 import { clearLocalSession, deleteAccountWithPassword } from '../../../lib/deleteAccount'
+import PhoneOtpVerification from '../../../components/PhoneOtpVerification'
 
 const API_URL = getApiUrl()
 
@@ -69,6 +70,8 @@ export default function EditProfilePage() {
     phone: '',
     bio: '',
   })
+  const [phoneVerifiedAt, setPhoneVerifiedAt] = useState(null)
+  const [phoneVerifiedE164, setPhoneVerifiedE164] = useState(null)
   const [searchProfile, setSearchProfile] = useState(() => emptySearchProfileForm())
   
   const [passwordData, setPasswordData] = useState({
@@ -120,6 +123,8 @@ export default function EditProfilePage() {
             bio: u.bio ?? prev.bio,
           }))
           if (u.avatar_url) setAvatarUrl(u.avatar_url)
+          setPhoneVerifiedAt(u.phone_verified_at || null)
+          setPhoneVerifiedE164(u.phone_verified_e164 || null)
           if (u.advertiser_search_profile && typeof u.advertiser_search_profile === 'object') {
             setSearchProfile({
               ...emptySearchProfileForm(),
@@ -145,9 +150,26 @@ export default function EditProfilePage() {
   }, [])
 
   const updateField = (name, value) => {
+    if (name === 'phone') {
+      setPhoneVerifiedAt(null)
+      setPhoneVerifiedE164(null)
+    }
     setFormData(prev => ({ ...prev, [name]: value }))
     setError(null)
     setSuccess(false)
+  }
+
+  const handlePhoneOtpVerified = (state) => {
+    if (state?.verified) {
+      setPhoneVerifiedAt(state.phone_verified_at || new Date().toISOString())
+      setPhoneVerifiedE164(state.phone_verified_e164 || state.phone || null)
+      if (state.phone) {
+        setFormData((prev) => ({ ...prev, phone: state.phone }))
+      }
+    } else {
+      setPhoneVerifiedAt(null)
+      setPhoneVerifiedE164(null)
+    }
   }
 
   const updateSearchField = (name, value) => {
@@ -572,6 +594,15 @@ export default function EditProfilePage() {
                 className="w-full rounded-xl border border-gray-200 px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-pink-500/40"
                 placeholder="+39 333 1234567"
               />
+              {canPublishContent(userRole) ? (
+                <PhoneOtpVerification
+                  phone={formData.phone}
+                  phoneVerifiedAt={phoneVerifiedAt}
+                  verifiedE164={phoneVerifiedE164}
+                  onVerifiedChange={handlePhoneOtpVerified}
+                  className="mt-2"
+                />
+              ) : null}
             </div>
             
             <div>

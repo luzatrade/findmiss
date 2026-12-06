@@ -12,6 +12,12 @@ const {
 const router = express.Router();
 const prisma = new PrismaClient();
 
+const phoneRoute = [
+  authenticate,
+  requireAdvertiser,
+  authSensitiveLimiter,
+];
+
 function twilioNotReady(res) {
   return res.status(503).json({
     success: false,
@@ -20,8 +26,7 @@ function twilioNotReady(res) {
   });
 }
 
-// POST /api/phone-verification/send
-router.post('/send', authenticate, requireAdvertiser, authSensitiveLimiter, async (req, res) => {
+async function handleSendPhoneOtp(req, res) {
   try {
     if (!isTwilioVerifyConfigured()) return twilioNotReady(res);
 
@@ -45,25 +50,26 @@ router.post('/send', authenticate, requireAdvertiser, authSensitiveLimiter, asyn
     res.status(status).json({
       success: false,
       error: 'Impossibile inviare il codice SMS. Controlla il numero e riprova.',
+      code: error.code || undefined,
     });
   }
-});
+}
 
-// POST /api/phone-verification/check
-router.post('/check', authenticate, requireAdvertiser, authSensitiveLimiter, async (req, res) => {
+async function handleVerifyPhoneOtp(req, res) {
   try {
     if (!isTwilioVerifyConfigured()) return twilioNotReady(res);
 
     const e164 = normalizePhoneE164(req.body?.phone);
-    const code = req.body?.code;
+    const code = req.body?.code ?? req.body?.otp;
     if (!e164) {
       return res.status(400).json({ success: false, error: 'Numero non valido' });
     }
-    if (!code || String(code).replace(/\D/g, '').length < 4) {
+    const digits = String(code || '').replace(/\D/g, '');
+    if (digits.length < 4) {
       return res.status(400).json({ success: false, error: 'Codice non valido' });
     }
 
-    const check = await checkPhoneVerification(e164, code);
+    const check = await checkPhoneVerification(e164, digits);
     if (check.status !== 'approved') {
       return res.status(400).json({ success: false, error: 'Codice errato o scaduto' });
     }
@@ -91,6 +97,11 @@ router.post('/check', authenticate, requireAdvertiser, authSensitiveLimiter, asy
       error: 'Verifica non riuscita. Controlla il codice e riprova.',
     });
   }
-});
+}
+
+router.post('/send', ...phoneRoute, handleSendPhoneOtp);
+router.post('/send-otp', ...phoneRoute, handleSendPhoneOtp);
+router.post('/check', ...phoneRoute, handleVerifyPhoneOtp);
+router.post('/verify-otp', ...phoneRoute, handleVerifyPhoneOtp);
 
 module.exports = router;

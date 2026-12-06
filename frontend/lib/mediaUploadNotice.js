@@ -1,3 +1,7 @@
-/** Avviso mostrato vicino a ogni upload foto/video per inserzionisti (allineato al regolamento annunci). */
+import { PUBLISHER_FORM_GUIDANCE } from './publisherFormGuidance'
+
+/** Sintesi per l’area upload (dettaglio nel box guida strutturato). */
 export const MEDIA_UPLOAD_NOTICE_TEXT =
-  'Puoi caricare foto glamour, in intimo o bikini, ma è vietata qualsiasi nudità esplicita, materiale pornografico o foto di terzi senza consenso. L\'inserzionista risponde di quanto pubblica.'
+  'Foto glamour, intimo o bikini sono ammesse. Evita nudità esplicita, pornografia e immagini di terzi senza consenso.'
+
+export { PUBLISHER_FORM_GUIDANCE }

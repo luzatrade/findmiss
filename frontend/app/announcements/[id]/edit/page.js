@@ -20,6 +20,10 @@ import { syncStoredUserFromProfile } from '../../../../lib/syncStoredUser'
 import { canPublishContent, PUBLISHER_DENIED_MESSAGE } from '../../../../lib/roles'
 import MediaUploadNotice from '../../../../components/MediaUploadNotice'
 import PublisherDescriptionNotice from '../../../../components/PublisherDescriptionNotice'
+import {
+  buildPublisherTermsPayload,
+  PUBLISHER_TERMS_LABEL,
+} from '../../../../lib/listingReports'
 
 const API_URL = getApiUrl()
 
@@ -46,8 +50,10 @@ export default function EditAnnouncementPage({ params }) {
     description: '',
     working_hours_start: '10:00',
     working_hours_end: '22:00',
-    status: 'active',
   })
+
+  const [termsAccepted, setTermsAccepted] = useState(false)
+  const [announcementStatus, setAnnouncementStatus] = useState('active')
   
   const [existingMedia, setExistingMedia] = useState([])
   const [newPhotos, setNewPhotos] = useState([])
@@ -103,8 +109,8 @@ export default function EditAnnouncementPage({ params }) {
           description: a.description || '',
           working_hours_start: a.working_hours_start || '10:00',
           working_hours_end: a.working_hours_end || '22:00',
-          status: a.status || 'active',
         })
+        setAnnouncementStatus(a.status || 'active')
         setExistingMedia(a.media || [])
       } else {
         setError('Annuncio non trovato')
@@ -158,6 +164,13 @@ export default function EditAnnouncementPage({ params }) {
   }
 
   const handleSubmit = async () => {
+    if (!termsAccepted) {
+      const message = 'Devi accettare il Regolamento Annunci per salvare le modifiche.'
+      setError(message)
+      showToast({ type: 'error', message, duration: 5000 })
+      return
+    }
+
     setSaving(true)
     setError(null)
     
@@ -201,6 +214,7 @@ export default function EditAnnouncementPage({ params }) {
           age: formData.age ? Number(formData.age) : null,
           working_hours_start: formData.working_hours_start,
           working_hours_end: formData.working_hours_end,
+          ...buildPublisherTermsPayload(),
         })
       })
       
@@ -233,7 +247,7 @@ export default function EditAnnouncementPage({ params }) {
             type: 'success',
             message: buildMediaUploadSuccessMessage({
               count: uploadedCount,
-              announcementStatus: formData.status || data.data?.status || 'active',
+              announcementStatus: data.data?.status || announcementStatus || 'active',
             }),
             duration: 6000,
           })
@@ -493,23 +507,37 @@ export default function EditAnnouncementPage({ params }) {
             </div>
           </div>
           
-          <div>
-            <label className="text-sm font-medium text-gray-700 block mb-1">Stato annuncio</label>
-            <select
-              value={formData.status}
-              onChange={(e) => updateField('status', e.target.value)}
-              className="w-full rounded-xl border border-gray-200 px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-pink-500/40"
-            >
-              <option value="active">Attivo</option>
-              <option value="paused">In pausa</option>
-              <option value="draft">Bozza</option>
-            </select>
-          </div>
+          <p className="text-xs text-gray-500">
+            Lo stato dell&apos;annuncio (
+            <span className="font-medium text-gray-700">{announcementStatus}</span>) non si modifica da
+            questa schermata.
+          </p>
         </section>
       </main>
 
       {/* Footer */}
       <div className="fixed bottom-0 left-0 right-0 bg-white border-t border-gray-200 p-4 shadow-lg">
+        <div className="max-w-3xl mx-auto px-0 pb-3 border-b border-gray-100 mb-3">
+          <label className="flex items-start gap-3 cursor-pointer">
+            <input
+              type="checkbox"
+              checked={termsAccepted}
+              onChange={(e) => setTermsAccepted(e.target.checked)}
+              className="mt-1 h-4 w-4 rounded border-gray-300 text-pink-500 focus:ring-pink-400"
+            />
+            <span className="text-xs text-gray-700 leading-snug">
+              {PUBLISHER_TERMS_LABEL}{' '}
+              <Link
+                href="/termini-e-condizioni"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="text-pink-600 hover:underline font-medium"
+              >
+                Regolamento Annunci
+              </Link>
+            </span>
+          </label>
+        </div>
         <div className="max-w-3xl mx-auto flex gap-3">
           <Link
             href="/my-announcements"

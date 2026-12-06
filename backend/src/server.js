@@ -151,6 +151,7 @@ const storiesRoutes = require('./routes/stories');
 const followsRoutes = require('./routes/follows');
 const notificationsRoutes = require('./routes/notifications');
 const usersRoutes = require('./routes/users');
+const phoneVerificationRoutes = require('./routes/phoneVerification');
 const premiumRoutes = require('./routes/premium');
 const listingReportsRoutes = require('./routes/listingReports');
 
@@ -168,6 +169,7 @@ app.use('/api/stories', storiesRoutes);
 app.use('/api/follows', followsRoutes);
 app.use('/api/notifications', notificationsRoutes);
 app.use('/api/users', usersRoutes);
+app.use('/api/phone-verification', phoneVerificationRoutes);
 app.use('/api/premium-plans', premiumRoutes);
 app.use('/api/boost-options', premiumRoutes);
 

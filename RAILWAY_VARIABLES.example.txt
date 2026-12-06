@@ -14,6 +14,11 @@ STRIPE_WEBHOOK_SECRET=
 # STRIPE_SUCCESS_URL=https://www.findmiss.it/payments?status=success
 # STRIPE_CANCEL_URL=https://www.findmiss.it/payments?status=cancel
 
+# Twilio Verify (SMS verifica telefono inserzionista)
+TWILIO_ACCOUNT_SID=
+TWILIO_AUTH_TOKEN=
+TWILIO_VERIFY_SERVICE_SID=
+
 # Rate limit API (opzionale)
 # AUTH_RATE_LIMIT_MAX=12
 # AUTH_RATE_LIMIT_WINDOW_MS=900000

@@ -18,7 +18,7 @@ export const PROHIBITED_CONTENT_ITEMS = [
 ]
 
 export const ARTS_1341_APPROVED_CLAUSES =
-  '§ 2.2 (Ruolo della Piattaforma), § 2.4 (Rimozione rapida e sospensione account), § 3.1 (Responsabilità esclusiva dell\'utente) e § 3.2 (Dichiarazione di manleva).'
+  '§ 2.2 (Ruolo della Piattaforma), § 2.4 (Rimozione rapida e sospensione account), § 2.6 (Pacchetti di Visibilità e Assenza di Rimborso), § 3.1 (Responsabilità esclusiva dell\'utente), § 3.2 (Dichiarazione di manleva) e § 3.4 (Titolarità del Numero di Telefono e Dati di Terzi).'
 
 export function titolareIntroParagraph() {
   return (

@@ -20,6 +20,8 @@ model User {
   role          String    @default("user")
   phone         String?
   phone_visible Boolean   @default(true)
+  phone_verified_at   DateTime?
+  phone_verified_e164 String?
   /// Profilo ricerca visitatore (JSON): capelli, servizi, disponibilità, ecc. — una volta per inserzionista, applicato agli annunci.
   advertiser_search_profile Json?
   is_active     Boolean   @default(true)
@@ -456,7 +458,7 @@ model ContentReport {
 model LegalConsent {
   id                            String   @id @default(uuid())
   user_id                       String
-  terms_version                 String   @default("1.2")
+  terms_version                 String   @default("1.3")
   accepted_1341_1342            Boolean  @default(false)
   accepted_adult_declaration_at DateTime?
   ip_address                    String?

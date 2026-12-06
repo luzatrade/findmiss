@@ -24,10 +24,12 @@ const SECTIONS = [
   { id: 'sezione-2-3', title: '2.3 Contenuti e immagini vietati', indent: true },
   { id: 'sezione-2-4', title: '2.4 Procedura di segnalazione e rimozione rapida', indent: true },
   { id: 'sezione-2-5', title: '2.5 Reclami sulle decisioni di moderazione (DSA)', indent: true },
+  { id: 'sezione-2-6', title: '2.6 Pacchetti di Visibilità e Assenza di Rimborso', indent: true },
   { id: 'sezione-3', title: '3. Responsabilità dell\'inserzionista e Clausola di Manleva' },
   { id: 'sezione-3-1', title: '3.1 Responsabilità esclusiva dell\'utente', indent: true },
   { id: 'sezione-3-2', title: '3.2 Dichiarazione di manleva', indent: true },
   { id: 'sezione-3-3', title: '3.3 Approvazione specifica artt. 1341-1342 c.c.', indent: true },
+  { id: 'sezione-3-4', title: '3.4 Titolarità del Numero di Telefono e Dati di Terzi', indent: true },
 ]
 
 export default function TerminiECondizioniPage() {
@@ -153,6 +155,23 @@ export default function TerminiECondizioniPage() {
               il reclamo e comunica l&apos;esito in tempi ragionevoli, in italiano o inglese. Restano salvi
               i diritti di accesso alle vie giudiziarie e alle Autorità competenti.
             </p>
+
+            <h3 id="sezione-2-6" className="text-lg font-semibold text-gray-900 mt-6 scroll-mt-24">
+              2.6 Pacchetti di Visibilità e Assenza di Rimborso
+            </h3>
+            <p>
+              La <strong>pubblicazione base</strong> di un annuncio è <strong>gratuita</strong>. Il Gestore
+              può offrire, in modo facoltativo, pacchetti di visibilità (es. Premium, VIP, Boost o analoghi)
+              il cui corrispettivo remunera <strong>esclusivamente</strong> lo spazio tecnico, il
+              posizionamento editoriale e i servizi di visibilità sulla Piattaforma,{' '}
+              <strong>senza alcuna intermediazione</strong> e senza organizzazione di incontri o prestazioni.
+            </p>
+            <p className="mt-3">
+              Qualora un annuncio per il quale sia stato acquistato un paccheto a pagamento venga rimosso,
+              sospeso o oscurato per violazione del presente Regolamento Annunci o della legge, l&apos;
+              Inserzionista <strong>non ha diritto ad alcun rimborso</strong>, né totale né parziale, del
+              corrispettivo versato per la visibilità.
+            </p>
           </section>
 
           <section id="sezione-3" className="scroll-mt-24">
@@ -187,6 +206,21 @@ export default function TerminiECondizioniPage() {
               Ai sensi e per gli effetti degli artt. 1341 e 1342 del Codice Civile, l&apos;utente
               dichiara di aver letto e di approvare specificamente le seguenti clausole:{' '}
               {ARTS_1341_APPROVED_CLAUSES}
+            </p>
+
+            <h3 id="sezione-3-4" className="text-lg font-semibold text-gray-900 mt-6 scroll-mt-24">
+              3.4 Titolarità del Numero di Telefono e Dati di Terzi
+            </h3>
+            <p>
+              L&apos;Inserzionista dichiara e garantisce di avere l&apos;<strong>esclusiva e legittima</strong>{' '}
+              disponibilità del numero di telefono associato al profilo e all&apos;annuncio, soggetto a{' '}
+              <strong>verifica mediante codice OTP via SMS</strong> quando il servizio è attivo sulla
+              Piattaforma.
+            </p>
+            <p className="mt-3">
+              È <strong>vietato</strong> inserire recapiti telefonici, recapiti di messaggistica o altri dati
+              personali di <strong>terzi</strong> senza il loro esplicito consenso. L&apos;Inserzionista
+              risponde di ogni utilizzo illecito o non autorizzato dei recapiti pubblicati.
             </p>
           </section>
 

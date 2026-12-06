@@ -4,14 +4,15 @@ import {
   fetchAnnouncementForSeo,
   listingJsonLd,
 } from '../../../lib/seo'
+import { isListingPubliclyIndexable } from '../../../lib/publicListingSeo'
 import ProfilePageClient from './ProfilePageClient'
 
 export async function generateMetadata({ params }) {
   const announcement = await fetchAnnouncementForSeo(params.id)
-  if (!announcement) {
+  if (!announcement || !isListingPubliclyIndexable(announcement.status)) {
     return buildMetadata({
-      title: 'Profilo non trovato',
-      description: 'Questo profilo non è disponibile su Find Miss.',
+      title: 'Profilo non disponibile',
+      description: 'Questo profilo non è pubblicato nella vetrina Find Miss.',
       path: `/profile/${params.id}`,
       noIndex: true,
     })

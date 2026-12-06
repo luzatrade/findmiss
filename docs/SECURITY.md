@@ -13,7 +13,8 @@ Documento operativo: cosa il codice fa già e cosa configurare su Railway/Vercel
 | Upload | Auth + ruolo inserzionista; MIME whitelist; max MB; URL remoti allowlist HTTPS |
 | Annunci | Log IP/UA/termini; segnalazioni + admin; gate termini publisher |
 | Segreti | Mai commitare `.env` / `RAILWAY_VARIABLES.txt` — vedi `RAILWAY_VARIABLES.example.txt` e `docs/RAILWAY_SECRET_ROTATION.md` |
-| Cron SEO | `CRON_SECRET` su Vercel per `/api/cron/search-index` |
+| Cron SEO | `CRON_SECRET` su Vercel per `/api/cron/search-index` e `/api/cron/search-deindex` |
+| Deindex su quarantena | Su Railway: `PUBLIC_SITE_URL` + stesso `CRON_SECRET` per webhook dopo DSA pending |
 
 ## Variabili consigliate (Railway backend)
 

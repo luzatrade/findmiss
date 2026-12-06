@@ -51,6 +51,7 @@
     "socket.io": "^4.8.1",
     "stripe": "^20.0.0",
     "tesseract.js": "^7.0.0",
+    "twilio": "^5.4.0",
     "ws": "^8.18.3"
   },
   "devDependencies": {

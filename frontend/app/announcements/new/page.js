@@ -18,6 +18,7 @@ import {
 import { useToast } from '../../../components/ToastProvider'
 import MediaUploadNotice from '../../../components/MediaUploadNotice'
 import PublisherDescriptionNotice from '../../../components/PublisherDescriptionNotice'
+import PhoneVerificationBlock from '../../../components/PhoneVerificationBlock'
 import CityPickerField from '../../../components/CityPickerField'
 import { buildAuthHref } from '../../../lib/authRedirect'
 import { syncStoredUserFromProfile } from '../../../lib/syncStoredUser'
@@ -63,6 +64,8 @@ export default function NewAnnouncementPage() {
   const [isLoading, setIsLoading] = useState(true)
   const [step, setStep] = useState(1) // 1: categoria, 2: info base, 3: dettagli, 4: foto
   const [termsAccepted, setTermsAccepted] = useState(false)
+  const [phoneVerified, setPhoneVerified] = useState(false)
+  const [phoneVerifiedE164, setPhoneVerifiedE164] = useState(null)
 
   // Carica città e categorie
   useEffect(() => {
@@ -110,6 +113,10 @@ export default function NewAnnouncementPage() {
             phone_visible: profileUser.phone_visible !== false,
           }))
         }
+        if (profileUser?.phone_verified_e164 && profileUser?.phone_verified_at) {
+          setPhoneVerified(true)
+          setPhoneVerifiedE164(profileUser.phone_verified_e164)
+        }
       } catch (err) {
         console.error('Errore caricamento dati:', err)
       } finally {
@@ -120,7 +127,32 @@ export default function NewAnnouncementPage() {
     loadData()
   }, [])
 
+  const needsPhoneVerification = (data = formData) => {
+    const phoneTrimmed = data.phone?.trim() || ''
+    if (phoneTrimmed) return true
+    return data.phone_visible === true
+  }
+
+  const handlePhoneVerifiedChange = (isVerified, e164) => {
+    setPhoneVerified(isVerified)
+    setPhoneVerifiedE164(e164 || null)
+    if (isVerified && e164) {
+      setFormData((prev) => ({ ...prev, phone: e164 }))
+    }
+    if (errors.phone_verify) {
+      setErrors((prev) => {
+        const next = { ...prev }
+        delete next.phone_verify
+        return next
+      })
+    }
+  }
+
   const updateField = (name, value) => {
+    if (name === 'phone') {
+      setPhoneVerified(false)
+      setPhoneVerifiedE164(null)
+    }
     setFormData(prev => ({ ...prev, [name]: value }))
     // Clear error
     if (errors[name]) {
@@ -151,6 +183,14 @@ export default function NewAnnouncementPage() {
       if (!formData.city_id) newErrors.city_id = 'Seleziona una città'
       if (!formData.description?.trim() || formData.description.length < 30) {
         newErrors.description = 'Descrizione di almeno 30 caratteri'
+      }
+      if (needsPhoneVerification(formData)) {
+        const phoneTrimmed = formData.phone?.trim() || ''
+        if (!phoneTrimmed) {
+          newErrors.phone = 'Numero obbligatorio per il contatto sul profilo'
+        } else if (!phoneVerified) {
+          newErrors.phone_verify = 'Verifica il numero con il codice SMS'
+        }
       }
     }
     
@@ -249,6 +289,11 @@ export default function NewAnnouncementPage() {
 
     try {
       const phoneTrimmed = formData.phone?.trim() || ''
+      if (needsPhoneVerification() && !phoneVerified) {
+        setErrors({ submit: 'Verifica il numero di telefono con SMS prima di pubblicare.' })
+        setIsSubmitting(false)
+        return
+      }
       if (phoneTrimmed) {
         const digits = phoneTrimmed.replace(/\D/g, '')
         if (digits.length < 8 || digits.length > 15) {
@@ -611,6 +656,24 @@ export default function NewAnnouncementPage() {
                     .
                   </span>
                 </label>
+                {needsPhoneVerification() && (
+                  <PhoneVerificationBlock
+                    phone={formData.phone}
+                    verified={phoneVerified}
+                    verifiedE164={phoneVerifiedE164}
+                    onVerifiedChange={handlePhoneVerifiedChange}
+                  />
+                )}
+                {errors.phone && (
+                  <p className="text-xs text-red-500 flex items-center gap-1">
+                    <AlertCircle className="w-3 h-3" /> {errors.phone}
+                  </p>
+                )}
+                {errors.phone_verify && (
+                  <p className="text-xs text-red-500 flex items-center gap-1">
+                    <AlertCircle className="w-3 h-3" /> {errors.phone_verify}
+                  </p>
+                )}
               </div>
 
               {/* Descrizione */}

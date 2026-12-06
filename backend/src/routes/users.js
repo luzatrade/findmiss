@@ -5,6 +5,7 @@ const { authenticate } = require('../middleware/auth');
 const { syncAnnouncementsWithUserProfile } = require('../services/advertiserSearchProfile');
 const { validatePublisherContent } = require('../utils/moderation/contentFilter');
 const { isAllowedRemoteMediaUrl } = require('../utils/remoteMediaUrl');
+const { normalizePhoneE164, phonesMatchStored } = require('../utils/phoneE164');
 
 const router = express.Router();
 const prisma = new PrismaClient();
@@ -27,6 +28,8 @@ router.get('/profile', authenticate, async (req, res) => {
         is_verified: true,
         is_adult_verified: true,
         age_verified_at: true,
+        phone_verified_at: true,
+        phone_verified_e164: true,
         created_at: true,
         _count: {
           select: {
@@ -83,6 +86,11 @@ router.put('/profile', authenticate, async (req, res) => {
       }
     }
 
+    const current = await prisma.user.findUnique({
+      where: { id: req.user.id },
+      select: { phone: true, phone_verified_e164: true },
+    });
+
     const data = {
       ...(nickname !== undefined && { nickname }),
       ...(email && { email }),
@@ -99,6 +107,18 @@ router.put('/profile', authenticate, async (req, res) => {
       data.advertiser_search_profile = advertiser_search_profile;
     }
 
+    if (phone !== undefined && current) {
+      const nextE164 = normalizePhoneE164(phone);
+      const stillVerified =
+        current.phone_verified_e164 &&
+        nextE164 &&
+        phonesMatchStored(current.phone_verified_e164, phone);
+      if (!stillVerified) {
+        data.phone_verified_at = null;
+        data.phone_verified_e164 = null;
+      }
+    }
+
     const updatedUser = await prisma.user.update({
       where: { id: req.user.id },
       data,
@@ -112,6 +132,8 @@ router.put('/profile', authenticate, async (req, res) => {
         avatar_url: true,
         bio: true,
         advertiser_search_profile: true,
+        phone_verified_at: true,
+        phone_verified_e164: true,
       }
     });
 

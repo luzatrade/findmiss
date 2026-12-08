@@ -9,6 +9,7 @@ import OptimizedVideo from '../../../components/OptimizedVideo'
 import { getApiUrl, getApiOrigin, toAbsoluteMediaUrl } from '../../../lib/runtime-api'
 import { shareProfile } from '../../../lib/share'
 import { buildWhatsAppUrl } from '../../../lib/whatsappMessage'
+import { buildTelegramPhoneUrl } from '../../../lib/telegramLink'
 import ReportListingModal from '../../../components/ReportListingModal'
 import { stripAnnouncementPricing } from '../../../lib/announcementPublicView'
 
@@ -53,7 +54,7 @@ const ProfilePageClient = ({ id }) => {
             id: a.id,
             name: a.stage_name || a.title || 'Senza nome',
             age: a.age || 0,
-            city: a.city?.name || 'N/D',
+            city: a.city?.name || (a.category?.slug === 'virtual' ? 'Online' : 'N/D'),
             verified: a.is_verified || false,
             vip: a.is_vip || false,
             rating: a.avgRating || 0,
@@ -62,8 +63,10 @@ const ProfilePageClient = ({ id }) => {
               ? { lat: Number(a.city.latitude), lng: Number(a.city.longitude) }
               : { lat: 41.9028, lng: 12.4964 }, // Default Roma
             about: a.description || 'Nessuna descrizione disponibile.',
-            phone: a.user?.phone_visible && a.user?.phone ? a.user.phone : null,
+            phone: a.user?.phone ?? null,
             whatsapp: a.user?.phone_visible && a.user?.phone ? a.user.phone : null,
+            telegram: a.user?.telegram_phone || null,
+            external_links: Array.isArray(a.user?.external_links) ? a.user.external_links : [],
             email: null,
             lastSeen: a.user?.last_login 
               ? new Date(a.user.last_login).toLocaleString('it-IT', { hour: '2-digit', minute: '2-digit' })
@@ -228,6 +231,8 @@ const ProfilePageClient = ({ id }) => {
   const whatsappHref =
     profile?.whatsapp &&
     buildWhatsAppUrl(profile.whatsapp, { name: profile.name, city: profile.city })
+  const telegramHref =
+    profile?.telegram && buildTelegramPhoneUrl(profile.telegram)
 
   if (error || !profile) {
     return (
@@ -453,7 +458,7 @@ const ProfilePageClient = ({ id }) => {
                         <a
                           href={whatsappHref}
                           target="_blank"
-                          rel="noreferrer"
+                          rel="noopener noreferrer"
                           className="font-medium text-green-600 hover:underline"
                         >
                           WhatsApp
@@ -461,9 +466,39 @@ const ProfilePageClient = ({ id }) => {
                       </div>
                     )}
                   </>
-                ) : (
-                  <p className="text-xs text-gray-500">Nessun telefono pubblicato</p>
+                ) : null}
+                {telegramHref && (
+                  <div className="flex items-center justify-between">
+                    <span className="text-gray-500">Telegram</span>
+                    <a
+                      href={telegramHref}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="font-medium text-sky-600 hover:underline"
+                    >
+                      Telegram
+                    </a>
+                  </div>
                 )}
+                {profile.external_links?.length > 0 && (
+                  <div className="space-y-1">
+                    <span className="text-gray-500 text-sm block">Link</span>
+                    {profile.external_links.map((href) => (
+                      <a
+                        key={href}
+                        href={href}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="block text-sm font-medium text-pink-600 hover:underline truncate"
+                      >
+                        {href.replace(/^https:\/\//, '')}
+                      </a>
+                    ))}
+                  </div>
+                )}
+                {!profile.phone && !telegramHref && !profile.external_links?.length ? (
+                  <p className="text-xs text-gray-500">Nessun contatto pubblicato</p>
+                ) : null}
               </div>
             </div>
 
@@ -599,7 +634,7 @@ const ProfilePageClient = ({ id }) => {
                       <a
                         href={whatsappHref}
                         target="_blank"
-                        rel="noreferrer"
+                        rel="noopener noreferrer"
                         className="font-medium text-green-600 hover:underline"
                       >
                         WhatsApp
@@ -607,9 +642,23 @@ const ProfilePageClient = ({ id }) => {
                     </div>
                   )}
                 </>
-              ) : (
-                <p className="text-xs text-gray-500">Contatto disponibile via chat</p>
+              ) : null}
+              {telegramHref && (
+                <div className="flex items-center justify-between">
+                  <span className="text-gray-500">Telegram</span>
+                  <a
+                    href={telegramHref}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="font-medium text-sky-600 hover:underline"
+                  >
+                    Telegram
+                  </a>
+                </div>
               )}
+              {!profile.phone && !telegramHref && !profile.external_links?.length ? (
+                <p className="text-xs text-gray-500">Nessun contatto pubblicato</p>
+              ) : null}
             </div>
           </section>
 
@@ -819,7 +868,7 @@ const ProfilePageClient = ({ id }) => {
                   <a
                     href={whatsappHref}
                     target="_blank"
-                    rel="noreferrer"
+                    rel="noopener noreferrer"
                     className="inline-flex flex-1 sm:flex-none justify-center items-center gap-2 px-4 py-2 rounded-full bg-green-500 text-white text-sm font-semibold shadow-md hover:bg-green-600 transition"
                   >
                     <MessageCircle className="w-4 h-4" /> WhatsApp
@@ -827,6 +876,16 @@ const ProfilePageClient = ({ id }) => {
                 )}
               </>
             ) : null}
+            {telegramHref && (
+              <a
+                href={telegramHref}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex flex-1 sm:flex-none justify-center items-center gap-2 px-4 py-2 rounded-full bg-sky-500 text-white text-sm font-semibold shadow-md hover:bg-sky-600 transition"
+              >
+                <MessageCircle className="w-4 h-4" /> Telegram
+              </a>
+            )}
             <button
               onClick={handleShare}
               className="hidden sm:inline-flex items-center gap-2 px-4 py-2 rounded-full bg-gray-100 text-gray-700 text-sm font-medium border border-gray-200 hover:bg-gray-200 transition"

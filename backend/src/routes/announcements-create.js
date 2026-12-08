@@ -89,6 +89,7 @@ router.post('/', authenticate, requireAdvertiser, requireAdultVerified, async (r
       select: {
         phone: true,
         phone_visible: true,
+        telegram_visible: true,
         phone_verified_at: true,
         phone_verified_e164: true,
       },
@@ -229,6 +230,7 @@ router.put('/:id', authenticate, requireAdvertiser, async (req, res) => {
       select: {
         phone: true,
         phone_visible: true,
+        telegram_visible: true,
         phone_verified_at: true,
         phone_verified_e164: true,
       },

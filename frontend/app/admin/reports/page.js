@@ -120,6 +120,13 @@ export default function AdminReportsPage() {
               <ArrowLeft size={20} />
             </Link>
             <h1 className="text-xl font-bold text-gray-900">Report e Statistiche</h1>
+            <p className="text-xs text-gray-500 mt-0.5">
+              Metriche piattaforma — per segnalazioni DSA usa{' '}
+              <Link href="/admin/segnalazioni" className="text-pink-600 hover:underline">
+                Moderazione segnalazioni
+              </Link>
+              .
+            </p>
           </div>
           <div className="flex items-center gap-3">
             <select

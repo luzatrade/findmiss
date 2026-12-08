@@ -149,9 +149,9 @@ export default function PrivacyPolicyPage() {
                 <li>
                   <strong>Inserzionisti:</strong> obbligo di completare la verifica con documento
                   d&apos;identità o passaporto (lettura della data di nascita tramite MRZ/OCR) prima di
-                  pubblicare annunci o caricare contenuti collegati. Nella configurazione standard del
-                  servizio <strong>non</strong> è utilizzato il riconoscimento facciale, il selfie
-                  obbligatorio né il confronto volto documento–utente.
+                  pubblicare annunci o caricare contenuti collegati. Il servizio{' '}
+                  <strong>non</strong> utilizza riconoscimento facciale, selfie obbligatorio né confronto
+                  volto documento–utente.
                 </li>
                 <li>
                   Le immagini del documento inviate per la verifica sono elaborate esclusivamente in

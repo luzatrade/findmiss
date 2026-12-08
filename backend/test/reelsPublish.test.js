@@ -98,6 +98,7 @@ describe('reel upload pubblica nel feed', () => {
           {
             url: 'https://blob.vercel-storage.com/findmiss/videos/test.mp4',
             type: 'video',
+            duration_seconds: 12,
           },
         ],
       });

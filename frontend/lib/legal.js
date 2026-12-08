@@ -18,6 +18,7 @@ export const LEGAL_PAGES = {
   privacy: '/privacy-policy',
   cookies: '/cookie-policy',
   contentCompliance: '/conformita-contenuti',
+  security: '/sicurezza',
 }
 
 export function formatLegalOperatorAddress() {

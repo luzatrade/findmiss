@@ -32,6 +32,16 @@ import PhoneOtpVerification from '../../../components/PhoneOtpVerification'
 
 const API_URL = getApiUrl()
 
+function padExternalLinks(links) {
+  const arr = Array.isArray(links) ? links.map(String) : []
+  while (arr.length < 3) arr.push('')
+  return arr.slice(0, 3)
+}
+
+function externalLinksPayload(slots) {
+  return padExternalLinks(slots).map((s) => s.trim()).filter(Boolean)
+}
+
 const emptySearchProfileForm = () => ({
   height: '',
   weight: '',
@@ -69,6 +79,9 @@ export default function EditProfilePage() {
     email: '',
     phone: '',
     bio: '',
+    telegram_visible: false,
+    external_links: ['', '', ''],
+    external_links_visible: false,
   })
   const [phoneVerifiedAt, setPhoneVerifiedAt] = useState(null)
   const [phoneVerifiedE164, setPhoneVerifiedE164] = useState(null)
@@ -121,6 +134,9 @@ export default function EditProfilePage() {
             email: u.email ?? prev.email,
             phone: u.phone ?? prev.phone,
             bio: u.bio ?? prev.bio,
+            telegram_visible: u.telegram_visible === true,
+            external_links_visible: u.external_links_visible === true,
+            external_links: padExternalLinks(u.external_links),
           }))
           if (u.avatar_url) setAvatarUrl(u.avatar_url)
           setPhoneVerifiedAt(u.phone_verified_at || null)
@@ -298,13 +314,22 @@ export default function EditProfilePage() {
     try {
       const token = localStorage.getItem('token')
       
+      const contactExtras = canPublishContent(userRole)
+        ? {
+            telegram_visible: formData.telegram_visible === true,
+            external_links: externalLinksPayload(formData.external_links),
+            external_links_visible: formData.external_links_visible === true,
+          }
+        : {}
+
       const body =
         userRole === 'advertiser'
           ? {
               ...formData,
+              ...contactExtras,
               advertiser_search_profile: buildFilterProfilePayload(searchProfile),
             }
-          : { ...formData }
+          : { nickname: formData.nickname, email: formData.email, phone: formData.phone, bio: formData.bio }
 
       const res = await fetch(`${API_URL}/users/profile`, {
         method: 'PUT',
@@ -604,6 +629,46 @@ export default function EditProfilePage() {
                 />
               ) : null}
             </div>
+
+            {canPublishContent(userRole) ? (
+              <div className="space-y-3 pt-2 border-t border-gray-100">
+                <label className="flex items-start gap-2 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={formData.telegram_visible}
+                    onChange={(e) => updateField('telegram_visible', e.target.checked)}
+                    className="mt-1 h-4 w-4 rounded border-gray-300 text-pink-500"
+                  />
+                  <span className="text-xs text-gray-600">
+                    Mostra <strong>Telegram</strong> in scheda (stesso numero verificato).
+                  </span>
+                </label>
+                <p className="text-xs font-medium text-gray-600">Link opzionali (max 3)</p>
+                {[0, 1, 2].map((idx) => (
+                  <input
+                    key={idx}
+                    type="url"
+                    value={formData.external_links[idx] || ''}
+                    onChange={(e) => {
+                      const next = padExternalLinks(formData.external_links)
+                      next[idx] = e.target.value
+                      updateField('external_links', next)
+                    }}
+                    className="w-full rounded-xl border border-gray-200 px-4 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-pink-500/40"
+                    placeholder={`https://… (link ${idx + 1})`}
+                  />
+                ))}
+                <label className="flex items-start gap-2 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={formData.external_links_visible}
+                    onChange={(e) => updateField('external_links_visible', e.target.checked)}
+                    className="mt-1 h-4 w-4 rounded border-gray-300 text-pink-500"
+                  />
+                  <span className="text-xs text-gray-600">Mostra i link sulla scheda pubblica</span>
+                </label>
+              </div>
+            ) : null}
             
             <div>
               <label className="text-sm font-medium text-gray-700 block mb-1">Bio</label>

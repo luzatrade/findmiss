@@ -36,6 +36,21 @@ describe('assertPhoneVerifiedForPublish', () => {
     expect(result.code).toBe('PHONE_NOT_VERIFIED');
   });
 
+  test('requires verification when only telegram visible', () => {
+    const result = assertPhoneVerifiedForPublish(
+      {
+        phone: '+393331234567',
+        phone_visible: false,
+        telegram_visible: true,
+        phone_verified_at: null,
+        phone_verified_e164: null,
+      },
+      { phone_visible: false, telegram_visible: true }
+    );
+    expect(result.ok).toBe(false);
+    expect(result.code).toBe('PHONE_NOT_VERIFIED');
+  });
+
   test('passes when verified e164 matches', () => {
     const result = assertPhoneVerifiedForPublish(
       {

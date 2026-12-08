@@ -10,6 +10,7 @@ const {
 } = require('../data/fallbackData');
 const { isDemoFallbackEnabled } = require('../config/demoMode');
 const { stripAnnouncementPricing } = require('../utils/announcementPublicView');
+const { publicUserContacts } = require('../utils/publicUserContacts');
 const { deleteAnnouncementForUser } = require('../services/deleteAnnouncement');
 
 const router = express.Router();
@@ -395,6 +396,9 @@ router.get('/:id', optionalAuth, async (req, res) => {
             id: true,
             phone: true,
             phone_visible: true,
+            telegram_visible: true,
+            external_links: true,
+            external_links_visible: true,
             nickname: true,
             created_at: true
           }
@@ -482,17 +486,15 @@ router.get('/:id', optionalAuth, async (req, res) => {
     }
 
     // Nascondi telefono se non visibile o utente non autenticato
+    const contacts = publicUserContacts(announcement.user, announcement.phone_visible);
     const response = {
       ...announcement,
       avgRating: Math.round(avgRating * 10) / 10, // Arrotonda a 1 decimale
       user: {
         ...announcement.user,
-        phone:
-          announcement.phone_visible !== false &&
-          announcement.user.phone_visible !== false &&
-          announcement.user.phone
-            ? announcement.user.phone
-            : null
+        phone: contacts.phone,
+        telegram_phone: contacts.telegram_phone,
+        external_links: contacts.external_links,
       },
       userLiked
     };

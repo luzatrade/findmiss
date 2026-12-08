@@ -20,6 +20,9 @@ model User {
   role          String    @default("user")
   phone         String?
   phone_visible Boolean   @default(true)
+  telegram_visible Boolean @default(false)
+  external_links     Json?
+  external_links_visible Boolean @default(false)
   phone_verified_at   DateTime?
   phone_verified_e164 String?
   /// Profilo ricerca visitatore (JSON): capelli, servizi, disponibilità, ecc. — una volta per inserzionista, applicato agli annunci.

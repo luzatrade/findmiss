@@ -4,7 +4,7 @@ const { isTwilioVerifyConfigured } = require('./twilioVerify');
 /**
  * Per pubblicare con contatto telefonico serve numero verificato via Twilio.
  * @param {{ phone?: string|null, phone_visible?: boolean, phone_verified_at?: Date|null, phone_verified_e164?: string|null }} user
- * @param {{ phone_visible?: boolean }} body
+ * @param {{ phone_visible?: boolean, telegram_visible?: boolean }} body
  */
 function assertPhoneVerifiedForPublish(user, body = {}) {
   if (!isTwilioVerifyConfigured()) {
@@ -12,8 +12,10 @@ function assertPhoneVerifiedForPublish(user, body = {}) {
   }
 
   const showPhone = body.phone_visible !== undefined ? Boolean(body.phone_visible) : user.phone_visible !== false;
+  const showTelegram =
+    body.telegram_visible !== undefined ? Boolean(body.telegram_visible) : Boolean(user.telegram_visible);
   const contactPhone = user.phone || null;
-  const needsVerification = showPhone || Boolean(contactPhone?.trim());
+  const needsVerification = showPhone || showTelegram || Boolean(contactPhone?.trim());
 
   if (!needsVerification) {
     return { ok: true };

@@ -29,6 +29,16 @@ import { PUBLISHER_TERMS_LABEL, TERMS_VERSION } from '../../../lib/listingReport
 
 const API_URL = getApiUrl()
 
+function padExternalLinks(links) {
+  const arr = Array.isArray(links) ? links.map(String) : []
+  while (arr.length < 3) arr.push('')
+  return arr.slice(0, 3)
+}
+
+function externalLinksPayload(slots) {
+  return padExternalLinks(slots).map((s) => s.trim()).filter(Boolean)
+}
+
 // Categorie disponibili
 const CATEGORIES = [
   { id: 'miss', name: 'Miss', icon: Heart, description: 'Donna' },
@@ -54,6 +64,9 @@ export default function NewAnnouncementPage() {
     working_hours_end: '22:00',
     phone: '',
     phone_visible: true,
+    telegram_visible: false,
+    external_links: ['', '', ''],
+    external_links_visible: false,
   })
   
   const [cities, setCities] = useState([])
@@ -114,6 +127,9 @@ export default function NewAnnouncementPage() {
             ...prev,
             phone: profileUser.phone,
             phone_visible: profileUser.phone_visible !== false,
+            telegram_visible: profileUser.telegram_visible === true,
+            external_links_visible: profileUser.external_links_visible === true,
+            external_links: padExternalLinks(profileUser.external_links),
           }))
         }
         if (profileUser?.phone_verified_at) {
@@ -135,7 +151,9 @@ export default function NewAnnouncementPage() {
     if (!smsVerificationRequired) return false
     const phoneTrimmed = data.phone?.trim() || ''
     if (phoneTrimmed) return true
-    return data.phone_visible === true
+    if (data.phone_visible === true) return true
+    if (data.telegram_visible === true) return true
+    return false
   }
 
   const handlePhoneVerifiedChange = (state) => {
@@ -314,32 +332,35 @@ export default function NewAnnouncementPage() {
           setIsSubmitting(false)
           return
         }
-        const profileRes = await fetch(`${API_URL}/users/profile`, {
-          method: 'PUT',
-          headers: {
-            'Content-Type': 'application/json',
-            Authorization: `Bearer ${token}`,
-          },
-          body: JSON.stringify({
-            phone: phoneTrimmed,
-            phone_visible: formData.phone_visible === true,
-          }),
-        })
-        const profileData = await profileRes.json()
-        if (!profileRes.ok || !profileData?.success) {
-          setErrors({ submit: profileData?.error || 'Impossibile salvare il telefono' })
-          setIsSubmitting(false)
-          return
-        }
-        try {
-          const stored = JSON.parse(localStorage.getItem('user') || '{}')
-          localStorage.setItem(
-            'user',
-            JSON.stringify({ ...stored, ...profileData.data })
-          )
-        } catch {
-          /* ignore */
-        }
+      }
+
+      const profileContactBody = {
+        phone_visible: formData.phone_visible === true,
+        telegram_visible: formData.telegram_visible === true,
+        external_links: externalLinksPayload(formData.external_links),
+        external_links_visible: formData.external_links_visible === true,
+      }
+      if (phoneTrimmed) profileContactBody.phone = phoneTrimmed
+
+      const profileRes = await fetch(`${API_URL}/users/profile`, {
+        method: 'PUT',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify(profileContactBody),
+      })
+      const profileData = await profileRes.json()
+      if (!profileRes.ok || !profileData?.success) {
+        setErrors({ submit: profileData?.error || 'Impossibile salvare i contatti' })
+        setIsSubmitting(false)
+        return
+      }
+      try {
+        const stored = JSON.parse(localStorage.getItem('user') || '{}')
+        localStorage.setItem('user', JSON.stringify({ ...stored, ...profileData.data }))
+      } catch {
+        /* ignore */
       }
 
       // Trova la categoria (usa category_id se disponibile, altrimenti cerca per slug)
@@ -682,6 +703,45 @@ export default function NewAnnouncementPage() {
                     .
                   </span>
                 </label>
+                <label className="flex items-start gap-2 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={formData.telegram_visible}
+                    onChange={(e) => updateField('telegram_visible', e.target.checked)}
+                    className="mt-0.5 h-4 w-4 rounded border-gray-300 text-pink-500"
+                  />
+                  <span className="text-xs text-gray-600 leading-snug">
+                    Mostra anche <strong>Telegram</strong> (stesso numero verificato).
+                  </span>
+                </label>
+                <div className="space-y-2 pt-1 border-t border-gray-100">
+                  <p className="text-xs font-medium text-gray-600">Link opzionali (max 3, solo https)</p>
+                  {[0, 1, 2].map((idx) => (
+                    <input
+                      key={idx}
+                      type="url"
+                      value={formData.external_links[idx] || ''}
+                      onChange={(e) => {
+                        const next = padExternalLinks(formData.external_links)
+                        next[idx] = e.target.value
+                        updateField('external_links', next)
+                      }}
+                      className="w-full rounded-xl border border-gray-200 px-4 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-pink-400/50"
+                      placeholder={`https://… (link ${idx + 1})`}
+                    />
+                  ))}
+                  <label className="flex items-start gap-2 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={formData.external_links_visible}
+                      onChange={(e) => updateField('external_links_visible', e.target.checked)}
+                      className="mt-0.5 h-4 w-4 rounded border-gray-300 text-pink-500"
+                    />
+                    <span className="text-xs text-gray-600 leading-snug">
+                      Mostra i link sulla scheda pubblica
+                    </span>
+                  </label>
+                </div>
                 {smsVerificationRequired &&
                 (needsPhoneVerification(formData) || phoneVerifiedAt) ? (
                   <PhoneOtpVerification

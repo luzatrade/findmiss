@@ -54,7 +54,7 @@ const ProfilePageClient = ({ id }) => {
             id: a.id,
             name: a.stage_name || a.title || 'Senza nome',
             age: a.age || 0,
-            city: a.city?.name || 'N/D',
+            city: a.city?.name || (a.category?.slug === 'virtual' ? 'Online' : 'N/D'),
             verified: a.is_verified || false,
             vip: a.is_vip || false,
             rating: a.avgRating || 0,

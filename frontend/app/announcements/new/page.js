@@ -39,6 +39,13 @@ function externalLinksPayload(slots) {
   return padExternalLinks(slots).map((s) => s.trim()).filter(Boolean)
 }
 
+function isVirtualCategory(formData, categories = []) {
+  if (formData.category_slug === 'virtual') return true
+  if (!formData.category_id) return false
+  const cat = categories.find((c) => c.id === formData.category_id)
+  return cat?.slug === 'virtual'
+}
+
 // Categorie disponibili
 const CATEGORIES = [
   { id: 'miss', name: 'Miss', icon: Heart, description: 'Donna' },
@@ -207,7 +214,9 @@ export default function NewAnnouncementPage() {
       if (!formData.age || Number(formData.age) < 18 || Number(formData.age) > 60) {
         newErrors.age = 'Età deve essere tra 18 e 60'
       }
-      if (!formData.city_id) newErrors.city_id = 'Seleziona una città'
+      if (!isVirtualCategory(formData, categories) && !formData.city_id) {
+        newErrors.city_id = 'Seleziona una città'
+      }
       if (!formData.description?.trim() || formData.description.length < 30) {
         newErrors.description = 'Descrizione di almeno 30 caratteri'
       }
@@ -373,6 +382,10 @@ export default function NewAnnouncementPage() {
         setIsSubmitting(false)
         return
       }
+
+      const virtualCategory = selectedCategory.slug === 'virtual'
+      const cityName = cities.find((c) => c.id === formData.city_id)?.name
+      const titleSuffix = virtualCategory ? 'Online' : cityName || ''
       
       // Crea l'annuncio
       const res = await fetch(`${API_URL}/announcements`, {
@@ -382,11 +395,13 @@ export default function NewAnnouncementPage() {
           'Authorization': `Bearer ${token}`
         },
         body: JSON.stringify({
-          title: `${formData.stage_name} - ${cities.find(c => c.id === formData.city_id)?.name || ''}`,
+          title: titleSuffix
+            ? `${formData.stage_name} - ${titleSuffix}`
+            : formData.stage_name,
           stage_name: formData.stage_name,
           description: formData.description,
           category_id: selectedCategory.id,
-          city_id: formData.city_id,
+          city_id: virtualCategory ? null : formData.city_id || null,
           age: Number(formData.age),
           working_hours_start: formData.working_hours_start,
           working_hours_end: formData.working_hours_end,
@@ -533,10 +548,11 @@ export default function NewAnnouncementPage() {
                       onClick={() => {
                         console.log('Categoria selezionata:', cat)
                         // Aggiorna entrambi i campi in un'unica operazione
-                        setFormData(prev => ({
+                        setFormData((prev) => ({
                           ...prev,
                           category_id: cat.id,
-                          category_slug: cat.slug
+                          category_slug: cat.slug,
+                          city_id: cat.slug === 'virtual' ? '' : prev.city_id,
                         }))
                         // Rimuovi errori se presenti
                         setErrors(prev => {
@@ -575,9 +591,11 @@ export default function NewAnnouncementPage() {
                       onClick={() => {
                         console.log('Categoria fallback selezionata:', cat)
                         // Aggiorna il campo in un'unica operazione
-                        setFormData(prev => ({
+                        setFormData((prev) => ({
                           ...prev,
-                          category_slug: cat.id
+                          category_slug: cat.id,
+                          category_id: '',
+                          city_id: cat.id === 'virtual' ? '' : prev.city_id,
                         }))
                         setErrors(prev => {
                           const newErrors = { ...prev }
@@ -640,7 +658,11 @@ export default function NewAnnouncementPage() {
               </div>
 
               {/* Età e Città */}
-              <div className="grid grid-cols-2 gap-4">
+              <div
+                className={`grid gap-4 ${
+                  isVirtualCategory(formData, categories) ? 'grid-cols-1' : 'grid-cols-2'
+                }`}
+              >
                 <div className="space-y-1">
                   <label className="text-sm font-medium text-gray-700">Età *</label>
                   <input
@@ -659,18 +681,24 @@ export default function NewAnnouncementPage() {
                   )}
                 </div>
 
-                <div className="space-y-1">
-                  <label className="text-sm font-medium text-gray-700">Città *</label>
-                  <CityPickerField
-                    value={formData.city_id}
-                    cities={cities}
-                    onChange={(id) => updateField('city_id', id)}
-                    error={errors.city_id}
-                  />
-                  {errors.city_id && (
-                    <p className="text-xs text-red-500">{errors.city_id}</p>
-                  )}
-                </div>
+                {isVirtualCategory(formData, categories) ? (
+                  <p className="text-sm text-gray-600 rounded-xl border border-dashed border-gray-200 bg-gray-50 px-4 py-3">
+                    Servizio <strong>online</strong> — la città non è richiesta.
+                  </p>
+                ) : (
+                  <div className="space-y-1">
+                    <label className="text-sm font-medium text-gray-700">Città *</label>
+                    <CityPickerField
+                      value={formData.city_id}
+                      cities={cities}
+                      onChange={(id) => updateField('city_id', id)}
+                      error={errors.city_id}
+                    />
+                    {errors.city_id && (
+                      <p className="text-xs text-red-500">{errors.city_id}</p>
+                    )}
+                  </div>
+                )}
               </div>
 
               {/* Telefono contatto */}

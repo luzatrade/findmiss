@@ -86,7 +86,7 @@ export default function HomePage() {
               id: a.id,
               title: a.title || a.stage_name || 'Senza titolo',
               age: a.age || 0,
-              city: a.city?.name || 'N/D',
+              city: a.city?.name || (a.category?.slug === 'virtual' ? 'Online' : 'N/D'),
               verified: a.is_verified || false,
               vip: a.is_vip || false,
               availableNow: a.is_available_now || false,

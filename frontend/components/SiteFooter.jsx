@@ -39,6 +39,9 @@ export default function SiteFooter() {
             <Link href={LEGAL_PAGES.cookies} className="block text-pink-400 hover:underline">
               Cookie Policy
             </Link>
+            <Link href={LEGAL_PAGES.security} className="block text-pink-400 hover:underline">
+              Sicurezza 18+
+            </Link>
             <Link
               href={LEGAL_PAGES.contentCompliance}
               className="block text-pink-400 hover:underline"

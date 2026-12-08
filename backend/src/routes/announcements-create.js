@@ -224,6 +224,26 @@ router.put('/:id', authenticate, requireAdvertiser, async (req, res) => {
       return res.status(400).json({ success: false, error: moderation.error });
     }
 
+    const dbUser = await prisma.user.findUnique({
+      where: { id: userId },
+      select: {
+        phone: true,
+        phone_visible: true,
+        phone_verified_at: true,
+        phone_verified_e164: true,
+      },
+    });
+    const phoneCheck = assertPhoneVerifiedForPublish(dbUser || {}, {
+      phone_visible: updateData.phone_visible,
+    });
+    if (!phoneCheck.ok) {
+      return res.status(400).json({
+        success: false,
+        error: phoneCheck.error,
+        code: phoneCheck.code,
+      });
+    }
+
     // Converti array in JSON se necessario
     if (updateData.available_for && Array.isArray(updateData.available_for)) {
       updateData.available_for = JSON.stringify(updateData.available_for);

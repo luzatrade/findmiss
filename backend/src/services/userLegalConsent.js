@@ -46,6 +46,9 @@ async function createUserWithLegalConsent(
         terms_version: version,
         accepted_1341_1342: Boolean(accepted1341_1342),
         accepted_adult_declaration_at: adultAt,
+        // DB legacy (user_legal_consents): colonne NOT NULL fino a migrazione di allineamento.
+        accepted_terms_at: now,
+        accepted_vexatious_clauses_at: now,
         ip_address: ipAddress,
         user_agent: userAgent,
       },

@@ -73,8 +73,9 @@ export default function ComeFunzionaPage() {
             <h2 className="text-base font-semibold text-gray-900 mb-2">5. Accesso e pubblicazione</h2>
             <p>
               La consultazione richiede la dichiarazione di maggiore età (18+) al gate. Per pubblicare annunci serve
-              registrazione, accettazione del regolamento e verifica documentale dell&apos;inserzionista (senza riconoscimento
-              facciale nella configurazione standard). Find Miss è hosting di annunci: non organizza incontri né pubblica tariffe.
+              registrazione, accettazione del regolamento, verifica documentale dell&apos;inserzionista (senza riconoscimento
+              facciale, elaborazione volatile in RAM) e, per pubblicare, conferma del numero via SMS (OTP). Findmiss è hosting
+              di annunci: non organizza incontri né pubblica tariffe.
             </p>
           </section>
           <p>
@@ -82,7 +83,7 @@ export default function ComeFunzionaPage() {
               Domande frequenti
             </Link>{' '}
             ·{' '}
-            <Link href="/conformita-contenuti" className="text-pink-600 underline">
+            <Link href="/sicurezza" className="text-pink-600 underline">
               Sicurezza e tutela 18+
             </Link>
           </p>

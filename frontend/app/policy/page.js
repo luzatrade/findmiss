@@ -57,8 +57,11 @@ export default function PolicyPage() {
               </Link>
             </li>
             <li>
-              <Link href="/conformita-contenuti" className="text-pink-600 font-semibold hover:underline">
-                Sicurezza e tutela 18+
+              <Link
+                href="/sicurezza"
+                className="text-pink-600 font-semibold hover:underline inline-flex items-center gap-1"
+              >
+                Sicurezza e tutela 18+ <ExternalLink size={14} />
               </Link>
             </li>
             <li>

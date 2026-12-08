@@ -18,7 +18,7 @@ import {
 import { useToast } from '../../../components/ToastProvider'
 import MediaUploadNotice from '../../../components/MediaUploadNotice'
 import PublisherDescriptionNotice from '../../../components/PublisherDescriptionNotice'
-import PhoneVerificationBlock from '../../../components/PhoneVerificationBlock'
+import PhoneOtpVerification from '../../../components/PhoneOtpVerification'
 import CityPickerField from '../../../components/CityPickerField'
 import { buildAuthHref } from '../../../lib/authRedirect'
 import { paymentsPathAfterAnnouncement } from '../../../lib/publishAnnouncementNav'
@@ -66,7 +66,9 @@ export default function NewAnnouncementPage() {
   const [step, setStep] = useState(1) // 1: categoria, 2: info base, 3: dettagli, 4: foto
   const [termsAccepted, setTermsAccepted] = useState(false)
   const [phoneVerified, setPhoneVerified] = useState(false)
+  const [phoneVerifiedAt, setPhoneVerifiedAt] = useState(null)
   const [phoneVerifiedE164, setPhoneVerifiedE164] = useState(null)
+  const [smsVerificationRequired, setSmsVerificationRequired] = useState(true)
 
   // Carica città e categorie
   useEffect(() => {
@@ -114,9 +116,10 @@ export default function NewAnnouncementPage() {
             phone_visible: profileUser.phone_visible !== false,
           }))
         }
-        if (profileUser?.phone_verified_e164 && profileUser?.phone_verified_at) {
+        if (profileUser?.phone_verified_at) {
           setPhoneVerified(true)
-          setPhoneVerifiedE164(profileUser.phone_verified_e164)
+          setPhoneVerifiedAt(profileUser.phone_verified_at)
+          setPhoneVerifiedE164(profileUser.phone_verified_e164 || profileUser.phone)
         }
       } catch (err) {
         console.error('Errore caricamento dati:', err)
@@ -129,14 +132,18 @@ export default function NewAnnouncementPage() {
   }, [])
 
   const needsPhoneVerification = (data = formData) => {
+    if (!smsVerificationRequired) return false
     const phoneTrimmed = data.phone?.trim() || ''
     if (phoneTrimmed) return true
     return data.phone_visible === true
   }
 
-  const handlePhoneVerifiedChange = (isVerified, e164) => {
+  const handlePhoneVerifiedChange = (state) => {
+    const isVerified = Boolean(state?.verified)
     setPhoneVerified(isVerified)
-    setPhoneVerifiedE164(e164 || null)
+    setPhoneVerifiedAt(state?.phone_verified_at || null)
+    const e164 = state?.phone_verified_e164 || state?.phone || null
+    setPhoneVerifiedE164(e164)
     if (isVerified && e164) {
       setFormData((prev) => ({ ...prev, phone: e164 }))
     }
@@ -152,6 +159,7 @@ export default function NewAnnouncementPage() {
   const updateField = (name, value) => {
     if (name === 'phone') {
       setPhoneVerified(false)
+      setPhoneVerifiedAt(null)
       setPhoneVerifiedE164(null)
     }
     setFormData(prev => ({ ...prev, [name]: value }))
@@ -291,7 +299,11 @@ export default function NewAnnouncementPage() {
     try {
       const phoneTrimmed = formData.phone?.trim() || ''
       if (needsPhoneVerification() && !phoneVerified) {
-        setErrors({ submit: 'Verifica il numero di telefono con SMS prima di pubblicare.' })
+        setStep(2)
+        setErrors({
+          submit: 'Verifica il numero di telefono con SMS prima di pubblicare.',
+          phone_verify: 'Completa la verifica SMS qui sotto.',
+        })
         setIsSubmitting(false)
         return
       }
@@ -405,8 +417,22 @@ export default function NewAnnouncementPage() {
         router.push(paymentsPathAfterAnnouncement(announcement.id))
       } else {
         const message = data.error || 'Errore nella creazione'
-        setErrors({ submit: message })
-        showToast({ type: 'error', message, duration: 5000 })
+        const hint =
+          message === 'Errore server'
+            ? ' Se l’annuncio compare in «I miei annunci», riaprilo e ricarica le foto.'
+            : ''
+        if (['PHONE_NOT_VERIFIED', 'PHONE_REQUIRED', 'PHONE_MISMATCH', 'PHONE_INVALID'].includes(data.code)) {
+          setStep(2)
+          setErrors({
+            submit: message,
+            phone_verify: message,
+          })
+          showToast({ type: 'error', message, duration: 8000 })
+          setIsSubmitting(false)
+          return
+        }
+        setErrors({ submit: `${message}${hint}` })
+        showToast({ type: 'error', message: `${message}${hint}`, duration: 8000 })
       }
     } catch (err) {
       console.error('Errore:', err)
@@ -656,14 +682,16 @@ export default function NewAnnouncementPage() {
                     .
                   </span>
                 </label>
-                {needsPhoneVerification() && (
-                  <PhoneVerificationBlock
+                {smsVerificationRequired &&
+                (needsPhoneVerification(formData) || phoneVerifiedAt) ? (
+                  <PhoneOtpVerification
                     phone={formData.phone}
-                    verified={phoneVerified}
+                    phoneVerifiedAt={phoneVerifiedAt}
                     verifiedE164={phoneVerifiedE164}
                     onVerifiedChange={handlePhoneVerifiedChange}
+                    onTwilioUnavailable={() => setSmsVerificationRequired(false)}
                   />
-                )}
+                ) : null}
                 {errors.phone && (
                   <p className="text-xs text-red-500 flex items-center gap-1">
                     <AlertCircle className="w-3 h-3" /> {errors.phone}

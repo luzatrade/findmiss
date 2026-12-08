@@ -419,11 +419,15 @@ router.get('/:id', optionalAuth, async (req, res) => {
     if (announcement) {
       const isOwner = userId && announcement.user_id === userId;
       const isAdmin = req.user?.role === 'admin';
-      if (
-        !isOwner &&
-        !isAdmin &&
-        (announcement.status === 'removed' || announcement.status === 'suspended')
-      ) {
+      const hiddenFromPublic = new Set([
+        'removed',
+        'suspended',
+        'pending',
+        'expired',
+        'draft',
+        'paused',
+      ]);
+      if (!isOwner && !isAdmin && hiddenFromPublic.has(announcement.status)) {
         return res.status(404).json({ success: false, error: 'Annuncio non trovato' });
       }
     }

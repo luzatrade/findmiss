@@ -5,6 +5,7 @@ const { mergeCreateDataWithUserProfile } = require('../services/advertiserSearch
 const { defaultAnnouncementStatus } = require('../config/contentApproval');
 const { TERMS_VERSION } = require('../config/terms');
 const { recordListingSecurityLog } = require('../services/listingSecurityLog');
+const { safeRecordPublisherAnnouncementAudit } = require('../utils/safePublisherAudit');
 const { getClientIp } = require('../utils/clientIp');
 const { requireAdultVerified } = require('../middleware/requireAdultVerified');
 const {
@@ -13,7 +14,6 @@ const {
 } = require('../utils/announcementPublicView');
 const { deleteAnnouncementForUser } = require('../services/deleteAnnouncement');
 const { validatePublisherContent } = require('../utils/moderation/contentFilter');
-const { recordLegalConsent } = require('../services/userLegalConsent');
 const { assertPhoneVerifiedForPublish } = require('../services/requireVerifiedPhone');
 const { pickAdvertiserAnnouncementUpdate } = require('../utils/advertiserAnnouncementUpdate');
 
@@ -156,17 +156,11 @@ router.post('/', authenticate, requireAdvertiser, requireAdultVerified, async (r
       }
     });
 
-    await recordListingSecurityLog(prisma, req, {
+    await safeRecordPublisherAnnouncementAudit(prisma, req, {
       announcementId: announcement.id,
       userId,
       termsAcceptedAt: acceptedAtIso,
       termsVersion: terms_version || TERMS_VERSION,
-    });
-
-    await recordLegalConsent(prisma, req, {
-      userId,
-      termsVersion: terms_version || TERMS_VERSION,
-      accepted1341_1342: true,
     });
 
     res.json({ success: true, data: stripAnnouncementPricing(announcement) });

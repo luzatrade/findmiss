@@ -4,6 +4,7 @@ const { optionalAuth } = require('../middleware/auth');
 const { LISTING_REPORT_REASONS } = require('../config/terms');
 const { getClientIp } = require('../utils/clientIp');
 const { sendListingQuarantineAlert } = require('../services/resendEmail');
+const { notifySearchDeindex } = require('../services/searchDeindexNotify');
 
 const router = express.Router();
 const prisma = new PrismaClient();
@@ -47,6 +48,8 @@ async function maybeQuarantineListing(profileId, reason, reportId) {
   } catch (emailErr) {
     console.error('Quarantine alert email failed:', emailErr);
   }
+
+  notifySearchDeindex(profileId);
 
   return true;
 }

@@ -1,8 +1,10 @@
 import {
   announcementSeoFields,
+  breadcrumbJsonLd,
   buildMetadata,
   fetchAnnouncementForSeo,
   listingJsonLd,
+  resolveListingCity,
 } from '../../../lib/seo'
 import { isListingPubliclyIndexable } from '../../../lib/publicListingSeo'
 import ProfilePageClient from './ProfilePageClient'
@@ -30,15 +32,37 @@ export async function generateMetadata({ params }) {
 
 export default async function ProfilePage({ params }) {
   const announcement = await fetchAnnouncementForSeo(params.id)
-  const fields = announcement ? announcementSeoFields(announcement) : null
-  const jsonLd = fields ? listingJsonLd(announcement, fields) : null
+  const indexable = announcement && isListingPubliclyIndexable(announcement.status)
+  const fields = indexable ? announcementSeoFields(announcement) : null
+  const listingLd = fields ? listingJsonLd(announcement, fields) : null
+  const cityName = resolveListingCity(announcement)
+  const citySlug = announcement?.city?.slug
+  const breadcrumbLd =
+    fields && indexable
+      ? breadcrumbJsonLd([
+          { name: 'Home', path: '/' },
+          ...(citySlug && cityName && cityName !== 'Online'
+            ? [
+                { name: 'Città', path: '/citta' },
+                { name: cityName, path: `/citta/${citySlug}` },
+              ]
+            : []),
+          { name: fields.name, path: fields.path },
+        ])
+      : null
 
   return (
     <>
-      {jsonLd ? (
+      {breadcrumbLd ? (
         <script
           type="application/ld+json"
-          dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbLd) }}
+        />
+      ) : null}
+      {listingLd ? (
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(listingLd) }}
         />
       ) : null}
       <ProfilePageClient id={params.id} />

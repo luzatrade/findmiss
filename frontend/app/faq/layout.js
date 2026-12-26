@@ -1,4 +1,4 @@
-import { buildMetadata } from '../../lib/seo'
+import { buildMetadata, webPageJsonLd } from '../../lib/seo'
 
 export const metadata = buildMetadata({
   title: 'Domande frequenti',
@@ -8,6 +8,21 @@ export const metadata = buildMetadata({
   keywords: ['FAQ Find Miss', 'come funziona', 'annunci Italia', 'supporto'],
 })
 
+const jsonLd = webPageJsonLd({
+  title: 'Domande frequenti',
+  description:
+    'Risposte su hosting DSA, regolamento annunci, verifica 18+, segnalazioni e funzionamento della piattaforma Findmiss.',
+  path: '/faq',
+})
+
 export default function FaqLayout({ children }) {
-  return children
+  return (
+    <>
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+      />
+      {children}
+    </>
+  )
 }

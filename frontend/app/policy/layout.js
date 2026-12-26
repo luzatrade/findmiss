@@ -1,4 +1,4 @@
-import { buildMetadata } from '../../lib/seo'
+import { buildMetadata, webPageJsonLd } from '../../lib/seo'
 
 export const metadata = buildMetadata({
   title: 'Privacy e policy',
@@ -6,6 +6,20 @@ export const metadata = buildMetadata({
   path: '/policy',
 })
 
+const jsonLd = webPageJsonLd({
+  title: 'Privacy e policy',
+  description: 'Hub documenti legali, privacy e conformità Findmiss.',
+  path: '/policy',
+})
+
 export default function PolicyLayout({ children }) {
-  return children
+  return (
+    <>
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+      />
+      {children}
+    </>
+  )
 }

@@ -46,7 +46,10 @@ export function buildMetadata({
     title: pageTitle === SITE_NAME ? { absolute: SITE_NAME } : pageTitle,
     description: truncate(description),
     keywords: keywords.length > 0 ? keywords : undefined,
-    alternates: { canonical },
+    alternates: {
+      canonical,
+      languages: { 'it-IT': canonical },
+    },
     openGraph: {
       title: fullTitle,
       description: truncate(description, 200),
@@ -132,9 +135,17 @@ export async function fetchAnnouncementForSeo(id) {
   }
 }
 
+export function resolveListingCity(announcement) {
+  if (!announcement) return null
+  const fromApi = announcement.city?.name || announcement.city || null
+  if (fromApi) return String(fromApi).trim() || null
+  if (announcement.category?.slug === 'virtual') return 'Online'
+  return null
+}
+
 export function announcementSeoFields(announcement) {
   const name = announcement.stage_name || announcement.title || 'Profilo'
-  const city = announcement.city?.name || announcement.city || null
+  const city = resolveListingCity(announcement)
   const age = announcement.age || null
   const category = announcement.category?.name || 'Miss'
   const titleParts = [name]
@@ -204,6 +215,7 @@ export function organizationJsonLd() {
   return {
     '@context': 'https://schema.org',
     '@type': 'Organization',
+    '@id': `${SITE_URL}#organization`,
     name: LEGAL_OPERATOR_NAME,
     legalName: LEGAL_OPERATOR_NAME,
     taxID: LEGAL_VAT_ID,
@@ -211,6 +223,13 @@ export function organizationJsonLd() {
     logo: DEFAULT_OG_IMAGE,
     description: DEFAULT_DESCRIPTION,
     brand: { '@type': 'Brand', name: SITE_NAME },
+    areaServed: { '@type': 'Country', name: 'Italy' },
+    knowsAbout: [
+      'Hosting tecnico annunci digitali',
+      'Digital Services Act',
+      'Verifica maggiore età',
+      'Moderazione contenuti',
+    ],
     address: {
       '@type': 'PostalAddress',
       addressCountry: 'IT',
@@ -220,7 +239,8 @@ export function organizationJsonLd() {
       '@type': 'ContactPoint',
       contactType: 'customer support',
       email: LEGAL_CONTACT_EMAIL,
-      availableLanguage: ['Italian', 'English'],
+      availableLanguage: ['it', 'en'],
+      areaServed: 'IT',
     },
   }
 }
@@ -252,15 +272,35 @@ export function websiteJsonLd() {
   return {
     '@context': 'https://schema.org',
     '@type': 'WebSite',
+    '@id': `${SITE_URL}#website`,
     name: SITE_NAME,
     url: SITE_URL,
     description: DEFAULT_DESCRIPTION,
     inLanguage: 'it-IT',
+    publisher: { '@id': `${SITE_URL}#organization` },
+    about: {
+      '@type': 'Thing',
+      name: SITE_NAME,
+      description: DEFAULT_DESCRIPTION,
+    },
     potentialAction: {
       '@type': 'SearchAction',
       target: `${SITE_URL}/filtri?q={search_term_string}`,
       'query-input': 'required name=search_term_string',
     },
+  }
+}
+
+export function webPageJsonLd({ title, description, path }) {
+  return {
+    '@context': 'https://schema.org',
+    '@type': 'WebPage',
+    name: title,
+    description: truncate(description, 300),
+    url: absoluteUrl(path),
+    inLanguage: 'it-IT',
+    isPartOf: { '@id': `${SITE_URL}#website` },
+    publisher: { '@id': `${SITE_URL}#organization` },
   }
 }
 
